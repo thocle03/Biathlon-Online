@@ -16,3 +16,6 @@ je veux juste apres avoir creer des evenements avoir team 1 et team 2 puis pouvo
 
 revoir les temps bizarre qu’il me met apres avoir fini une course 
 stats en plus dans perso avoir un autre page avec tous ses meilleurs temps de tirs et de course repartis par années
+
+
+pour les stats de podiums ne pas le comptabilisé si y'a moins de 4 participants

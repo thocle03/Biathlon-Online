@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "date": "2026-03-02T10:21:50.841Z",
+  "date": "2026-03-04T10:35:14.544Z",
   "competitors": [
     {
       "name": "Thomas Clerc",
@@ -3694,7 +3694,7 @@
       "splits": {
         "lap1": 77000,
         "shoot1": 150000,
-        "lap2": 168000,
+        "lap2": 228000,
         "shoot2": 295000,
         "finish": 388000
       },
@@ -4490,10 +4490,10 @@
       "opponentId": 9,
       "mode": "sprint",
       "splits": {
-        "lap1": 121210,
+        "lap1": 121200,
         "shoot1": 146000,
-        "lap2": 210000,
-        "shoot2": 258000,
+        "lap2": 270000,
+        "shoot2": 318000,
         "finish": 452000
       },
       "shooting1": {

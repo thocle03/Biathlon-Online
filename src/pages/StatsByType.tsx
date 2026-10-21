@@ -162,7 +162,8 @@ export const StatsByType = ({ type, title }: StatsByTypeProps) => {
 
         // Lap 1: passage 1 - start
         const startVal = s.start || 0;
-        if (s.lap1 !== undefined) laps.push({ time: s.lap1 - startVal, competitorId: race.competitorId, lapNum: 1, raceId: race.id });
+        const lap1Time = (s.lap1 !== undefined) ? ((s.lap1 > 1000000000000 === startVal > 1000000000000) ? s.lap1 - startVal : s.lap1) : null;
+        if (lap1Time !== null) laps.push({ time: lap1Time, competitorId: race.competitorId, lapNum: 1, raceId: race.id });
         // Lap 2: passage 2 - shoot 1
         if (s.lap2 !== undefined && s.shoot1 !== undefined) laps.push({ time: s.lap2 - s.shoot1, competitorId: race.competitorId, lapNum: 2, raceId: race.id });
 
