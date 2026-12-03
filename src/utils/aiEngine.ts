@@ -1124,7 +1124,7 @@ export function predictDuel(
     };
 }
 
-const AI_CACHE_KEY = 'biathlon_ai_cache_v1';
+const AI_CACHE_KEY = 'biathlon_online_ai_cache_v1';
 
 export interface CachedAiResult {
     signature: string;

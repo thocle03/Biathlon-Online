@@ -71,7 +71,7 @@ export class BiathlonDB extends Dexie {
     races!: Table<Race>;
 
     constructor() {
-        super('BiathlonDB');
+        super('BiathlonOnlineDB');
         this.version(1).stores({
             competitors: '++id, name',
             events: '++id, date, status',
