@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "date": "2026-03-04T10:35:14.544Z",
+  "date": "2026-12-03T18:17:08.251Z",
   "competitors": [
     {
       "name": "Thomas Clerc",
@@ -438,6 +438,15 @@
       "type": "individual",
       "location": "Feucherolles",
       "id": 54
+    },
+    {
+      "name": "Présaison Hivernale Thomas Eloise",
+      "date": "2026-12-03T00:00:00.000Z",
+      "level": 0,
+      "status": "active",
+      "type": "sprint",
+      "location": "Feucherolles",
+      "id": 56
     }
   ],
   "races": [
@@ -4999,6 +5008,50 @@
       "penaltyCount": 0,
       "id": 309,
       "totalTime": 459000
+    },
+    {
+      "eventId": 56,
+      "competitorId": 10,
+      "opponentId": 1,
+      "mode": "sprint",
+      "splits": {
+        "lap1": 90000,
+        "shoot1": 116000,
+        "lap2": 215000,
+        "shoot2": 251000,
+        "finish": 338000
+      },
+      "shooting1": {
+        "errors": 0
+      },
+      "shooting2": {
+        "errors": 1
+      },
+      "penaltyCount": 1,
+      "id": 314,
+      "totalTime": 338000
+    },
+    {
+      "eventId": 56,
+      "competitorId": 1,
+      "opponentId": 10,
+      "mode": "sprint",
+      "splits": {
+        "lap1": 70000,
+        "shoot1": 90000,
+        "lap2": 171000,
+        "shoot2": 220000,
+        "finish": 297000
+      },
+      "shooting1": {
+        "errors": 0
+      },
+      "shooting2": {
+        "errors": 4
+      },
+      "penaltyCount": 4,
+      "id": 315,
+      "totalTime": 297000
     }
   ]
 }
