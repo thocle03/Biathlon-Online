@@ -53,7 +53,7 @@ export const Home = () => {
             {/* Event Types */}
             <div>
                 <h2 className="text-2xl font-bold mb-6">Types d'Événements</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className={`grid grid-cols-1 md:grid-cols-2 ${relayCount > 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-6`}>
                     {/* Sprint */}
                     <div
                         onClick={() => navigate('/events/sprint')}
@@ -92,24 +92,26 @@ export const Home = () => {
                         </div>
                     </div>
 
-                    {/* Relay */}
-                    <div
-                        onClick={() => navigate('/events/relay')}
-                        className="glass-panel p-6 rounded-2xl cursor-pointer hover:bg-white/10 transition-all hover:scale-105 group relative overflow-hidden"
-                    >
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full -mr-16 -mt-16 group-hover:bg-emerald-500/20 transition-colors" />
-                        <div className="relative">
-                            <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 group-hover:bg-emerald-500 group-hover:text-white transition-all group-hover:scale-110">
-                                <Users className="w-7 h-7" />
-                            </div>
-                            <h3 className="text-xl font-bold mb-2 group-hover:text-emerald-400 transition-colors">Relais</h3>
-                            <p className="text-slate-400 text-sm mb-4">Courses par équipes</p>
-                            <div className="flex items-center justify-between">
-                                <span className="text-2xl font-black text-emerald-400">{relayCount}</span>
-                                <span className="text-xs text-slate-500 uppercase tracking-wider">événements</span>
+                    {/* Relay (affiché automatiquement dès qu'un relais existe) */}
+                    {relayCount > 0 && (
+                        <div
+                            onClick={() => navigate('/events/relay')}
+                            className="glass-panel p-6 rounded-2xl cursor-pointer hover:bg-white/10 transition-all hover:scale-105 group relative overflow-hidden"
+                        >
+                            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full -mr-16 -mt-16 group-hover:bg-emerald-500/20 transition-colors" />
+                            <div className="relative">
+                                <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 group-hover:bg-emerald-500 group-hover:text-white transition-all group-hover:scale-110">
+                                    <Users className="w-7 h-7" />
+                                </div>
+                                <h3 className="text-xl font-bold mb-2 group-hover:text-emerald-400 transition-colors">Relais</h3>
+                                <p className="text-slate-400 text-sm mb-4">Courses par équipes</p>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-2xl font-black text-emerald-400">{relayCount}</span>
+                                    <span className="text-xs text-slate-500 uppercase tracking-wider">événements</span>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    )}
 
                     {/* Individual */}
                     <div
@@ -155,7 +157,7 @@ export const Home = () => {
             {/* Statistics by Type */}
             <div>
                 <h2 className="text-2xl font-bold mb-6">Statistiques par Spécialité</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className={`grid grid-cols-1 md:grid-cols-2 ${relayCount > 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-6`}>
                     {/* Sprint Stats */}
                     <div
                         onClick={() => navigate('/stats/sprint')}
@@ -186,20 +188,22 @@ export const Home = () => {
                         </div>
                     </div>
 
-                    {/* Relay Stats */}
-                    <div
-                        onClick={() => navigate('/stats/relay')}
-                        className="glass-panel p-6 rounded-2xl cursor-pointer hover:bg-white/10 transition-all hover:scale-105 group relative overflow-hidden"
-                    >
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full -mr-16 -mt-16 group-hover:bg-emerald-500/20 transition-colors" />
-                        <div className="relative">
-                            <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 group-hover:bg-emerald-500 group-hover:text-white transition-all group-hover:scale-110">
-                                <Trophy className="w-7 h-7" />
+                    {/* Relay Stats (affiché automatiquement dès qu'un relais existe) */}
+                    {relayCount > 0 && (
+                        <div
+                            onClick={() => navigate('/stats/relay')}
+                            className="glass-panel p-6 rounded-2xl cursor-pointer hover:bg-white/10 transition-all hover:scale-105 group relative overflow-hidden"
+                        >
+                            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full -mr-16 -mt-16 group-hover:bg-emerald-500/20 transition-colors" />
+                            <div className="relative">
+                                <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 group-hover:bg-emerald-500 group-hover:text-white transition-all group-hover:scale-110">
+                                    <Trophy className="w-7 h-7" />
+                                </div>
+                                <h3 className="text-xl font-bold mb-2 group-hover:text-emerald-400 transition-colors">Relais</h3>
+                                <p className="text-slate-400 text-sm">Classements et performances</p>
                             </div>
-                            <h3 className="text-xl font-bold mb-2 group-hover:text-emerald-400 transition-colors">Relais</h3>
-                            <p className="text-slate-400 text-sm">Classements et performances</p>
                         </div>
-                    </div>
+                    )}
 
                     {/* Individual Stats */}
                     <div

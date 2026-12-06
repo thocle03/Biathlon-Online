@@ -3,6 +3,8 @@ import { NavLink, Outlet, Link, useLocation as useRouteLocation } from 'react-ro
 import { LayoutDashboard, Users, Timer, Trophy, MapPin, Menu, X, Star, ChevronDown, Globe, Brain } from 'lucide-react';
 import clsx from 'clsx';
 import { useLocation } from '../context/LocationContext';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/db';
 
 const NavItem = ({
     to,
@@ -50,6 +52,8 @@ export const Layout = () => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [isEventsOpen, setIsEventsOpen] = useState(false);
     const [isStatsOpen, setIsStatsOpen] = useState(false);
+    const relayEventsCount = useLiveQuery(() => db.events.where('type').equals('relay').count()) ?? 0;
+    const hasRelays = relayEventsCount > 0;
 
     // Close mobile sidebar on route change
     useEffect(() => {
@@ -155,7 +159,7 @@ export const Layout = () => {
                             <div className="mt-1 ml-3 pl-3 border-l border-white/10 space-y-1">
                                 <NavItem to="/events/sprint" icon={Timer} label="Sprint" onClick={() => setIsSidebarOpen(false)} />
                                 <NavItem to="/events/pursuit" icon={Timer} label="Poursuite" onClick={() => setIsSidebarOpen(false)} />
-                                <NavItem to="/events/relay" icon={Timer} label="Relais" onClick={() => setIsSidebarOpen(false)} />
+                                {hasRelays && <NavItem to="/events/relay" icon={Timer} label="Relais" onClick={() => setIsSidebarOpen(false)} />}
                                 <NavItem to="/events/individual" icon={Timer} label="Individuel" onClick={() => setIsSidebarOpen(false)} />
                             </div>
                         )}
@@ -191,7 +195,7 @@ export const Layout = () => {
                                 <div className="border-t border-white/5 my-1.5" />
                                 <NavItem to="/stats/sprint" icon={Trophy} label="Sprint" onClick={() => setIsSidebarOpen(false)} />
                                 <NavItem to="/stats/pursuit" icon={Trophy} label="Poursuite" onClick={() => setIsSidebarOpen(false)} />
-                                <NavItem to="/stats/relay" icon={Trophy} label="Relais" onClick={() => setIsSidebarOpen(false)} />
+                                {hasRelays && <NavItem to="/stats/relay" icon={Trophy} label="Relais" onClick={() => setIsSidebarOpen(false)} />}
                                 <NavItem to="/stats/individual" icon={Trophy} label="Individuel" onClick={() => setIsSidebarOpen(false)} />
                             </div>
                         )}
