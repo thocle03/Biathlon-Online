@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "date": "2026-12-03T18:17:08.251Z",
+  "date": "2026-12-07T15:59:44.559Z",
   "competitors": [
     {
       "name": "Thomas Clerc",
@@ -193,6 +193,18 @@
       "totalRaces": 0,
       "podiums": 0,
       "id": 32
+    },
+    {
+      "name": "thomas Gerbaud",
+      "totalRaces": 0,
+      "podiums": 0,
+      "id": 33
+    },
+    {
+      "name": "Korto Rius",
+      "totalRaces": 0,
+      "podiums": 0,
+      "id": 34
     }
   ],
   "events": [
@@ -447,6 +459,16 @@
       "type": "sprint",
       "location": "Feucherolles",
       "id": 56
+    },
+    {
+      "name": "Decembe Indiv ATC",
+      "date": "2026-12-07T00:00:00.000Z",
+      "level": 1,
+      "status": "active",
+      "type": "individual",
+      "location": "Feucherolles",
+      "usePenaltyLoops": true,
+      "id": 58
     }
   ],
   "races": [
@@ -5052,6 +5074,155 @@
       "penaltyCount": 4,
       "id": 315,
       "totalTime": 297000
+    },
+    {
+      "eventId": 58,
+      "competitorId": 33,
+      "opponentId": 34,
+      "mode": "individual",
+      "splits": {
+        "lap1": 84000,
+        "shoot1": 110000,
+        "lap2": 207000,
+        "shoot2": 232000,
+        "lap3": 330000,
+        "shoot3": 386000,
+        "lap4": 487000,
+        "shoot4": 537000,
+        "finish": 632000
+      },
+      "shooting1": {
+        "errors": 0
+      },
+      "shooting2": {
+        "errors": 0
+      },
+      "shooting3": {
+        "errors": 4
+      },
+      "shooting4": {
+        "errors": 2
+      },
+      "penaltyCount": 6,
+      "id": 320,
+      "totalTime": 632000
+    },
+    {
+      "eventId": 58,
+      "competitorId": 34,
+      "opponentId": 33,
+      "mode": "individual",
+      "splits": {
+        "lap1": 79000,
+        "shoot1": 128000,
+        "lap2": 225000,
+        "shoot2": 266000,
+        "lap3": 379000,
+        "shoot3": 460000,
+        "lap4": 570000,
+        "shoot4": 634000,
+        "finish": 736000
+      },
+      "shooting1": {
+        "errors": 2
+      },
+      "shooting2": {
+        "errors": 1
+      },
+      "shooting3": {
+        "errors": 5
+      },
+      "shooting4": {
+        "errors": 2
+      },
+      "penaltyCount": 10,
+      "id": 321,
+      "totalTime": 736000
+    },
+    {
+      "eventId": 58,
+      "competitorId": 2,
+      "opponentId": 1,
+      "mode": "individual",
+      "splits": {
+        "lap1": 77000,
+        "shoot1": 101000,
+        "lap2": 187000,
+        "shoot2": 204000,
+        "lap3": 289000,
+        "shoot3": 315000,
+        "lap4": 400000,
+        "shoot4": 424000,
+        "finish": 496000
+      },
+      "shooting1": {
+        "errors": 1
+      },
+      "shooting2": {
+        "errors": 0
+      },
+      "shooting3": {
+        "errors": 0
+      },
+      "shooting4": {
+        "errors": 1
+      },
+      "penaltyCount": 2,
+      "id": 322,
+      "totalTime": 496000
+    },
+    {
+      "eventId": 58,
+      "competitorId": 1,
+      "opponentId": 2,
+      "mode": "individual",
+      "splits": {
+        "lap1": 71000,
+        "shoot1": 93000,
+        "lap2": 177000,
+        "shoot2": 194000,
+        "lap3": 279000,
+        "shoot3": 305000,
+        "lap4": 389000,
+        "shoot4": 425000,
+        "finish": 513000
+      },
+      "shooting1": {
+        "errors": 1
+      },
+      "shooting2": {
+        "errors": 0
+      },
+      "shooting3": {
+        "errors": 1
+      },
+      "shooting4": {
+        "errors": 3
+      },
+      "penaltyCount": 5,
+      "id": 323,
+      "totalTime": 513000
+    },
+    {
+      "eventId": 56,
+      "competitorId": 8,
+      "mode": "sprint",
+      "splits": {
+        "lap1": 93000,
+        "shoot1": 125000,
+        "lap2": 232000,
+        "shoot2": 287000,
+        "finish": 384000
+      },
+      "shooting1": {
+        "errors": 2
+      },
+      "shooting2": {
+        "errors": 3
+      },
+      "penaltyCount": 5,
+      "id": 324,
+      "totalTime": 384000
     }
   ]
 }
