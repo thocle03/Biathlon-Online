@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { db } from '../db/db';
 import { getCachedAiAnalysis } from '../utils/aiEngine';
+import { getCachedCardsAndBadges } from '../utils/cardsAndBadges';
 
 /**
  * Runs once on page load / reload.
@@ -21,6 +22,10 @@ export const AiCacheSync = () => {
                 const result = getCachedAiAnalysis(competitors, events, races);
                 if (!result.fromCache) {
                     console.log('[Biathlon AI] Nouvelles données détectées : prédictions IA recalculées et mises en cache.');
+                }
+                const cardsResult = getCachedCardsAndBadges(competitors, events, races);
+                if (!cardsResult.fromCache) {
+                    console.log('[Biathlon Cards] Nouvelles données détectées : cartes collector & badges recalculés et mis en cache.');
                 }
             } catch (err) {
                 console.error('[Biathlon AI] Erreur lors de la vérification du cache IA:', err);

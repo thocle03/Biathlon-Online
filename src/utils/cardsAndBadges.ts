@@ -2,7 +2,7 @@ import type { Competitor, BiathlonEvent, Race } from '../db/db';
 import { getFirstName } from './formatName';
 import { computeAllGlobes } from './globes';
 import { computeBibCarries } from './bibs';
-import { getCachedAiAnalysis } from './aiEngine';
+import { computeDataSignature, getCachedAiAnalysis } from './aiEngine';
 
 export type CardTier = 'legend' | 'gold' | 'silver' | 'bronze';
 
@@ -471,18 +471,25 @@ export function computeCardsAndBadges(
             const rawScore = 96 - (rawSec - 22) * 1.6;
             const TIR = clamp(cleanScore * 0.7 + rawScore * 0.3, 38, 97);
 
-            // 6. PAL: Palmarès recalibré (progressif et exigeant : 0 titre/podium ~36-42, multi-Gros Globes 92-99)
-            const PAL = clamp(
+            // 6. PAL: Palmarès recalibré + bonus de participation (+2 à +15 pour PAL < 70, plafonné à 70)
+            const basePal = clamp(
                 34
                 + Math.min(24, grosGlobes * 10)
                 + Math.min(12, petitsGlobes * 2.5)
                 + Math.min(18, Math.log2(1 + wins) * 5.2)
                 + Math.min(10, Math.log2(1 + podiums) * 2.6)
-                + Math.min(6, Math.log2(1 + yellowBibs) * 2.0)
-                + Math.min(5, Math.log2(1 + myRaces.length) * 1.1),
+                + Math.min(6, Math.log2(1 + yellowBibs) * 2.0),
                 35,
                 99
             );
+            let PAL = basePal;
+            if (basePal < 70 && myRaces.length >= 2) {
+                const participationBonus = Math.min(
+                    15,
+                    Math.max(2, Math.round(2 + ((myRaces.length - 2) / 18) * 13))
+                );
+                PAL = Math.min(70, basePal + participationBonus);
+            }
 
             // Overall Rating (OVR) balanced across all 6 attributes
             const rawOvr = SKI * 0.24 + VIT * 0.22 + COU * 0.15 + DEB * 0.16 + TIR * 0.10 + PAL * 0.13;
@@ -915,4 +922,61 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     link.download = `${card.firstName.toLowerCase().replace(/[^a-z0-9]/gi, '_')}_carte_biathlon.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
+}
+
+const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v3';
+
+export interface CachedCardsResult {
+    signature: string;
+    computedAt: number;
+    fromCache: boolean;
+    cards: AthleteCardData[];
+}
+
+/**
+ * Returns cached Collector Cards & Badges if the database signature matches.
+ * Automatically recalculates when new events/races/competitors are deployed.
+ */
+export function getCachedCardsAndBadges(
+    competitors: Competitor[],
+    events: BiathlonEvent[],
+    races: Race[]
+): CachedCardsResult {
+    const signature = computeDataSignature(competitors, events, races);
+
+    try {
+        const raw = localStorage.getItem(CARDS_CACHE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.signature === signature && Array.isArray(parsed.cards)) {
+                return {
+                    signature,
+                    computedAt: parsed.computedAt || Date.now(),
+                    fromCache: true,
+                    cards: parsed.cards as AthleteCardData[],
+                };
+            }
+        }
+    } catch {
+        // Ignore corrupt/unreadable cache and recompute cleanly
+    }
+
+    const cards = computeCardsAndBadges(competitors, events, races);
+    const computedAt = Date.now();
+
+    try {
+        localStorage.setItem(
+            CARDS_CACHE_KEY,
+            JSON.stringify({ signature, computedAt, cards })
+        );
+    } catch {
+        // Ignore storage quota errors gracefully
+    }
+
+    return {
+        signature,
+        computedAt,
+        fromCache: false,
+        cards,
+    };
 }

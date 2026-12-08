@@ -18,7 +18,7 @@ import toast from 'react-hot-toast';
 import {
     ALL_BADGES,
     CARD_STAT_DESCRIPTIONS,
-    computeCardsAndBadges,
+    getCachedCardsAndBadges,
     downloadCardAsPng,
     type AthleteCardData,
     type CardTier
@@ -130,7 +130,7 @@ export const AthleteCards = () => {
 
     const allCards = useMemo(() => {
         if (!competitors || !events || !races) return [];
-        return computeCardsAndBadges(competitors, events, races);
+        return getCachedCardsAndBadges(competitors, events, races).cards;
     }, [competitors, events, races]);
 
     const filteredCards = useMemo(() => {

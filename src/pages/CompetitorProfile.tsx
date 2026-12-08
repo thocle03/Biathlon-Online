@@ -36,7 +36,7 @@ import { computeAllGlobes, getEventPoints, type CompetitorGlobeStats } from '../
 import { getFirstName } from '../utils/formatName';
 import { getCachedAiAnalysis, type AthleteAiProfile } from '../utils/aiEngine';
 import { computeBibCarries, type BibHistoryBySeason, type CompetitorBibSummary } from '../utils/bibs';
-import { ALL_BADGES, computeCardsAndBadges, downloadCardAsPng, type AthleteCardData } from '../utils/cardsAndBadges';
+import { ALL_BADGES, getCachedCardsAndBadges, downloadCardAsPng, type AthleteCardData } from '../utils/cardsAndBadges';
 
 interface ComputedRaceMetrics {
     race: Race;
@@ -274,7 +274,7 @@ export const CompetitorProfile = () => {
 
     const athleteCard = useMemo<AthleteCardData | null>(() => {
         if (!allCompetitors || !allEventsGlobal || !allRacesInDb) return null;
-        const cards = computeCardsAndBadges(allCompetitors, allEventsGlobal, allRacesInDb);
+        const cards = getCachedCardsAndBadges(allCompetitors, allEventsGlobal, allRacesInDb).cards;
         return cards.find(c => c.id === compId) || null;
     }, [allCompetitors, allEventsGlobal, allRacesInDb, compId]);
 
