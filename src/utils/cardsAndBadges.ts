@@ -503,7 +503,7 @@ export function computeCardsAndBadges(
             if (grosGlobes > 0 || ovr >= 87) {
                 tier = 'legend';
                 tierLabel = 'LÉGENDE';
-            } else if (ovr >= 76 || petitsGlobes > 0 || wins >= 3) {
+            } else if (ovr >= 76 || petitsGlobes > 0 || wins >= 2) {
                 tier = 'gold';
                 tierLabel = 'OR';
             } else if (ovr >= 65 || podiums >= 2) {
@@ -926,7 +926,7 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     link.click();
 }
 
-const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v4';
+const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v5';
 
 export interface CachedCardsResult {
     signature: string;
