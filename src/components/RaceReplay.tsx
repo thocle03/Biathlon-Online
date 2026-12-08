@@ -5,22 +5,25 @@ import clsx from 'clsx';
 import type { BiathlonEvent, Race } from '../db/db';
 import { getFirstName } from '../utils/formatName';
 
+interface ReplaySegment {
+    kind: 'ski' | 'shoot' | 'penalty';
+    label: string;
+    tStart: number;
+    tEnd: number;
+    posStart: number; // 0..100
+    posEnd: number;   // 0..100
+    shootIndex?: number;
+    errors?: number;
+    penaltySec?: number;
+}
+
 interface ReplayRacer {
     raceId: number;
     competitorId: number;
     firstName: string;
     totalTime: number;
     finalRank: number;
-    segments: {
-        kind: 'ski' | 'shoot';
-        label: string;
-        tStart: number;
-        tEnd: number;
-        posStart: number; // 0..100
-        posEnd: number;   // 0..100
-        shootIndex?: number;
-        errors?: number;
-    }[];
+    segments: ReplaySegment[];
     shootErrors: number[];
 }
 
@@ -39,6 +42,7 @@ function buildReplayRacers(
     compNameMap: Map<number, string>
 ): { racers: ReplayRacer[]; maxDuration: number; shootPositions: number[] } {
     const isIndividual = event.type === 'individual';
+    const hasPenaltyLoops = Boolean((event as BiathlonEvent & { usePenaltyLoops?: boolean }).usePenaltyLoops);
     const completed = races
         .filter(r => r.totalTime !== undefined && r.totalTime > 0)
         .sort((a, b) => (a.totalTime || 0) - (b.totalTime || 0));
@@ -56,8 +60,7 @@ function buildReplayRacers(
             return d > 0 && d <= total + 300000 ? d : null;
         };
 
-        const rawFinish = rel(s.finish) || total;
-        const finishT = Math.max(rawFinish, total);
+        const rawFinish = rel(s.finish);
 
         const shootErrors = isIndividual
             ? [
@@ -68,29 +71,93 @@ function buildReplayRacers(
             ]
             : [race.shooting1?.errors ?? 0, race.shooting2?.errors ?? 0];
 
-        const segments: ReplayRacer['segments'] = [];
+        const totalErrors = shootErrors.reduce((a, b) => a + b, 0);
+
+        // In classic Individual (not penalty loops), totalTime = rawFinish + (errors * 15s).
+        // Detect exact time penalty per miss so each penalty is applied right after its shoot!
+        const penaltyPerErrorMs =
+            isIndividual && !hasPenaltyLoops && rawFinish !== null && total > rawFinish + 1000 && totalErrors > 0
+                ? Math.round((total - rawFinish) / totalErrors)
+                : 0;
+
+        const baseFinish = rawFinish !== null && penaltyPerErrorMs > 0 ? rawFinish : total;
+        const segments: ReplaySegment[] = [];
 
         if (isIndividual) {
-            const l1 = rel(s.lap1) ?? Math.round(finishT * 0.17);
-            const sh1 = rel(s.shoot1) ?? Math.min(finishT - 4000, Math.max(l1 + 12000, Math.round(finishT * 0.23)));
-            const l2 = rel(s.lap2) ?? Math.max(sh1 + 10000, Math.round(finishT * 0.37));
-            const sh2 = rel(s.shoot2) ?? Math.min(finishT - 3000, Math.max(l2 + 12000, Math.round(finishT * 0.43)));
-            const l3 = rel(s.lap3) ?? Math.max(sh2 + 10000, Math.round(finishT * 0.57));
-            const sh3 = rel(s.shoot3) ?? Math.min(finishT - 2000, Math.max(l3 + 12000, Math.round(finishT * 0.63)));
-            const l4 = rel(s.lap4) ?? Math.max(sh3 + 10000, Math.round(finishT * 0.77));
-            const sh4 = rel(s.shoot4) ?? Math.min(finishT - 1000, Math.max(l4 + 12000, Math.round(finishT * 0.83)));
+            const rawL1 = rel(s.lap1) ?? Math.round(baseFinish * 0.17);
+            const rawSh1 = rel(s.shoot1) ?? Math.min(baseFinish - 4000, Math.max(rawL1 + 12000, Math.round(baseFinish * 0.23)));
+            const rawL2 = rel(s.lap2) ?? Math.max(rawSh1 + 10000, Math.round(baseFinish * 0.37));
+            const rawSh2 = rel(s.shoot2) ?? Math.min(baseFinish - 3000, Math.max(rawL2 + 12000, Math.round(baseFinish * 0.43)));
+            const rawL3 = rel(s.lap3) ?? Math.max(rawSh2 + 10000, Math.round(baseFinish * 0.57));
+            const rawSh3 = rel(s.shoot3) ?? Math.min(baseFinish - 2000, Math.max(rawL3 + 12000, Math.round(baseFinish * 0.63)));
+            const rawL4 = rel(s.lap4) ?? Math.max(rawSh3 + 10000, Math.round(baseFinish * 0.77));
+            const rawSh4 = rel(s.shoot4) ?? Math.min(baseFinish - 1000, Math.max(rawL4 + 12000, Math.round(baseFinish * 0.83)));
 
-            segments.push(
-                { kind: 'ski', label: 'Tour 1', tStart: 0, tEnd: l1, posStart: 0, posEnd: 18 },
-                { kind: 'shoot', label: 'Tir 1 (C)', tStart: l1, tEnd: sh1, posStart: 18, posEnd: 18, shootIndex: 0, errors: shootErrors[0] },
-                { kind: 'ski', label: 'Tour 2', tStart: sh1, tEnd: l2, posStart: 18, posEnd: 38 },
-                { kind: 'shoot', label: 'Tir 2 (C)', tStart: l2, tEnd: sh2, posStart: 38, posEnd: 38, shootIndex: 1, errors: shootErrors[1] },
-                { kind: 'ski', label: 'Tour 3', tStart: sh2, tEnd: l3, posStart: 38, posEnd: 58 },
-                { kind: 'shoot', label: 'Tir 3 (D)', tStart: l3, tEnd: sh3, posStart: 58, posEnd: 58, shootIndex: 2, errors: shootErrors[2] },
-                { kind: 'ski', label: 'Tour 4', tStart: sh3, tEnd: l4, posStart: 58, posEnd: 78 },
-                { kind: 'shoot', label: 'Tir 4 (D)', tStart: l4, tEnd: sh4, posStart: 78, posEnd: 78, shootIndex: 3, errors: shootErrors[3] },
-                { kind: 'ski', label: 'Dernier tour', tStart: sh4, tEnd: total, posStart: 78, posEnd: 100 }
-            );
+            const rawCheckpoints = [
+                { lapEnd: rawL1, shootEnd: rawSh1, pos: 18, shootLabel: 'Tir 1 (C)', lapLabel: 'Tour 1', shootIdx: 0 },
+                { lapEnd: rawL2, shootEnd: rawSh2, pos: 38, shootLabel: 'Tir 2 (C)', lapLabel: 'Tour 2', shootIdx: 1 },
+                { lapEnd: rawL3, shootEnd: rawSh3, pos: 58, shootLabel: 'Tir 3 (D)', lapLabel: 'Tour 3', shootIdx: 2 },
+                { lapEnd: rawL4, shootEnd: rawSh4, pos: 78, shootLabel: 'Tir 4 (D)', lapLabel: 'Tour 4', shootIdx: 3 },
+            ];
+
+            let cumPen = 0;
+            let prevT = 0;
+            let prevPos = 0;
+
+            for (const cp of rawCheckpoints) {
+                const lapEndAdj = cp.lapEnd + cumPen;
+                const shootEndAdj = cp.shootEnd + cumPen;
+
+                segments.push({
+                    kind: 'ski',
+                    label: cp.lapLabel,
+                    tStart: prevT,
+                    tEnd: lapEndAdj,
+                    posStart: prevPos,
+                    posEnd: cp.pos,
+                });
+                segments.push({
+                    kind: 'shoot',
+                    label: cp.shootLabel,
+                    tStart: lapEndAdj,
+                    tEnd: shootEndAdj,
+                    posStart: cp.pos,
+                    posEnd: cp.pos,
+                    shootIndex: cp.shootIdx,
+                    errors: shootErrors[cp.shootIdx],
+                });
+
+                const stageErr = shootErrors[cp.shootIdx];
+                const stagePen = stageErr * penaltyPerErrorMs;
+                if (stagePen > 0) {
+                    segments.push({
+                        kind: 'penalty',
+                        label: `Pénalité (+${Math.round(stagePen / 1000)}s)`,
+                        tStart: shootEndAdj,
+                        tEnd: shootEndAdj + stagePen,
+                        posStart: cp.pos,
+                        posEnd: cp.pos,
+                        shootIndex: cp.shootIdx,
+                        errors: stageErr,
+                        penaltySec: Math.round(stagePen / 1000),
+                    });
+                    cumPen += stagePen;
+                    prevT = shootEndAdj + stagePen;
+                } else {
+                    prevT = shootEndAdj;
+                }
+                prevPos = cp.pos;
+            }
+
+            // Final lap (Lap 5) runs at the true real ski pace from prevT -> total
+            segments.push({
+                kind: 'ski',
+                label: 'Dernier tour',
+                tStart: prevT,
+                tEnd: Math.max(prevT + 1000, total),
+                posStart: prevPos,
+                posEnd: 100,
+            });
         } else {
             const l1 = rel(s.lap1) ?? Math.round(total * 0.27);
             const sh1 = rel(s.shoot1) ?? Math.min(total - 4000, Math.max(l1 + 12000, Math.round(total * 0.37)));
@@ -187,6 +254,7 @@ export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayPro
                 let progress = finished ? 100 : 0;
                 let phaseLabel = finished ? 'Arrivé' : 'Départ';
                 let isShooting = false;
+                let isPenalized = false;
                 let activeShootIdx = -1;
                 let targetsRevealed = 0;
                 let completedShoots = 0;
@@ -204,8 +272,11 @@ export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayPro
                             if (seg.kind === 'shoot') {
                                 isShooting = true;
                                 activeShootIdx = seg.shootIndex ?? 0;
-                                // Reveal 5 targets progressively between 15% and 85% of range visit
                                 targetsRevealed = Math.min(5, Math.max(0, Math.floor(((ratio - 0.12) / 0.72) * 5) + 1));
+                            } else if (seg.kind === 'penalty') {
+                                isPenalized = true;
+                                activeShootIdx = seg.shootIndex ?? 0;
+                                targetsRevealed = 5;
                             }
                             break;
                         } else if (currentMs > seg.tEnd) {
@@ -221,7 +292,7 @@ export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayPro
                 r.shootErrors.forEach((err, i) => {
                     if (i < completedShoots) {
                         errorsSoFar += err;
-                    } else if (i === activeShootIdx && targetsRevealed > 0) {
+                    } else if (i === activeShootIdx && isShooting && targetsRevealed > 0) {
                         const hitsTotal = 5 - err;
                         for (let t = 0; t < targetsRevealed; t++) {
                             if (t >= hitsTotal) errorsSoFar += 1;
@@ -235,6 +306,7 @@ export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayPro
                     progress,
                     phaseLabel,
                     isShooting,
+                    isPenalized,
                     activeShootIdx,
                     targetsRevealed,
                     completedShoots,
@@ -246,6 +318,8 @@ export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayPro
                 if (a.finished) return -1;
                 if (b.finished) return 1;
                 if (Math.abs(b.progress - a.progress) > 0.05) return b.progress - a.progress;
+                // If tied at the same shooting range, whoever is NOT penalized (or finishes earlier) is ahead
+                if (a.isPenalized !== b.isPenalized) return a.isPenalized ? 1 : -1;
                 return a.totalTime - b.totalTime;
             });
     }, [racers, currentMs]);
@@ -267,7 +341,7 @@ export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayPro
                             Replay Animé · {event.name}
                         </h2>
                         <p className="text-xs text-slate-400">
-                            Simulation temps réel des tours, passages au tir et classements en direct
+                            Simulation temps réel des tours, passages au tir, pénalités et classements en direct
                         </p>
                     </div>
                 </div>
@@ -349,9 +423,11 @@ export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayPro
                                 'p-3.5 rounded-2xl border transition-all duration-200',
                                 r.finished && liveIdx === 0
                                     ? 'border-yellow-500/50 bg-yellow-500/10'
-                                    : r.isShooting
-                                        ? 'border-emerald-500/40 bg-emerald-500/10'
-                                        : 'border-white/5 bg-slate-950/55'
+                                    : r.isPenalized
+                                        ? 'border-rose-500/50 bg-rose-500/10'
+                                        : r.isShooting
+                                            ? 'border-emerald-500/40 bg-emerald-500/10'
+                                            : 'border-white/5 bg-slate-950/55'
                             )}
                         >
                             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -373,19 +449,21 @@ export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayPro
                                         'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider',
                                         r.finished
                                             ? 'bg-emerald-500/20 text-emerald-300'
-                                            : r.isShooting
-                                                ? 'bg-amber-500/20 text-amber-300 animate-pulse'
-                                                : 'bg-blue-500/15 text-blue-300'
+                                            : r.isPenalized
+                                                ? 'bg-rose-500/25 text-rose-300 border border-rose-500/40 animate-pulse'
+                                                : r.isShooting
+                                                    ? 'bg-amber-500/20 text-amber-300 animate-pulse'
+                                                    : 'bg-blue-500/15 text-blue-300'
                                     )}>
                                         {r.phaseLabel}
                                     </span>
                                 </div>
 
-                                {/* Live 5-Targets Display when shooting, or cumulative errors */}
+                                {/* Live 5-Targets Display when shooting/penalized, or cumulative errors */}
                                 <div className="flex items-center gap-3">
-                                    {r.isShooting ? (
+                                    {(r.isShooting || r.isPenalized) ? (
                                         <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-black/50 border border-white/10">
-                                            <Target className="w-3.5 h-3.5 text-emerald-400 mr-1" />
+                                            <Target className={clsx('w-3.5 h-3.5 mr-1', r.isPenalized ? 'text-rose-400' : 'text-emerald-400')} />
                                             {[0, 1, 2, 3, 4].map(t => {
                                                 const revealed = t < r.targetsRevealed;
                                                 const isHit = t < activeHits;
@@ -447,9 +525,11 @@ export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayPro
                                         'h-full rounded-full transition-[width] duration-75',
                                         r.finished
                                             ? 'bg-gradient-to-r from-emerald-500 to-yellow-400'
-                                            : r.isShooting
-                                                ? 'bg-gradient-to-r from-amber-500 to-orange-400'
-                                                : 'bg-gradient-to-r from-blue-500 to-cyan-400'
+                                            : r.isPenalized
+                                                ? 'bg-gradient-to-r from-rose-600 to-red-400'
+                                                : r.isShooting
+                                                    ? 'bg-gradient-to-r from-amber-500 to-orange-400'
+                                                    : 'bg-gradient-to-r from-blue-500 to-cyan-400'
                                     )}
                                     style={{ width: `${Math.min(100, Math.max(0, r.progress))}%` }}
                                 />
@@ -459,10 +539,10 @@ export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayPro
                                     style={{ left: `${Math.min(100, Math.max(0, r.progress))}%` }}
                                     className={clsx(
                                         'absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 rounded-full border-2 border-slate-950 flex items-center justify-center text-[10px] shadow-lg z-20',
-                                        r.finished ? 'bg-yellow-400 text-slate-950' : r.isShooting ? 'bg-amber-400 text-slate-950' : 'bg-white text-slate-950'
+                                        r.finished ? 'bg-yellow-400 text-slate-950' : r.isPenalized ? 'bg-rose-500 text-white' : r.isShooting ? 'bg-amber-400 text-slate-950' : 'bg-white text-slate-950'
                                     )}
                                 >
-                                    {r.finished ? <Flag className="w-3 h-3" /> : r.isShooting ? '🎯' : '⛷'}
+                                    {r.finished ? <Flag className="w-3 h-3" /> : r.isPenalized ? '⏱' : r.isShooting ? '🎯' : '⛷'}
                                 </div>
                             </div>
                         </div>
