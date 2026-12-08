@@ -27,12 +27,12 @@ export interface AthleteCardData {
     tierLabel: string;
     ovr: number;
     stats: {
-        SKI: number; // Vitesse sur skis
-        COU: number; // Tir couché
-        DEB: number; // Tir debout
-        VIT: number; // Rapidité au tir
-        REG: number; // Régularité
-        PAL: number; // Palmarès / Globes / Victoires
+        CRS: number; // Course Totale (chronos totaux & classements)
+        SKI: number; // Vitesse Pure (pointe sur les meilleurs tours & records)
+        PAL: number; // Palmarès (Globes, victoires, podiums, dossards jaunes)
+        COU: number; // Précision Tir Couché
+        DEB: number; // Précision Tir Debout
+        TIR: number; // Rapidité au Pas de Tir
     };
     races: number;
     wins: number;
@@ -46,6 +46,15 @@ export interface AthleteCardData {
     archetypeEmoji: string;
     badges: UnlockedBadge[];
 }
+
+export const CARD_STAT_DESCRIPTIONS: Record<keyof AthleteCardData['stats'], { name: string; desc: string }> = {
+    CRS: { name: 'Course Totale', desc: 'Chronos totaux et classements face au peloton' },
+    SKI: { name: 'Vitesse Pure', desc: 'Pointe de vitesse sur les meilleurs tours & records' },
+    PAL: { name: 'Palmarès', desc: 'Gros & Petits Globes, victoires, podiums, dossards' },
+    COU: { name: 'Tir Couché', desc: 'Précision réelle au tir couché' },
+    DEB: { name: 'Tir Debout', desc: 'Précision réelle au tir debout' },
+    TIR: { name: 'Rapidité Tir', desc: 'Vitesse d\'exécution et efficacité au pas de tir' },
+};
 
 export const ALL_BADGES: BadgeDefinition[] = [
     { id: 'first_win', title: 'Première Victoire', emoji: '🥇', description: 'Remporter au moins une course officielle', rarity: 'commun', category: 'palmares' },
@@ -68,10 +77,27 @@ export const ALL_BADGES: BadgeDefinition[] = [
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, Math.round(v)));
 
-function extractSimpleSplits(race: Race, event: BiathlonEvent) {
+function median(arr: number[]): number {
+    if (arr.length === 0) return 0;
+    const s = [...arr].sort((a, b) => a - b);
+    const m = Math.floor(s.length / 2);
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+function extractDetailedSplits(race: Race, event: BiathlonEvent) {
     const s = race.splits;
-    if (!s || event.type === 'relay') return { laps: [] as number[], skiTime: null as number | null, avgRangeVisitMs: null as number | null };
+    if (!s || event.type === 'relay') {
+        return {
+            laps: [] as number[],
+            skiTime: null as number | null,
+            trueCleanShootsSec: [] as number[],
+            estCleanShootsSec: [] as number[],
+            rawShootsSec: [] as number[],
+        };
+    }
+
     const isInd = event.type === 'individual';
+    const classicInd = isInd && !(event as BiathlonEvent & { usePenaltyLoops?: boolean }).usePenaltyLoops;
     const expected = isInd ? 5 : 3;
     const startVal = s.start || 0;
     const finishVal = s.finish || race.totalTime || 0;
@@ -83,25 +109,24 @@ function extractSimpleSplits(race: Race, event: BiathlonEvent) {
     const vSh = (a?: number, b?: number) => (a !== undefined && b !== undefined && b > a && b - a > 3000 && b - a < 600000 ? b - a : null);
 
     const rawLaps: (number | null)[] = [];
-    const shoots: number[] = [];
+    const shoots: (number | null)[] = [];
+    const errs: number[] = [race.shooting1?.errors || 0, race.shooting2?.errors || 0];
 
     rawLaps.push(vLap(s.lap1 !== undefined && s.lap1 > startVal ? s.lap1 - startVal : null));
-    const sh1 = vSh(s.lap1, s.shoot1);
-    if (sh1 !== null) shoots.push(sh1);
+    shoots.push(vSh(s.lap1, s.shoot1));
 
     rawLaps.push(vLap(s.lap2 !== undefined && s.shoot1 !== undefined && s.lap2 > s.shoot1 ? s.lap2 - s.shoot1 : null));
-    const sh2 = vSh(s.lap2, s.shoot2);
-    if (sh2 !== null) shoots.push(sh2);
+    shoots.push(vSh(s.lap2, s.shoot2));
 
     let lastShoot = s.shoot2;
     if (isInd) {
         rawLaps.push(vLap(s.lap3 !== undefined && s.shoot2 !== undefined && s.lap3 > s.shoot2 ? s.lap3 - s.shoot2 : null));
-        const sh3 = vSh(s.lap3, s.shoot3);
-        if (sh3 !== null) shoots.push(sh3);
+        shoots.push(vSh(s.lap3, s.shoot3));
+        errs.push(race.shooting3?.errors || 0);
 
         rawLaps.push(vLap(s.lap4 !== undefined && s.shoot3 !== undefined && s.lap4 > s.shoot3 ? s.lap4 - s.shoot3 : null));
-        const sh4 = vSh(s.lap4, s.shoot4);
-        if (sh4 !== null) shoots.push(sh4);
+        shoots.push(vSh(s.lap4, s.shoot4));
+        errs.push(race.shooting4?.errors || 0);
 
         lastShoot = s.shoot4;
     }
@@ -120,8 +145,29 @@ function extractSimpleSplits(race: Race, event: BiathlonEvent) {
 
     const cleanLaps = rawLaps.filter((x): x is number => x !== null);
     const skiTime = cleanLaps.length === expected ? cleanLaps.reduce((a, b) => a + b, 0) : null;
-    const avgRangeVisitMs = shoots.length > 0 ? shoots.reduce((a, b) => a + b, 0) / shoots.length : null;
-    return { laps: cleanLaps.length === expected ? cleanLaps : [], skiTime, avgRangeVisitMs };
+
+    const trueCleanShootsSec: number[] = [];
+    const estCleanShootsSec: number[] = [];
+    const rawShootsSec: number[] = [];
+
+    shoots.forEach((t, i) => {
+        if (t === null) return;
+        const sec = t / 1000;
+        rawShootsSec.push(sec);
+        if (errs[i] === 0 || classicInd) {
+            trueCleanShootsSec.push(sec);
+        } else {
+            estCleanShootsSec.push(Math.max(18, sec - errs[i] * 8));
+        }
+    });
+
+    return {
+        laps: cleanLaps.length === expected ? cleanLaps : [],
+        skiTime,
+        trueCleanShootsSec,
+        estCleanShootsSec,
+        rawShootsSec,
+    };
 }
 
 export function computeCardsAndBadges(
@@ -135,9 +181,9 @@ export function computeCardsAndBadges(
     const aiMap = new Map(aiBundle?.allProfiles.map(p => [p.id, p]) || []);
 
     const eventMap = new Map(events.map(e => [e.id!, e]));
-    const completedRaces = races.filter(r => r.totalTime !== undefined && eventMap.has(r.eventId));
+    const completedRaces = races.filter(r => r.totalTime !== undefined && r.totalTime > 0 && eventMap.has(r.eventId));
 
-    // Group races by event chronologically
+    // Group races by event
     const racesByEvent = new Map<number, Race[]>();
     completedRaces.forEach(r => {
         const list = racesByEvent.get(r.eventId) || [];
@@ -145,7 +191,10 @@ export function computeCardsAndBadges(
         racesByEvent.set(r.eventId, list);
     });
 
-    // Track per-event awards (fastest ski, fastest lap, fastest last lap, photo finish, blowout, h2h)
+    // Pass 1: Collect site lap records, site+type median total times, and per-event awards
+    const siteLaps = new Map<string, number[]>();
+    const siteTypeTotals = new Map<string, number[]>();
+
     const skiWinsByComp = new Map<number, number>();
     const fastestLapWinsByComp = new Map<number, number>();
     const fastestLastLapByComp = new Map<number, number>();
@@ -153,8 +202,6 @@ export function computeCardsAndBadges(
     const blowoutByComp = new Map<number, string>();
     const clutchWinByComp = new Map<number, string>();
     const h2hMap = new Map<string, { aWins: number; bWins: number; total: number }>();
-
-    // Also compute chronological rank list per athlete for podium streak
     const compChronoRanks = new Map<number, number[]>();
 
     const sortedEvents = [...events]
@@ -169,7 +216,6 @@ export function computeCardsAndBadges(
             evRaces.sort((a, b) => (a.rank || 99) - (b.rank || 99));
         }
 
-        // Ranks & streaks
         evRaces.forEach((r, idx) => {
             const rank = ev.type === 'relay' && r.rank ? r.rank : idx + 1;
             const arr = compChronoRanks.get(r.competitorId) || [];
@@ -179,7 +225,11 @@ export function computeCardsAndBadges(
 
         if (ev.type === 'relay') return;
 
-        // Winner gap awards
+        const loc = ev.location || 'Feucherolles';
+        const stKey = `${loc}___${ev.type || 'sprint'}`;
+        if (!siteLaps.has(loc)) siteLaps.set(loc, []);
+        if (!siteTypeTotals.has(stKey)) siteTypeTotals.set(stKey, []);
+
         if (evRaces.length >= 2 && evRaces[0].totalTime && evRaces[1].totalTime) {
             const gapSec = (evRaces[1].totalTime - evRaces[0].totalTime) / 1000;
             const winCid = evRaces[0].competitorId;
@@ -191,7 +241,6 @@ export function computeCardsAndBadges(
             }
         }
 
-        // Clutch last shoot in a win
         if (evRaces[0]) {
             const w = evRaces[0];
             const lastShootErr = ev.type === 'individual' ? w.shooting4?.errors : w.shooting2?.errors;
@@ -200,7 +249,6 @@ export function computeCardsAndBadges(
             }
         }
 
-        // Head-to-head pairs
         for (let i = 0; i < evRaces.length; i++) {
             for (let j = i + 1; j < evRaces.length; j++) {
                 const winner = evRaces[i].competitorId;
@@ -217,13 +265,15 @@ export function computeCardsAndBadges(
             }
         }
 
-        // Fastest ski, fastest single lap, fastest last lap
         let bestSki: { cid: number; ms: number } | null = null;
         let bestLap: { cid: number; ms: number } | null = null;
         let bestLastLap: { cid: number; ms: number } | null = null;
 
         evRaces.forEach(r => {
-            const sp = extractSimpleSplits(r, ev);
+            if (r.totalTime) siteTypeTotals.get(stKey)!.push(r.totalTime);
+            const sp = extractDetailedSplits(r, ev);
+            sp.laps.forEach(l => siteLaps.get(loc)!.push(l));
+
             if (sp.skiTime && (!bestSki || sp.skiTime < bestSki.ms)) {
                 bestSki = { cid: r.competitorId, ms: sp.skiTime };
             }
@@ -250,9 +300,70 @@ export function computeCardsAndBadges(
         }
     });
 
+    const siteBestLap = new Map<string, number>();
+    siteLaps.forEach((arr, loc) => {
+        const sorted = [...arr].sort((a, b) => a - b);
+        siteBestLap.set(loc, sorted[0] || 60000);
+    });
+    const siteTypeMedianTotal = new Map<string, number>();
+    siteTypeTotals.forEach((arr, key) => {
+        siteTypeMedianTotal.set(key, median(arr) || 300000);
+    });
+
+    // Pass 2: Collect per-athlete race percentiles, total-time indices, peak lap ratios, and range speed
+    const compPctRanks = new Map<number, number[]>();
+    const compTotalPaceIdx = new Map<number, number[]>();
+    const compLapVsRec = new Map<number, number[]>();
+    const compTrueCleanShoots = new Map<number, number[]>();
+    const compEstCleanShoots = new Map<number, number[]>();
+    const compRawShoots = new Map<number, number[]>();
+
+    sortedEvents.forEach(ev => {
+        if (ev.type === 'relay') return;
+        const evRaces = [...(racesByEvent.get(ev.id!) || [])].sort((a, b) => (a.totalTime || 0) - (b.totalTime || 0));
+        if (evRaces.length === 0) return;
+
+        const loc = ev.location || 'Feucherolles';
+        const stKey = `${loc}___${ev.type || 'sprint'}`;
+        const medTotal = siteTypeMedianTotal.get(stKey) || 300000;
+        const recLap = siteBestLap.get(loc) || 60000;
+
+        evRaces.forEach((r, idx) => {
+            const cid = r.competitorId;
+            const rank = idx + 1;
+            const pctRank = evRaces.length > 1 ? ((evRaces.length - rank + 0.5) / evRaces.length) * 100 : 60;
+
+            if (!compPctRanks.has(cid)) compPctRanks.set(cid, []);
+            compPctRanks.get(cid)!.push(pctRank);
+
+            if (r.totalTime && r.totalTime > 0) {
+                if (!compTotalPaceIdx.has(cid)) compTotalPaceIdx.set(cid, []);
+                compTotalPaceIdx.get(cid)!.push((medTotal / r.totalTime) * 100);
+            }
+
+            const sp = extractDetailedSplits(r, ev);
+            if (sp.laps.length > 0) {
+                if (!compLapVsRec.has(cid)) compLapVsRec.set(cid, []);
+                sp.laps.forEach(l => compLapVsRec.get(cid)!.push((recLap / l) * 100));
+            }
+            if (sp.trueCleanShootsSec.length > 0) {
+                if (!compTrueCleanShoots.has(cid)) compTrueCleanShoots.set(cid, []);
+                compTrueCleanShoots.get(cid)!.push(...sp.trueCleanShootsSec);
+            }
+            if (sp.estCleanShootsSec.length > 0) {
+                if (!compEstCleanShoots.has(cid)) compEstCleanShoots.set(cid, []);
+                compEstCleanShoots.get(cid)!.push(...sp.estCleanShootsSec);
+            }
+            if (sp.rawShootsSec.length > 0) {
+                if (!compRawShoots.has(cid)) compRawShoots.set(cid, []);
+                compRawShoots.get(cid)!.push(...sp.rawShootsSec);
+            }
+        });
+    });
+
     const compNameMap = new Map(competitors.map(c => [c.id!, c.name]));
 
-    // Build Card & Badges for each competitor with >= 1 completed race
+    // Build Cards & Badges
     const cards: AthleteCardData[] = competitors
         .map(comp => {
             const cid = comp.id!;
@@ -267,7 +378,6 @@ export function computeCardsAndBadges(
             let standHits = 0, standShots = 0;
             let cleanRaces = 0;
             const sitesVisited = new Set<string>();
-            const rangeVisitTimes: number[] = [];
 
             myRaces.forEach(r => {
                 const ev = eventMap.get(r.eventId)!;
@@ -286,15 +396,10 @@ export function computeCardsAndBadges(
                     if (r.shooting2) { standShots += 5; standHits += 5 - r.shooting2.errors; err += r.shooting2.errors; shots += 5; }
                 }
                 if (shots > 0 && err === 0) cleanRaces += 1;
-
-                const sp = extractSimpleSplits(r, ev);
-                if (sp.avgRangeVisitMs) rangeVisitTimes.push(sp.avgRangeVisitMs);
             });
 
             const totalHits = proneHits + standHits;
             const totalShots = proneShots + standShots;
-            const pronePct = proneShots > 0 ? (proneHits / proneShots) * 100 : 50;
-            const standPct = standShots > 0 ? (standHits / standShots) * 100 : 50;
             const shootingPct = totalShots > 0 ? (totalHits / totalShots) * 100 : 0;
 
             const wins = gStats?.totalWins || 0;
@@ -304,45 +409,71 @@ export function computeCardsAndBadges(
             const yellowBibs = bStats?.yellowBibRaces || 0;
             const redBibs = bStats?.totalRedBibRaces || 0;
 
-            // Compute 6 FIFA-style attributes (40..99 scale)
-            const skiIndex = ai?.careerSkiIndex ?? 96;
-            const SKI = clamp(72 + (skiIndex - 100) * 1.65 + Math.min(6, (skiWinsByComp.get(cid) || 0) * 1.5), 45, 99);
-            const COU = clamp(42 + pronePct * 0.56, 40, 99);
-            const DEB = clamp(42 + standPct * 0.56, 40, 99);
+            // 1. CRS: Course Totale (total times vs site+type median + finish rank percentile)
+            const pctArr = compPctRanks.get(cid) || [50];
+            const paceArr = compTotalPaceIdx.get(cid) || [95];
+            const avgPctRank = pctArr.reduce((a, b) => a + b, 0) / pctArr.length;
+            const avgTotalPace = paceArr.reduce((a, b) => a + b, 0) / paceArr.length;
+            const CRS = clamp(36 + avgPctRank * 0.42 + (avgTotalPace - 92) * 1.15, 38, 99);
 
-            // Range speed (VIT): typical visit 25s..75s
-            const avgRangeSec = ai?.avgCleanShootMs
-                ? ai.avgCleanShootMs / 1000
-                : rangeVisitTimes.length > 0
-                    ? rangeVisitTimes.reduce((a, b) => a + b, 0) / rangeVisitTimes.length / 1000
-                    : 48;
-            const VIT = clamp(96 - (avgRangeSec - 26) * 0.85, 45, 98);
+            // 2. SKI: Vitesse Pure (pointe sur les 25% meilleurs tours vs record du parcours + bonus records)
+            const lapRatios = compLapVsRec.get(cid) || [];
+            let SKI = 52;
+            if (lapRatios.length > 0) {
+                const sortedRec = [...lapRatios].sort((a, b) => b - a);
+                const topK = sortedRec.slice(0, Math.max(1, Math.ceil(sortedRec.length * 0.25)));
+                const peakVsRec = topK.reduce((a, b) => a + b, 0) / topK.length;
+                const bestSingleRec = sortedRec[0];
+                const recBonus = Math.min(7, (fastestLapWinsByComp.get(cid) || 0) * 2 + (skiWinsByComp.get(cid) || 0) * 1.5);
+                const rawSki = 32 + (peakVsRec - 62) * 1.45 + Math.max(0, bestSingleRec - 90) * 0.6 + recBonus;
+                // Slight dampening if only 1 race recorded
+                SKI = clamp(myRaces.length === 1 ? Math.min(89, rawSki * 0.94) : rawSki, 38, 99);
+            }
 
-            const REG = clamp(ai ? 48 + ai.consistencyScore * 0.48 : 55 + Math.min(25, myRaces.length * 2), 45, 97);
+            // 3. COU & 4. DEB: Bayesian-smoothed shooting % (prevents 1-race 5/5 from immediately hitting 99)
+            const proneSmooth = ((proneHits + 2.75) / (proneShots + 5)) * 100;
+            const standSmooth = ((standHits + 2.5) / (standShots + 5)) * 100;
+            const COU = clamp(36 + proneSmooth * 0.62, 38, 99);
+            const DEB = clamp(36 + standSmooth * 0.62, 38, 99);
 
-            const winRate = myRaces.length > 0 ? wins / myRaces.length : 0;
-            const podRate = myRaces.length > 0 ? podiums / myRaces.length : 0;
+            // 5. TIR: Rapidité au Pas de Tir (calibrated on real 16s..45s range window)
+            const trueClean = compTrueCleanShoots.get(cid) || [];
+            const estClean = compEstCleanShoots.get(cid) || [];
+            const rawShoots = compRawShoots.get(cid) || [];
+            const cleanPool = trueClean.length >= 2 ? trueClean : [...trueClean, ...estClean];
+            const cleanSec = cleanPool.length > 0 ? median(cleanPool) : 34;
+            const rawSec = rawShoots.length > 0 ? median(rawShoots) : 45;
+            const cleanScore = 96 - (cleanSec - 16) * 2.65;
+            const rawScore = 96 - (rawSec - 22) * 1.6;
+            const TIR = clamp(cleanScore * 0.7 + rawScore * 0.3, 38, 97);
+
+            // 6. PAL: Palmarès recalibré (progressif et exigeant : 0 titre/podium ~36-42, multi-Gros Globes 92-99)
             const PAL = clamp(
-                45 + grosGlobes * 14 + petitsGlobes * 5 + Math.min(18, wins * 2.5) + winRate * 14 + podRate * 10 + Math.min(8, yellowBibs * 1.5),
-                42,
+                34
+                + Math.min(24, grosGlobes * 10)
+                + Math.min(12, petitsGlobes * 2.5)
+                + Math.min(18, Math.log2(1 + wins) * 5.2)
+                + Math.min(10, Math.log2(1 + podiums) * 2.6)
+                + Math.min(6, Math.log2(1 + yellowBibs) * 2.0)
+                + Math.min(5, Math.log2(1 + myRaces.length) * 1.1),
+                35,
                 99
             );
 
-            // Overall Rating (OVR)
-            const rawOvr = SKI * 0.27 + COU * 0.16 + DEB * 0.18 + VIT * 0.11 + REG * 0.13 + PAL * 0.15;
-            // Experience slight dampening for 1-race wonders
-            const expFactor = myRaces.length >= 4 ? 1 : 0.92 + myRaces.length * 0.02;
-            const ovr = clamp(rawOvr * expFactor, 50, 99);
+            // Overall Rating (OVR) balanced across all 6 attributes
+            const rawOvr = CRS * 0.24 + SKI * 0.22 + COU * 0.15 + DEB * 0.16 + TIR * 0.10 + PAL * 0.13;
+            const expFactor = myRaces.length >= 4 ? 1 : 0.91 + myRaces.length * 0.022;
+            const ovr = clamp(rawOvr * expFactor, 44, 99);
 
             let tier: CardTier = 'bronze';
             let tierLabel = 'BRONZE';
-            if (grosGlobes > 0 || ovr >= 88) {
+            if (grosGlobes > 0 || ovr >= 87) {
                 tier = 'legend';
                 tierLabel = 'LÉGENDE';
-            } else if (ovr >= 78 || petitsGlobes > 0 || wins >= 3) {
+            } else if (ovr >= 76 || petitsGlobes > 0 || wins >= 3) {
                 tier = 'gold';
                 tierLabel = 'OR';
-            } else if (ovr >= 68 || podiums >= 2) {
+            } else if (ovr >= 65 || podiums >= 2) {
                 tier = 'silver';
                 tierLabel = 'ARGENT';
             }
@@ -404,7 +535,7 @@ export function computeCardsAndBadges(
                 tier,
                 tierLabel,
                 ovr,
-                stats: { SKI, COU, DEB, VIT, REG, PAL },
+                stats: { CRS, SKI, PAL, COU, DEB, TIR },
                 races: myRaces.length,
                 wins,
                 podiums,
@@ -470,7 +601,6 @@ export function downloadCardAsPng(card: AthleteCardData): void {
         ctx.closePath();
     };
 
-    // Transparent outer padding -> crisp rounded shield card
     ctx.clearRect(0, 0, W, H);
 
     // Card Background Gradient
@@ -494,7 +624,6 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     ctx.fillStyle = sheen;
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle radial glow behind avatar
     const rad = ctx.createRadialGradient(W * 0.56, 330, 30, W * 0.56, 330, 290);
     rad.addColorStop(0, 'rgba(255,255,255,0.18)');
     rad.addColorStop(1, 'rgba(255,255,255,0)');
@@ -523,7 +652,6 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     ctx.font = '800 34px system-ui, -apple-system, Segoe UI, sans-serif';
     ctx.fillText('BIA', 182, 265);
 
-    // Tier pill under BIA
     roundRect(104, 290, 156, 42, 21);
     ctx.fillStyle = t.pillBg;
     ctx.fill();
@@ -534,7 +662,6 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     ctx.font = '900 20px system-ui, -apple-system, Segoe UI, sans-serif';
     ctx.fillText(card.tierLabel, 182, 318);
 
-    // Globe count under tier if any
     if (card.grosGlobes > 0 || card.petitsGlobes > 0) {
         ctx.fillStyle = '#fde68a';
         ctx.font = '700 24px system-ui, -apple-system, Segoe UI, sans-serif';
@@ -556,14 +683,12 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     ctx.strokeStyle = t.border;
     ctx.stroke();
 
-    // Initials inside circle
     const initials = card.firstName.slice(0, 2).toUpperCase();
     ctx.fillStyle = t.accent;
     ctx.font = '900 120px system-ui, -apple-system, Segoe UI, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(initials, cx, cy + 40);
 
-    // Biathlon target dots decoration below initials
     for (let i = 0; i < 5; i++) {
         ctx.beginPath();
         ctx.arc(cx - 56 + i * 28, cy + 88, 8, 0, Math.PI * 2);
@@ -585,12 +710,10 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     ctx.textAlign = 'center';
     ctx.fillText(card.firstName.toUpperCase(), W / 2, 570);
 
-    // Archetype subtitle
     ctx.fillStyle = t.sub;
     ctx.font = '700 28px system-ui, -apple-system, Segoe UI, sans-serif';
     ctx.fillText(`${card.archetypeEmoji}  ${card.archetype}`, W / 2, 618);
 
-    // Divider line
     ctx.beginPath();
     ctx.moveTo(90, 650);
     ctx.lineTo(W - 90, 650);
@@ -598,19 +721,18 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // 2x3 Stats Grid (SKI, COU, DEB | VIT, REG, PAL)
+    // 2x3 Stats Grid (CRS, SKI, PAL | COU, DEB, TIR)
     const leftStats: [string, number][] = [
+        ['CRS', card.stats.CRS],
         ['SKI', card.stats.SKI],
-        ['COU', card.stats.COU],
-        ['DEB', card.stats.DEB],
-    ];
-    const rightStats: [string, number][] = [
-        ['VIT', card.stats.VIT],
-        ['REG', card.stats.REG],
         ['PAL', card.stats.PAL],
     ];
+    const rightStats: [string, number][] = [
+        ['COU', card.stats.COU],
+        ['DEB', card.stats.DEB],
+        ['TIR', card.stats.TIR],
+    ];
 
-    // Vertical center divider
     ctx.beginPath();
     ctx.moveTo(W / 2, 684);
     ctx.lineTo(W / 2, 938);
@@ -650,12 +772,10 @@ export function downloadCardAsPng(card: AthleteCardData): void {
         1029
     );
 
-    // Footer Brand
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.font = '800 20px system-ui, -apple-system, Segoe UI, sans-serif';
     ctx.fillText(`BIATHLONPRO  •  ${card.badges.length} BADGES DÉBLOQUÉS`, W / 2, 1112);
 
-    // Trigger PNG download
     const link = document.createElement('a');
     link.download = `${card.firstName.toLowerCase().replace(/[^a-z0-9]/gi, '_')}_carte_biathlon.png`;
     link.href = canvas.toDataURL('image/png');
