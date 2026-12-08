@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type BiathlonEvent, type Race } from '../db/db';
-import { ArrowLeft, Flag, Trophy, Snowflake, Target, Zap, MapPin, Calendar, BarChart3 } from 'lucide-react';
+import { ArrowLeft, Flag, Trophy, Snowflake, Target, Zap, MapPin, Calendar, BarChart3, Film } from 'lucide-react';
 import clsx from 'clsx';
 import { getFirstName } from '../utils/formatName';
+import { RaceReplay } from '../components/RaceReplay';
 
 const POINTS_SYSTEM: Record<number, number[]> = {
     0: [5, 3, 1],
@@ -141,6 +142,7 @@ export const EventDashboard = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const eventId = Number(id);
+    const [showReplay, setShowReplay] = useState(false);
 
     const event = useLiveQuery(() => db.events.get(eventId), [eventId]);
     const races = useLiveQuery(() => db.races.where('eventId').equals(eventId).toArray(), [eventId]);
@@ -293,6 +295,8 @@ export const EventDashboard = () => {
     const eventType = event.type || 'sprint';
     const disciplineLabel = DISCIPLINE_LABELS[eventType] || eventType;
     const compMap = new Map((competitors || []).map(c => [c.id!, c]));
+    const compNameMap = new Map((competitors || []).map(c => [c.id!, c.name]));
+    const canReplay = eventType !== 'relay' && (races || []).some(r => r.totalTime && r.totalTime > 0);
 
     // Check if any bib leader actually participated in this event
     const participantIds = new Set((races || []).map(r => r.competitorId));
@@ -397,8 +401,24 @@ export const EventDashboard = () => {
                     </div>
                 </div>
 
-                {/* Yellow / Red Bib Legend (only shown when active leader participates in this event) */}
-                {(hasYellowInEvent || hasRedInEvent) && (
+                {/* Replay Button + Yellow / Red Bib Legend */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                    {canReplay && (
+                        <button
+                            type="button"
+                            onClick={() => setShowReplay(v => !v)}
+                            className={clsx(
+                                'inline-flex items-center gap-2 px-4 py-2 rounded-xl font-black text-xs transition-all border shadow-lg',
+                                showReplay
+                                    ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-cyan-500/25'
+                                    : 'bg-gradient-to-r from-cyan-600/30 to-blue-600/30 hover:from-cyan-500 hover:to-blue-500 text-cyan-200 hover:text-white border-cyan-400/40'
+                            )}
+                        >
+                            <Film className="w-4 h-4" />
+                            <span>{showReplay ? 'Masquer le Replay' : '🎬 Rejouer la course'}</span>
+                        </button>
+                    )}
+                    {(hasYellowInEvent || hasRedInEvent) && (
                     <div className="flex flex-wrap items-center gap-2.5">
                         {hasYellowInEvent && (
                             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-yellow-500/15 border border-yellow-500/40 text-xs font-bold text-yellow-300">
@@ -421,8 +441,19 @@ export const EventDashboard = () => {
                             </div>
                         )}
                     </div>
-                )}
+                    )}
+                </div>
             </div>
+
+            {/* Animated Race Replay Theater */}
+            {showReplay && canReplay && (
+                <RaceReplay
+                    event={event}
+                    races={races || []}
+                    compNameMap={compNameMap}
+                    onClose={() => setShowReplay(false)}
+                />
+            )}
 
             {/* Event Highlights Cards (Non-Relay) */}
             {eventAnalytics && (

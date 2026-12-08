@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { NavLink, Outlet, Link, useLocation as useRouteLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, Timer, Trophy, MapPin, Menu, X, Star, ChevronDown, Globe, Brain } from 'lucide-react';
+import { LayoutDashboard, Users, Timer, Trophy, MapPin, Menu, X, Star, ChevronDown, Globe, Brain, Sparkles } from 'lucide-react';
 import clsx from 'clsx';
 import { useLocation } from '../context/LocationContext';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -227,6 +227,7 @@ export const Layout = () => {
                         <div className="space-y-1">
                             <NavItem to="/hall-of-fame" icon={Star} label="Palmarès & Records" onClick={() => setIsSidebarOpen(false)} />
                             <NavItem to="/globes" icon={Trophy} label="Tableau des Globes" onClick={() => setIsSidebarOpen(false)} />
+                            <NavItem to="/cards" icon={Sparkles} label="Cartes & Trophées" onClick={() => setIsSidebarOpen(false)} />
                         </div>
                     </div>
                 </nav>

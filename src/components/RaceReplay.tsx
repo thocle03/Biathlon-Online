@@ -1,0 +1,474 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Play, Pause, RotateCcw, Film, Flag, Target, Trophy, X } from 'lucide-react';
+import clsx from 'clsx';
+import type { BiathlonEvent, Race } from '../db/db';
+import { getFirstName } from '../utils/formatName';
+
+interface ReplayRacer {
+    raceId: number;
+    competitorId: number;
+    firstName: string;
+    totalTime: number;
+    finalRank: number;
+    segments: {
+        kind: 'ski' | 'shoot';
+        label: string;
+        tStart: number;
+        tEnd: number;
+        posStart: number; // 0..100
+        posEnd: number;   // 0..100
+        shootIndex?: number;
+        errors?: number;
+    }[];
+    shootErrors: number[];
+}
+
+function formatClock(ms: number): string {
+    const safe = Math.max(0, ms);
+    const totalSec = Math.floor(safe / 1000);
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    const tenths = Math.floor((safe % 1000) / 100);
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}.${tenths}`;
+}
+
+function buildReplayRacers(
+    event: BiathlonEvent,
+    races: Race[],
+    compNameMap: Map<number, string>
+): { racers: ReplayRacer[]; maxDuration: number; shootPositions: number[] } {
+    const isIndividual = event.type === 'individual';
+    const completed = races
+        .filter(r => r.totalTime !== undefined && r.totalTime > 0)
+        .sort((a, b) => (a.totalTime || 0) - (b.totalTime || 0));
+
+    const shootPositions = isIndividual ? [18, 38, 58, 78] : [30, 64];
+
+    const racers: ReplayRacer[] = completed.map((race, idx) => {
+        const s = race.splits || {};
+        const startVal = s.start || 0;
+        const total = race.totalTime!;
+
+        const rel = (v?: number): number | null => {
+            if (v === undefined) return null;
+            const d = (v > 1e12) === (startVal > 1e12) ? v - startVal : v;
+            return d > 0 && d <= total + 300000 ? d : null;
+        };
+
+        const rawFinish = rel(s.finish) || total;
+        const finishT = Math.max(rawFinish, total);
+
+        const shootErrors = isIndividual
+            ? [
+                race.shooting1?.errors ?? 0,
+                race.shooting2?.errors ?? 0,
+                race.shooting3?.errors ?? 0,
+                race.shooting4?.errors ?? 0,
+            ]
+            : [race.shooting1?.errors ?? 0, race.shooting2?.errors ?? 0];
+
+        const segments: ReplayRacer['segments'] = [];
+
+        if (isIndividual) {
+            const l1 = rel(s.lap1) ?? Math.round(finishT * 0.17);
+            const sh1 = rel(s.shoot1) ?? Math.min(finishT - 4000, Math.max(l1 + 12000, Math.round(finishT * 0.23)));
+            const l2 = rel(s.lap2) ?? Math.max(sh1 + 10000, Math.round(finishT * 0.37));
+            const sh2 = rel(s.shoot2) ?? Math.min(finishT - 3000, Math.max(l2 + 12000, Math.round(finishT * 0.43)));
+            const l3 = rel(s.lap3) ?? Math.max(sh2 + 10000, Math.round(finishT * 0.57));
+            const sh3 = rel(s.shoot3) ?? Math.min(finishT - 2000, Math.max(l3 + 12000, Math.round(finishT * 0.63)));
+            const l4 = rel(s.lap4) ?? Math.max(sh3 + 10000, Math.round(finishT * 0.77));
+            const sh4 = rel(s.shoot4) ?? Math.min(finishT - 1000, Math.max(l4 + 12000, Math.round(finishT * 0.83)));
+
+            segments.push(
+                { kind: 'ski', label: 'Tour 1', tStart: 0, tEnd: l1, posStart: 0, posEnd: 18 },
+                { kind: 'shoot', label: 'Tir 1 (C)', tStart: l1, tEnd: sh1, posStart: 18, posEnd: 18, shootIndex: 0, errors: shootErrors[0] },
+                { kind: 'ski', label: 'Tour 2', tStart: sh1, tEnd: l2, posStart: 18, posEnd: 38 },
+                { kind: 'shoot', label: 'Tir 2 (C)', tStart: l2, tEnd: sh2, posStart: 38, posEnd: 38, shootIndex: 1, errors: shootErrors[1] },
+                { kind: 'ski', label: 'Tour 3', tStart: sh2, tEnd: l3, posStart: 38, posEnd: 58 },
+                { kind: 'shoot', label: 'Tir 3 (D)', tStart: l3, tEnd: sh3, posStart: 58, posEnd: 58, shootIndex: 2, errors: shootErrors[2] },
+                { kind: 'ski', label: 'Tour 4', tStart: sh3, tEnd: l4, posStart: 58, posEnd: 78 },
+                { kind: 'shoot', label: 'Tir 4 (D)', tStart: l4, tEnd: sh4, posStart: 78, posEnd: 78, shootIndex: 3, errors: shootErrors[3] },
+                { kind: 'ski', label: 'Dernier tour', tStart: sh4, tEnd: total, posStart: 78, posEnd: 100 }
+            );
+        } else {
+            const l1 = rel(s.lap1) ?? Math.round(total * 0.27);
+            const sh1 = rel(s.shoot1) ?? Math.min(total - 4000, Math.max(l1 + 12000, Math.round(total * 0.37)));
+            const l2 = rel(s.lap2) ?? Math.max(sh1 + 10000, Math.round(total * 0.62));
+            const sh2 = rel(s.shoot2) ?? Math.min(total - 2000, Math.max(l2 + 12000, Math.round(total * 0.72)));
+
+            segments.push(
+                { kind: 'ski', label: 'Tour 1', tStart: 0, tEnd: l1, posStart: 0, posEnd: 30 },
+                { kind: 'shoot', label: 'Tir 1 (C)', tStart: l1, tEnd: sh1, posStart: 30, posEnd: 30, shootIndex: 0, errors: shootErrors[0] },
+                { kind: 'ski', label: 'Tour 2', tStart: sh1, tEnd: l2, posStart: 30, posEnd: 64 },
+                { kind: 'shoot', label: 'Tir 2 (D)', tStart: l2, tEnd: sh2, posStart: 64, posEnd: 64, shootIndex: 1, errors: shootErrors[1] },
+                { kind: 'ski', label: 'Dernier tour', tStart: sh2, tEnd: total, posStart: 64, posEnd: 100 }
+            );
+        }
+
+        return {
+            raceId: race.id!,
+            competitorId: race.competitorId,
+            firstName: getFirstName(compNameMap.get(race.competitorId) || `#${race.competitorId}`),
+            totalTime: total,
+            finalRank: idx + 1,
+            segments,
+            shootErrors,
+        };
+    });
+
+    const maxDuration = racers.length > 0 ? Math.max(...racers.map(r => r.totalTime)) : 0;
+    return { racers, maxDuration, shootPositions };
+}
+
+interface RaceReplayProps {
+    event: BiathlonEvent;
+    races: Race[];
+    compNameMap: Map<number, string>;
+    onClose: () => void;
+}
+
+export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayProps) => {
+    const navigate = useNavigate();
+    const { racers, maxDuration, shootPositions } = useMemo(
+        () => buildReplayRacers(event, races, compNameMap),
+        [event, races, compNameMap]
+    );
+
+    const [currentMs, setCurrentMs] = useState(0);
+    const [isPlaying, setIsPlaying] = useState(true);
+    const [speed, setSpeed] = useState<number>(10);
+    const lastTickRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        if (!isPlaying || maxDuration <= 0) {
+            lastTickRef.current = null;
+            return;
+        }
+        let rafId: number;
+        const tick = (now: number) => {
+            if (lastTickRef.current !== null) {
+                const dt = now - lastTickRef.current;
+                setCurrentMs(prev => {
+                    const next = prev + dt * speed;
+                    if (next >= maxDuration) {
+                        setIsPlaying(false);
+                        return maxDuration;
+                    }
+                    return next;
+                });
+            }
+            lastTickRef.current = now;
+            rafId = requestAnimationFrame(tick);
+        };
+        rafId = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(rafId);
+    }, [isPlaying, speed, maxDuration]);
+
+    const handleReset = () => {
+        setCurrentMs(0);
+        setIsPlaying(true);
+    };
+
+    const togglePlay = () => {
+        if (currentMs >= maxDuration) {
+            setCurrentMs(0);
+            setIsPlaying(true);
+        } else {
+            setIsPlaying(p => !p);
+        }
+    };
+
+    // Compute live state for every racer at currentMs
+    const liveRacers = useMemo(() => {
+        return racers
+            .map(r => {
+                const finished = currentMs >= r.totalTime;
+                let progress = finished ? 100 : 0;
+                let phaseLabel = finished ? 'Arrivé' : 'Départ';
+                let isShooting = false;
+                let activeShootIdx = -1;
+                let targetsRevealed = 0;
+                let completedShoots = 0;
+
+                if (!finished) {
+                    for (const seg of r.segments) {
+                        if (seg.kind === 'shoot' && currentMs >= seg.tEnd) {
+                            completedShoots += 1;
+                        }
+                        if (currentMs >= seg.tStart && currentMs <= seg.tEnd) {
+                            const span = Math.max(1, seg.tEnd - seg.tStart);
+                            const ratio = Math.min(1, Math.max(0, (currentMs - seg.tStart) / span));
+                            progress = seg.posStart + (seg.posEnd - seg.posStart) * ratio;
+                            phaseLabel = seg.label;
+                            if (seg.kind === 'shoot') {
+                                isShooting = true;
+                                activeShootIdx = seg.shootIndex ?? 0;
+                                // Reveal 5 targets progressively between 15% and 85% of range visit
+                                targetsRevealed = Math.min(5, Math.max(0, Math.floor(((ratio - 0.12) / 0.72) * 5) + 1));
+                            }
+                            break;
+                        } else if (currentMs > seg.tEnd) {
+                            progress = seg.posEnd;
+                        }
+                    }
+                } else {
+                    completedShoots = r.shootErrors.length;
+                }
+
+                // Errors accumulated so far
+                let errorsSoFar = 0;
+                r.shootErrors.forEach((err, i) => {
+                    if (i < completedShoots) {
+                        errorsSoFar += err;
+                    } else if (i === activeShootIdx && targetsRevealed > 0) {
+                        const hitsTotal = 5 - err;
+                        for (let t = 0; t < targetsRevealed; t++) {
+                            if (t >= hitsTotal) errorsSoFar += 1;
+                        }
+                    }
+                });
+
+                return {
+                    ...r,
+                    finished,
+                    progress,
+                    phaseLabel,
+                    isShooting,
+                    activeShootIdx,
+                    targetsRevealed,
+                    completedShoots,
+                    errorsSoFar,
+                };
+            })
+            .sort((a, b) => {
+                if (a.finished && b.finished) return a.totalTime - b.totalTime;
+                if (a.finished) return -1;
+                if (b.finished) return 1;
+                if (Math.abs(b.progress - a.progress) > 0.05) return b.progress - a.progress;
+                return a.totalTime - b.totalTime;
+            });
+    }, [racers, currentMs]);
+
+    const winnerMs = racers[0]?.totalTime || 0;
+
+    if (racers.length === 0) return null;
+
+    return (
+        <section className="rounded-3xl border border-cyan-500/35 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-blue-950/60 p-5 sm:p-6 shadow-2xl space-y-5">
+            {/* Top Bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
+                <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300">
+                        <Film className="w-5 h-5" />
+                    </div>
+                    <div>
+                        <h2 className="text-xl font-black text-white flex items-center gap-2">
+                            Replay Animé · {event.name}
+                        </h2>
+                        <p className="text-xs text-slate-400">
+                            Simulation temps réel des tours, passages au tir et classements en direct
+                        </p>
+                    </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="px-3.5 py-2 rounded-xl bg-black/40 border border-white/10 font-mono text-lg font-black text-cyan-300 tabular-nums min-w-[105px] text-center">
+                        {formatClock(currentMs)}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={togglePlay}
+                        className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs flex items-center gap-1.5 transition-all"
+                    >
+                        {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                        <span>{isPlaying ? 'Pause' : currentMs >= maxDuration ? 'Rejouer' : 'Lecture'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleReset}
+                        title="Recommencer"
+                        className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-all"
+                    >
+                        <RotateCcw className="w-4 h-4" />
+                    </button>
+                    <div className="flex bg-black/40 p-1 rounded-xl border border-white/10 text-xs font-mono">
+                        {[5, 10, 20, 40].map(sp => (
+                            <button
+                                key={sp}
+                                type="button"
+                                onClick={() => setSpeed(sp)}
+                                className={clsx(
+                                    'px-2 py-1 rounded-lg font-bold transition-all',
+                                    speed === sp ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                                )}
+                            >
+                                ×{sp}
+                            </button>
+                        ))}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        title="Fermer le replay"
+                        className="p-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition-all"
+                    >
+                        <X className="w-4 h-4" />
+                    </button>
+                </div>
+            </div>
+
+            {/* Scrubber */}
+            <div className="flex items-center gap-3">
+                <span className="text-[11px] font-mono text-slate-400">00:00</span>
+                <input
+                    type="range"
+                    min={0}
+                    max={maxDuration}
+                    step={100}
+                    value={Math.min(maxDuration, currentMs)}
+                    onChange={(e) => {
+                        setIsPlaying(false);
+                        setCurrentMs(Number(e.target.value));
+                    }}
+                    className="flex-1 accent-cyan-400 cursor-pointer"
+                />
+                <span className="text-[11px] font-mono text-slate-400">{formatClock(maxDuration)}</span>
+            </div>
+
+            {/* Live Racers Lanes */}
+            <div className="space-y-2.5">
+                {liveRacers.map((r, liveIdx) => {
+                    const activeErrors = r.activeShootIdx >= 0 ? r.shootErrors[r.activeShootIdx] : 0;
+                    const activeHits = 5 - activeErrors;
+
+                    return (
+                        <div
+                            key={r.raceId}
+                            className={clsx(
+                                'p-3.5 rounded-2xl border transition-all duration-200',
+                                r.finished && liveIdx === 0
+                                    ? 'border-yellow-500/50 bg-yellow-500/10'
+                                    : r.isShooting
+                                        ? 'border-emerald-500/40 bg-emerald-500/10'
+                                        : 'border-white/5 bg-slate-950/55'
+                            )}
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                <div className="flex items-center gap-2.5">
+                                    <span className={clsx(
+                                        'w-7 h-7 rounded-lg flex items-center justify-center font-black font-mono text-xs',
+                                        liveIdx === 0 ? 'bg-yellow-500 text-slate-950' : liveIdx === 1 ? 'bg-slate-300 text-slate-950' : liveIdx === 2 ? 'bg-amber-600 text-white' : 'bg-white/10 text-slate-300'
+                                    )}>
+                                        {liveIdx + 1}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate(`/competitors/${r.competitorId}`)}
+                                        className="font-bold text-white hover:text-cyan-300 transition-colors text-sm sm:text-base"
+                                    >
+                                        {r.firstName}
+                                    </button>
+                                    <span className={clsx(
+                                        'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider',
+                                        r.finished
+                                            ? 'bg-emerald-500/20 text-emerald-300'
+                                            : r.isShooting
+                                                ? 'bg-amber-500/20 text-amber-300 animate-pulse'
+                                                : 'bg-blue-500/15 text-blue-300'
+                                    )}>
+                                        {r.phaseLabel}
+                                    </span>
+                                </div>
+
+                                {/* Live 5-Targets Display when shooting, or cumulative errors */}
+                                <div className="flex items-center gap-3">
+                                    {r.isShooting ? (
+                                        <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-black/50 border border-white/10">
+                                            <Target className="w-3.5 h-3.5 text-emerald-400 mr-1" />
+                                            {[0, 1, 2, 3, 4].map(t => {
+                                                const revealed = t < r.targetsRevealed;
+                                                const isHit = t < activeHits;
+                                                return (
+                                                    <span
+                                                        key={t}
+                                                        className={clsx(
+                                                            'w-3.5 h-3.5 rounded-full border transition-all duration-150',
+                                                            !revealed
+                                                                ? 'bg-slate-800 border-slate-600'
+                                                                : isHit
+                                                                    ? 'bg-white border-emerald-400 shadow-[0_0_8px_rgba(255,255,255,0.9)] scale-110'
+                                                                    : 'bg-rose-600 border-rose-400'
+                                                        )}
+                                                    />
+                                                );
+                                            })}
+                                        </div>
+                                    ) : (
+                                        <span className="text-xs font-mono text-slate-400">
+                                            Fautes : <strong className={r.errorsSoFar === 0 ? 'text-emerald-400' : 'text-rose-400'}>{r.errorsSoFar}</strong>
+                                        </span>
+                                    )}
+
+                                    <div className="font-mono text-xs font-bold min-w-[78px] text-right">
+                                        {r.finished ? (
+                                            liveIdx === 0 ? (
+                                                <span className="text-yellow-300 inline-flex items-center gap-1">
+                                                    <Trophy className="w-3.5 h-3.5" />
+                                                    {formatClock(r.totalTime)}
+                                                </span>
+                                            ) : (
+                                                <span className="text-slate-300">
+                                                    +{((r.totalTime - winnerMs) / 1000).toFixed(1)}s
+                                                </span>
+                                            )
+                                        ) : (
+                                            <span className="text-cyan-300">{Math.round(r.progress)}%</span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Track Progress Bar with Shooting Range Markers */}
+                            <div className="relative h-3 rounded-full bg-slate-800/90 overflow-visible">
+                                {/* Range markers */}
+                                {shootPositions.map((pos, si) => (
+                                    <div
+                                        key={si}
+                                        style={{ left: `${pos}%` }}
+                                        title={`Pas de tir ${si + 1}`}
+                                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-4 rounded-sm bg-slate-700 border border-white/25 z-10"
+                                    />
+                                ))}
+
+                                {/* Filled Track */}
+                                <div
+                                    className={clsx(
+                                        'h-full rounded-full transition-[width] duration-75',
+                                        r.finished
+                                            ? 'bg-gradient-to-r from-emerald-500 to-yellow-400'
+                                            : r.isShooting
+                                                ? 'bg-gradient-to-r from-amber-500 to-orange-400'
+                                                : 'bg-gradient-to-r from-blue-500 to-cyan-400'
+                                    )}
+                                    style={{ width: `${Math.min(100, Math.max(0, r.progress))}%` }}
+                                />
+
+                                {/* Skier Dot */}
+                                <div
+                                    style={{ left: `${Math.min(100, Math.max(0, r.progress))}%` }}
+                                    className={clsx(
+                                        'absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 rounded-full border-2 border-slate-950 flex items-center justify-center text-[10px] shadow-lg z-20',
+                                        r.finished ? 'bg-yellow-400 text-slate-950' : r.isShooting ? 'bg-amber-400 text-slate-950' : 'bg-white text-slate-950'
+                                    )}
+                                >
+                                    {r.finished ? <Flag className="w-3 h-3" /> : r.isShooting ? '🎯' : '⛷'}
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+        </section>
+    );
+};
