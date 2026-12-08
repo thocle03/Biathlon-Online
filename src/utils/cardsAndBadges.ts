@@ -27,7 +27,7 @@ export interface AthleteCardData {
     tierLabel: string;
     ovr: number;
     stats: {
-        CRS: number; // Course Totale (chronos totaux & classements)
+        SKI: number; // Temps de Ski Pur (somme des tours hors tir & classements ski)
         VIT: number; // Vitesse (pointe sur les meilleurs tours & records, hors pires courses)
         PAL: number; // Palmarès (Globes, victoires, podiums, dossards jaunes)
         COU: number; // Précision Tir Couché
@@ -48,7 +48,7 @@ export interface AthleteCardData {
 }
 
 export const CARD_STAT_DESCRIPTIONS: Record<keyof AthleteCardData['stats'], { name: string; desc: string }> = {
-    CRS: { name: 'Course Totale', desc: 'Chronos totaux et classements face au peloton' },
+    SKI: { name: 'Temps de Ski', desc: 'Temps total sur les skis (hors tir/pénalités) et classements ski' },
     VIT: { name: 'Vitesse', desc: 'Pointe sur les meilleurs tours & records (hors pires courses)' },
     PAL: { name: 'Palmarès', desc: 'Gros & Petits Globes, victoires, podiums, dossards' },
     COU: { name: 'Tir Couché', desc: 'Précision réelle au tir couché' },
@@ -193,7 +193,7 @@ export function computeCardsAndBadges(
 
     // Pass 1: Collect site lap records, site+type median total times, and per-event awards
     const siteLaps = new Map<string, number[]>();
-    const siteTypeTotals = new Map<string, number[]>();
+    const siteTypeSkiTotals = new Map<string, number[]>();
 
     const skiWinsByComp = new Map<number, number>();
     const fastestLapWinsByComp = new Map<number, number>();
@@ -228,7 +228,7 @@ export function computeCardsAndBadges(
         const loc = ev.location || 'Feucherolles';
         const stKey = `${loc}___${ev.type || 'sprint'}`;
         if (!siteLaps.has(loc)) siteLaps.set(loc, []);
-        if (!siteTypeTotals.has(stKey)) siteTypeTotals.set(stKey, []);
+        if (!siteTypeSkiTotals.has(stKey)) siteTypeSkiTotals.set(stKey, []);
 
         if (evRaces.length >= 2 && evRaces[0].totalTime && evRaces[1].totalTime) {
             const gapSec = (evRaces[1].totalTime - evRaces[0].totalTime) / 1000;
@@ -270,8 +270,8 @@ export function computeCardsAndBadges(
         let bestLastLap: { cid: number; ms: number } | null = null;
 
         evRaces.forEach(r => {
-            if (r.totalTime) siteTypeTotals.get(stKey)!.push(r.totalTime);
             const sp = extractDetailedSplits(r, ev);
+            if (sp.skiTime) siteTypeSkiTotals.get(stKey)!.push(sp.skiTime);
             sp.laps.forEach(l => siteLaps.get(loc)!.push(l));
 
             if (sp.skiTime && (!bestSki || sp.skiTime < bestSki.ms)) {
@@ -305,14 +305,14 @@ export function computeCardsAndBadges(
         const sorted = [...arr].sort((a, b) => a - b);
         siteBestLap.set(loc, sorted[0] || 60000);
     });
-    const siteTypeMedianTotal = new Map<string, number>();
-    siteTypeTotals.forEach((arr, key) => {
-        siteTypeMedianTotal.set(key, median(arr) || 300000);
+    const siteTypeMedianSki = new Map<string, number>();
+    siteTypeSkiTotals.forEach((arr, key) => {
+        siteTypeMedianSki.set(key, median(arr) || 220000);
     });
 
-    // Pass 2: Collect per-athlete race percentiles, total-time indices, peak lap ratios, and range speed
-    const compPctRanks = new Map<number, number[]>();
-    const compTotalPaceIdx = new Map<number, number[]>();
+    // Pass 2: Collect per-athlete PURE SKI rank percentiles, pure ski indices, peak lap ratios, and range speed
+    const compSkiPctRanks = new Map<number, number[]>();
+    const compSkiPaceIdx = new Map<number, number[]>();
     const compLapVsRec = new Map<number, number[]>();
     const compTrueCleanShoots = new Map<number, number[]>();
     const compEstCleanShoots = new Map<number, number[]>();
@@ -325,23 +325,32 @@ export function computeCardsAndBadges(
 
         const loc = ev.location || 'Feucherolles';
         const stKey = `${loc}___${ev.type || 'sprint'}`;
-        const medTotal = siteTypeMedianTotal.get(stKey) || 300000;
+        const medSki = siteTypeMedianSki.get(stKey) || 220000;
         const recLap = siteBestLap.get(loc) || 60000;
 
-        evRaces.forEach((r, idx) => {
-            const cid = r.competitorId;
-            const rank = idx + 1;
-            const pctRank = evRaces.length > 1 ? ((evRaces.length - rank + 0.5) / evRaces.length) * 100 : 60;
-
-            if (!compPctRanks.has(cid)) compPctRanks.set(cid, []);
-            compPctRanks.get(cid)!.push(pctRank);
-
-            if (r.totalTime && r.totalTime > 0) {
-                if (!compTotalPaceIdx.has(cid)) compTotalPaceIdx.set(cid, []);
-                compTotalPaceIdx.get(cid)!.push((medTotal / r.totalTime) * 100);
-            }
-
+        // Compute pure ski ranking for this event (excluding shooting & penalty loops)
+        const splitsByRaceId = new Map<number, ReturnType<typeof extractDetailedSplits>>();
+        const skiRanking: { cid: number; skiMs: number }[] = [];
+        evRaces.forEach(r => {
             const sp = extractDetailedSplits(r, ev);
+            splitsByRaceId.set(r.id!, sp);
+            if (sp.skiTime && sp.skiTime > 0) {
+                skiRanking.push({ cid: r.competitorId, skiMs: sp.skiTime });
+            }
+        });
+        skiRanking.sort((a, b) => a.skiMs - b.skiMs);
+        skiRanking.forEach((item, sIdx) => {
+            const skiRank = sIdx + 1;
+            const skiPct = skiRanking.length > 1 ? ((skiRanking.length - skiRank + 0.5) / skiRanking.length) * 100 : 60;
+            if (!compSkiPctRanks.has(item.cid)) compSkiPctRanks.set(item.cid, []);
+            compSkiPctRanks.get(item.cid)!.push(skiPct);
+            if (!compSkiPaceIdx.has(item.cid)) compSkiPaceIdx.set(item.cid, []);
+            compSkiPaceIdx.get(item.cid)!.push((medSki / item.skiMs) * 100);
+        });
+
+        evRaces.forEach(r => {
+            const cid = r.competitorId;
+            const sp = splitsByRaceId.get(r.id!)!;
             if (sp.laps.length > 0) {
                 if (!compLapVsRec.has(cid)) compLapVsRec.set(cid, []);
                 sp.laps.forEach(l => compLapVsRec.get(cid)!.push((recLap / l) * 100));
@@ -417,12 +426,18 @@ export function computeCardsAndBadges(
                 return sortedDesc.slice(0, keepN);
             };
 
-            // 1. CRS: Course Totale (drops bottom 20% worst races when >= 5 races so sick days don't penalize)
-            const pctArr = keepBest(compPctRanks.get(cid) || [50], 0.8, 5);
-            const paceArr = keepBest(compTotalPaceIdx.get(cid) || [95], 0.8, 5);
-            const avgPctRank = pctArr.reduce((a, b) => a + b, 0) / pctArr.length;
-            const avgTotalPace = paceArr.reduce((a, b) => a + b, 0) / paceArr.length;
-            const CRS = clamp(36 + avgPctRank * 0.42 + (avgTotalPace - 92) * 1.15, 38, 99);
+            // 1. SKI: Temps de Ski Pur (somme des tours hors tir/pénalités + classement ski, hors 20% pires courses)
+            const skiPctRaw = compSkiPctRanks.get(cid) || [];
+            const skiPaceRaw = compSkiPaceIdx.get(cid) || [];
+            let SKI = 52;
+            if (skiPctRaw.length > 0 && skiPaceRaw.length > 0) {
+                const bestSkiPct = keepBest(skiPctRaw, 0.8, 5);
+                const bestSkiPace = keepBest(skiPaceRaw, 0.8, 5);
+                const avgSkiPct = bestSkiPct.reduce((a, b) => a + b, 0) / bestSkiPct.length;
+                const avgSkiPace = bestSkiPace.reduce((a, b) => a + b, 0) / bestSkiPace.length;
+                const rawSki = 32 + avgSkiPct * 0.34 + (avgSkiPace - 86) * 1.15;
+                SKI = clamp(skiPctRaw.length === 1 ? Math.min(89, rawSki * 0.92) : rawSki, 38, 99);
+            }
 
             // 2. VIT: Vitesse (top 20% fastest laps vs site record, completely ignoring worst/sick races + record bonuses)
             const lapRatios = compLapVsRec.get(cid) || [];
@@ -470,7 +485,7 @@ export function computeCardsAndBadges(
             );
 
             // Overall Rating (OVR) balanced across all 6 attributes
-            const rawOvr = CRS * 0.24 + VIT * 0.22 + COU * 0.15 + DEB * 0.16 + TIR * 0.10 + PAL * 0.13;
+            const rawOvr = SKI * 0.24 + VIT * 0.22 + COU * 0.15 + DEB * 0.16 + TIR * 0.10 + PAL * 0.13;
             const expFactor = myRaces.length >= 4 ? 1 : 0.91 + myRaces.length * 0.022;
             const ovr = clamp(rawOvr * expFactor, 44, 99);
 
@@ -544,7 +559,7 @@ export function computeCardsAndBadges(
                 tier,
                 tierLabel,
                 ovr,
-                stats: { CRS, VIT, PAL, COU, DEB, TIR },
+                stats: { SKI, VIT, PAL, COU, DEB, TIR },
                 races: myRaces.length,
                 wins,
                 podiums,
@@ -730,9 +745,9 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // 2x3 Stats Grid (CRS, SKI, PAL | COU, DEB, TIR)
+    // 2x3 Stats Grid (SKI, VIT, PAL | COU, DEB, TIR)
     const leftStats: [string, number][] = [
-        ['CRS', card.stats.CRS],
+        ['SKI', card.stats.SKI],
         ['VIT', card.stats.VIT],
         ['PAL', card.stats.PAL],
     ];
