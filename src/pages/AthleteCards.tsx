@@ -82,7 +82,7 @@ export const AthleteCards = () => {
     const [activeTab, setActiveTab] = useState<'cards' | 'badges'>('cards');
     const [tierFilter, setTierFilter] = useState<'all' | CardTier>('all');
     const [search, setSearch] = useState('');
-    const [sortBy, setSortBy] = useState<'ovr' | 'CRS' | 'SKI' | 'COU' | 'DEB' | 'TIR' | 'PAL' | 'badges'>('ovr');
+    const [sortBy, setSortBy] = useState<'ovr' | 'CRS' | 'VIT' | 'COU' | 'DEB' | 'TIR' | 'PAL' | 'badges'>('ovr');
 
     const allCards = useMemo(() => {
         if (!competitors || !events || !races) return [];
@@ -204,7 +204,7 @@ export const AthleteCards = () => {
                                 >
                                     <option value="ovr" className="bg-slate-900">Tri : Note OVR</option>
                                     <option value="CRS" className="bg-slate-900">Tri : CRS (Course)</option>
-                                    <option value="SKI" className="bg-slate-900">Tri : SKI (Vitesse pure)</option>
+                                    <option value="VIT" className="bg-slate-900">Tri : VIT (Vitesse)</option>
                                     <option value="COU" className="bg-slate-900">Tri : COU (Tir couché)</option>
                                     <option value="DEB" className="bg-slate-900">Tri : DEB (Tir debout)</option>
                                     <option value="TIR" className="bg-slate-900">Tri : TIR (Rapidité tir)</option>
@@ -217,7 +217,7 @@ export const AthleteCards = () => {
 
                     {/* STAT LEGEND STRIP */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                        {(['CRS', 'SKI', 'PAL', 'COU', 'DEB', 'TIR'] as const).map(code => (
+                        {(['CRS', 'VIT', 'PAL', 'COU', 'DEB', 'TIR'] as const).map(code => (
                             <div key={code} className="px-3 py-2 rounded-xl bg-slate-900/60 border border-white/10">
                                 <div className="flex items-center gap-1.5">
                                     <span className="font-mono font-black text-xs text-amber-300">{code}</span>
@@ -310,7 +310,7 @@ export const AthleteCards = () => {
 
                                     {/* 2x3 Stats Grid (CRS/SKI/PAL left, COU/DEB/TIR right) */}
                                     <div className="relative grid grid-cols-2 gap-x-4 gap-y-1.5 py-3.5 px-2 font-mono">
-                                        {(['CRS', 'COU', 'SKI', 'DEB', 'PAL', 'TIR'] as const).map(k => (
+                                        {(['CRS', 'COU', 'VIT', 'DEB', 'PAL', 'TIR'] as const).map(k => (
                                             <div
                                                 key={k}
                                                 title={`${CARD_STAT_DESCRIPTIONS[k].name} : ${CARD_STAT_DESCRIPTIONS[k].desc}`}

@@ -28,7 +28,7 @@ export interface AthleteCardData {
     ovr: number;
     stats: {
         CRS: number; // Course Totale (chronos totaux & classements)
-        SKI: number; // Vitesse Pure (pointe sur les meilleurs tours & records)
+        VIT: number; // Vitesse (pointe sur les meilleurs tours & records, hors pires courses)
         PAL: number; // Palmarès (Globes, victoires, podiums, dossards jaunes)
         COU: number; // Précision Tir Couché
         DEB: number; // Précision Tir Debout
@@ -49,7 +49,7 @@ export interface AthleteCardData {
 
 export const CARD_STAT_DESCRIPTIONS: Record<keyof AthleteCardData['stats'], { name: string; desc: string }> = {
     CRS: { name: 'Course Totale', desc: 'Chronos totaux et classements face au peloton' },
-    SKI: { name: 'Vitesse Pure', desc: 'Pointe de vitesse sur les meilleurs tours & records' },
+    VIT: { name: 'Vitesse', desc: 'Pointe sur les meilleurs tours & records (hors pires courses)' },
     PAL: { name: 'Palmarès', desc: 'Gros & Petits Globes, victoires, podiums, dossards' },
     COU: { name: 'Tir Couché', desc: 'Précision réelle au tir couché' },
     DEB: { name: 'Tir Debout', desc: 'Précision réelle au tir debout' },
@@ -409,25 +409,34 @@ export function computeCardsAndBadges(
             const yellowBibs = bStats?.yellowBibRaces || 0;
             const redBibs = bStats?.totalRedBibRaces || 0;
 
-            // 1. CRS: Course Totale (total times vs site+type median + finish rank percentile)
-            const pctArr = compPctRanks.get(cid) || [50];
-            const paceArr = compTotalPaceIdx.get(cid) || [95];
+            // Helper: drop worst off-day performances (e.g. sick days) for athletes with many races
+            const keepBest = (arr: number[], keepRatio: number, minCount = 5) => {
+                if (arr.length < minCount) return arr;
+                const sortedDesc = [...arr].sort((a, b) => b - a);
+                const keepN = Math.max(minCount - 1, Math.ceil(sortedDesc.length * keepRatio));
+                return sortedDesc.slice(0, keepN);
+            };
+
+            // 1. CRS: Course Totale (drops bottom 20% worst races when >= 5 races so sick days don't penalize)
+            const pctArr = keepBest(compPctRanks.get(cid) || [50], 0.8, 5);
+            const paceArr = keepBest(compTotalPaceIdx.get(cid) || [95], 0.8, 5);
             const avgPctRank = pctArr.reduce((a, b) => a + b, 0) / pctArr.length;
             const avgTotalPace = paceArr.reduce((a, b) => a + b, 0) / paceArr.length;
             const CRS = clamp(36 + avgPctRank * 0.42 + (avgTotalPace - 92) * 1.15, 38, 99);
 
-            // 2. SKI: Vitesse Pure (pointe sur les 25% meilleurs tours vs record du parcours + bonus records)
+            // 2. VIT: Vitesse (top 20% fastest laps vs site record, completely ignoring worst/sick races + record bonuses)
             const lapRatios = compLapVsRec.get(cid) || [];
-            let SKI = 52;
+            let VIT = 52;
             if (lapRatios.length > 0) {
                 const sortedRec = [...lapRatios].sort((a, b) => b - a);
-                const topK = sortedRec.slice(0, Math.max(1, Math.ceil(sortedRec.length * 0.25)));
+                // When athlete has many laps (>= 12, i.e. >= 4 races), focus strictly on their top 20% fastest laps (ignoring off-days)
+                const ratio = sortedRec.length >= 12 ? 0.20 : 0.30;
+                const topK = sortedRec.slice(0, Math.max(1, Math.ceil(sortedRec.length * ratio)));
                 const peakVsRec = topK.reduce((a, b) => a + b, 0) / topK.length;
                 const bestSingleRec = sortedRec[0];
                 const recBonus = Math.min(7, (fastestLapWinsByComp.get(cid) || 0) * 2 + (skiWinsByComp.get(cid) || 0) * 1.5);
-                const rawSki = 32 + (peakVsRec - 62) * 1.45 + Math.max(0, bestSingleRec - 90) * 0.6 + recBonus;
-                // Slight dampening if only 1 race recorded
-                SKI = clamp(myRaces.length === 1 ? Math.min(89, rawSki * 0.94) : rawSki, 38, 99);
+                const rawVit = 32 + (peakVsRec - 62) * 1.45 + Math.max(0, bestSingleRec - 90) * 0.6 + recBonus;
+                VIT = clamp(myRaces.length === 1 ? Math.min(89, rawVit * 0.94) : rawVit, 38, 99);
             }
 
             // 3. COU & 4. DEB: Bayesian-smoothed shooting % (prevents 1-race 5/5 from immediately hitting 99)
@@ -461,7 +470,7 @@ export function computeCardsAndBadges(
             );
 
             // Overall Rating (OVR) balanced across all 6 attributes
-            const rawOvr = CRS * 0.24 + SKI * 0.22 + COU * 0.15 + DEB * 0.16 + TIR * 0.10 + PAL * 0.13;
+            const rawOvr = CRS * 0.24 + VIT * 0.22 + COU * 0.15 + DEB * 0.16 + TIR * 0.10 + PAL * 0.13;
             const expFactor = myRaces.length >= 4 ? 1 : 0.91 + myRaces.length * 0.022;
             const ovr = clamp(rawOvr * expFactor, 44, 99);
 
@@ -535,7 +544,7 @@ export function computeCardsAndBadges(
                 tier,
                 tierLabel,
                 ovr,
-                stats: { CRS, SKI, PAL, COU, DEB, TIR },
+                stats: { CRS, VIT, PAL, COU, DEB, TIR },
                 races: myRaces.length,
                 wins,
                 podiums,
@@ -724,7 +733,7 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     // 2x3 Stats Grid (CRS, SKI, PAL | COU, DEB, TIR)
     const leftStats: [string, number][] = [
         ['CRS', card.stats.CRS],
-        ['SKI', card.stats.SKI],
+        ['VIT', card.stats.VIT],
         ['PAL', card.stats.PAL],
     ];
     const rightStats: [string, number][] = [
