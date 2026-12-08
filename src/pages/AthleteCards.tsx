@@ -25,44 +25,88 @@ import {
 } from '../utils/cardsAndBadges';
 
 const TIER_STYLES: Record<CardTier, {
-    frame: string;
+    outerRing: string;
+    innerFrame: string;
     bg: string;
     ovrText: string;
     pill: string;
+    pillPrefix: string;
     statVal: string;
-    glow: string;
+    glowTop: string;
+    glowBottom: string;
+    divider: string;
+    avatarRing: string;
+    facetStroke: string;
+    facetFill: string;
+    downloadBtn: string;
 }> = {
     legend: {
-        frame: 'border-amber-400/70 shadow-amber-500/20',
-        bg: 'from-amber-950/90 via-yellow-900/55 to-slate-950',
-        ovrText: 'text-yellow-300',
-        pill: 'bg-amber-400 text-slate-950',
-        statVal: 'text-yellow-300',
-        glow: 'bg-amber-400/20',
+        // Diamond / Crystal Prism — unmistakable vs Gold!
+        outerRing: 'from-cyan-300 via-white to-fuchsia-400 shadow-[0_12px_45px_rgba(34,211,238,0.28)]',
+        innerFrame: 'border-cyan-200/35',
+        bg: 'from-cyan-950 via-indigo-950 to-slate-950',
+        ovrText: 'bg-clip-text text-transparent bg-gradient-to-b from-white via-cyan-200 to-sky-400',
+        pill: 'bg-gradient-to-r from-cyan-300 via-white to-violet-300 text-slate-950 shadow-sm shadow-cyan-300/40',
+        pillPrefix: '💎 ',
+        statVal: 'text-cyan-200',
+        glowTop: 'bg-cyan-400/30',
+        glowBottom: 'bg-fuchsia-500/25',
+        divider: 'from-transparent via-cyan-300/70 to-transparent',
+        avatarRing: 'border-cyan-300/80 shadow-[0_0_24px_rgba(103,232,249,0.35)]',
+        facetStroke: 'rgba(165,243,252,0.25)',
+        facetFill: 'rgba(103,232,249,0.10)',
+        downloadBtn: 'bg-cyan-400/15 hover:bg-cyan-400/30 border-cyan-300/40 text-cyan-100',
     },
     gold: {
-        frame: 'border-yellow-500/55 shadow-yellow-500/15',
-        bg: 'from-yellow-950/85 via-amber-900/45 to-slate-950',
-        ovrText: 'text-yellow-300',
-        pill: 'bg-yellow-500/25 text-yellow-200 border border-yellow-400/40',
+        // Rich Brushed Metallic Gold
+        outerRing: 'from-yellow-200 via-amber-400 to-yellow-700 shadow-[0_10px_35px_rgba(234,179,8,0.22)]',
+        innerFrame: 'border-yellow-300/30',
+        bg: 'from-amber-950 via-yellow-950/90 to-slate-950',
+        ovrText: 'bg-clip-text text-transparent bg-gradient-to-b from-yellow-100 via-yellow-300 to-amber-500',
+        pill: 'bg-gradient-to-r from-yellow-500/30 to-amber-500/30 text-yellow-200 border border-yellow-400/50',
+        pillPrefix: '★ ',
         statVal: 'text-yellow-300',
-        glow: 'bg-yellow-500/15',
+        glowTop: 'bg-yellow-400/25',
+        glowBottom: 'bg-amber-600/20',
+        divider: 'from-transparent via-yellow-400/65 to-transparent',
+        avatarRing: 'border-yellow-400/70 shadow-[0_0_20px_rgba(250,204,21,0.25)]',
+        facetStroke: 'rgba(253,224,71,0.16)',
+        facetFill: 'rgba(250,204,21,0.08)',
+        downloadBtn: 'bg-yellow-500/15 hover:bg-yellow-500/30 border-yellow-400/35 text-yellow-100',
     },
     silver: {
-        frame: 'border-slate-300/45 shadow-slate-400/10',
-        bg: 'from-slate-800/90 via-slate-700/40 to-slate-950',
-        ovrText: 'text-slate-100',
-        pill: 'bg-slate-300/20 text-slate-200 border border-slate-300/40',
+        // Polished Platinum Silver
+        outerRing: 'from-white via-slate-300 to-slate-600 shadow-[0_10px_30px_rgba(148,163,184,0.16)]',
+        innerFrame: 'border-slate-200/25',
+        bg: 'from-slate-800 via-slate-900 to-slate-950',
+        ovrText: 'bg-clip-text text-transparent bg-gradient-to-b from-white via-slate-200 to-slate-400',
+        pill: 'bg-slate-200/15 text-slate-100 border border-slate-300/40',
+        pillPrefix: '◆ ',
         statVal: 'text-slate-100',
-        glow: 'bg-slate-300/15',
+        glowTop: 'bg-slate-200/20',
+        glowBottom: 'bg-slate-500/15',
+        divider: 'from-transparent via-slate-300/55 to-transparent',
+        avatarRing: 'border-slate-300/60 shadow-[0_0_16px_rgba(203,213,225,0.2)]',
+        facetStroke: 'rgba(226,232,240,0.14)',
+        facetFill: 'rgba(226,232,240,0.06)',
+        downloadBtn: 'bg-white/10 hover:bg-white/20 border-slate-300/30 text-slate-100',
     },
     bronze: {
-        frame: 'border-amber-700/60 shadow-orange-900/15',
-        bg: 'from-orange-950/85 via-amber-950/55 to-slate-950',
-        ovrText: 'text-amber-300',
-        pill: 'bg-amber-700/30 text-amber-200 border border-amber-600/40',
+        // Forged Copper Bronze
+        outerRing: 'from-orange-300 via-amber-600 to-amber-900 shadow-[0_10px_30px_rgba(180,83,9,0.2)]',
+        innerFrame: 'border-amber-500/25',
+        bg: 'from-orange-950 via-stone-950 to-slate-950',
+        ovrText: 'bg-clip-text text-transparent bg-gradient-to-b from-orange-200 via-amber-300 to-amber-600',
+        pill: 'bg-amber-700/30 text-amber-200 border border-amber-500/40',
+        pillPrefix: '● ',
         statVal: 'text-amber-300',
-        glow: 'bg-orange-500/15',
+        glowTop: 'bg-orange-500/20',
+        glowBottom: 'bg-amber-800/20',
+        divider: 'from-transparent via-amber-500/55 to-transparent',
+        avatarRing: 'border-amber-600/70 shadow-[0_0_16px_rgba(217,119,6,0.2)]',
+        facetStroke: 'rgba(253,186,116,0.14)',
+        facetFill: 'rgba(234,88,12,0.08)',
+        downloadBtn: 'bg-amber-600/15 hover:bg-amber-600/30 border-amber-500/35 text-amber-100',
     },
 };
 
@@ -191,7 +235,7 @@ export const AthleteCards = () => {
                                             : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
                                     )}
                                 >
-                                    {tier === 'all' ? 'Toutes' : tier === 'legend' ? '👑 Légende' : tier === 'gold' ? '🥇 Or' : tier === 'silver' ? '🥈 Argent' : '🥉 Bronze'}
+                                    {tier === 'all' ? 'Toutes' : tier === 'legend' ? '💎 Légende' : tier === 'gold' ? '🥇 Or' : tier === 'silver' ? '🥈 Argent' : '🥉 Bronze'}
                                 </button>
                             ))}
 
@@ -235,108 +279,160 @@ export const AthleteCards = () => {
                         {filteredCards.map(card => {
                             const st = TIER_STYLES[card.tier];
                             const initials = card.firstName.slice(0, 2).toUpperCase();
+                            const isLegend = card.tier === 'legend';
 
                             return (
                                 <div
                                     key={card.id}
                                     onClick={() => navigate(`/competitors/${card.id}`)}
                                     className={clsx(
-                                        'group relative rounded-[2rem] border-2 p-5 bg-gradient-to-br shadow-2xl cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:scale-[1.02] overflow-hidden flex flex-col justify-between',
-                                        st.frame,
-                                        st.bg
+                                        'group relative rounded-[2.1rem] p-[2.5px] bg-gradient-to-br cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:scale-[1.025]',
+                                        st.outerRing
                                     )}
                                 >
-                                    {/* Glossy sheen & glow */}
-                                    <div className={clsx('pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full blur-3xl', st.glow)} />
-                                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.06] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                                    <div
+                                        className={clsx(
+                                            'relative h-full rounded-[1.95rem] p-5 bg-gradient-to-br overflow-hidden flex flex-col justify-between',
+                                            st.bg
+                                        )}
+                                    >
+                                        {/* Ornamental Inner Frame */}
+                                        <div className={clsx('pointer-events-none absolute inset-2 rounded-[1.55rem] border', st.innerFrame)} />
 
-                                    {/* Top Row: OVR + Avatar */}
-                                    <div className="relative flex items-center justify-between gap-3 mb-4">
-                                        <div className="text-center min-w-[72px]">
-                                            <div className={clsx('text-5xl font-black font-mono leading-none tracking-tighter', st.ovrText)}>
-                                                {card.ovr}
-                                            </div>
-                                            <div className="text-xs font-black tracking-widest text-slate-300 mt-1">
-                                                BIA
-                                            </div>
-                                            <span className={clsx('inline-block mt-1.5 px-2 py-0.5 rounded-full text-[9px] font-black tracking-wider', st.pill)}>
-                                                {card.tierLabel}
-                                            </span>
-                                        </div>
-
-                                        <div className="relative flex flex-col items-center">
-                                            <div className="w-24 h-24 rounded-full bg-slate-950/75 border-2 border-white/25 flex flex-col items-center justify-center shadow-inner">
-                                                <span className={clsx('text-3xl font-black font-mono', st.ovrText)}>
-                                                    {initials}
-                                                </span>
-                                                <div className="flex gap-1 mt-1">
-                                                    {[0, 1, 2, 3, 4].map(i => (
-                                                        <span
-                                                            key={i}
-                                                            className={clsx(
-                                                                'w-1.5 h-1.5 rounded-full',
-                                                                i < Math.round(card.shootingPct / 20) ? 'bg-white' : 'bg-white/20'
-                                                            )}
-                                                        />
-                                                    ))}
-                                                </div>
-                                            </div>
-                                            {(card.grosGlobes > 0 || card.petitsGlobes > 0) && (
-                                                <div className="flex items-center gap-1.5 mt-1.5 text-[11px] font-black">
-                                                    {card.grosGlobes > 0 && (
-                                                        <span className="inline-flex items-center gap-0.5 text-amber-300">
-                                                            <Crown className="w-3 h-3" /> {card.grosGlobes}
-                                                        </span>
-                                                    )}
-                                                    {card.petitsGlobes > 0 && (
-                                                        <span className="inline-flex items-center gap-0.5 text-cyan-300">
-                                                            <Globe className="w-3 h-3" /> {card.petitsGlobes}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* Name & Archetype */}
-                                    <div className="relative text-center py-2.5 border-y border-white/15">
-                                        <h3 className="text-xl font-black tracking-wide text-white uppercase truncate">
-                                            {card.firstName}
-                                        </h3>
-                                        <div className="text-[11px] font-semibold text-slate-300/85 mt-0.5 truncate">
-                                            {card.archetypeEmoji} {card.archetype}
-                                        </div>
-                                    </div>
-
-                                    {/* 2x3 Stats Grid (SKI/VIT/PAL left, COU/DEB/TIR right) */}
-                                    <div className="relative grid grid-cols-2 gap-x-4 gap-y-1.5 py-3.5 px-2 font-mono">
-                                        {(['SKI', 'COU', 'VIT', 'DEB', 'PAL', 'TIR'] as const).map(k => (
-                                            <div
-                                                key={k}
-                                                title={`${CARD_STAT_DESCRIPTIONS[k].name} : ${CARD_STAT_DESCRIPTIONS[k].desc}`}
-                                                className="flex items-baseline justify-between border-b border-white/5 pb-0.5"
-                                            >
-                                                <span className={clsx('text-lg font-black', st.statVal)}>{card.stats[k]}</span>
-                                                <span className="text-xs font-bold text-slate-300/80">{k}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-
-                                    {/* Mini Badges & Download PNG */}
-                                    <div className="relative space-y-2.5 pt-2 border-t border-white/10">
-                                        <div className="flex items-center justify-between text-[11px] text-slate-300/80">
-                                            <span>{card.races} c. · {card.wins} v. · {Math.round(card.shootingPct)}%</span>
-                                            <span className="font-bold text-amber-300">🏅 {card.badges.length}</span>
-                                        </div>
-
-                                        <button
-                                            type="button"
-                                            onClick={(e) => handleDownload(e, card)}
-                                            className="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-black flex items-center justify-center gap-2 transition-all"
+                                        {/* Geometric Diamond / Crystal Facets SVG Watermark */}
+                                        <svg
+                                            viewBox="0 0 300 220"
+                                            preserveAspectRatio="none"
+                                            className="pointer-events-none absolute top-0 left-0 w-full h-44 opacity-90"
                                         >
-                                            <Download className="w-3.5 h-3.5" />
-                                            <span>Télécharger PNG</span>
-                                        </button>
+                                            <polygon points="0,0 135,0 70,95" fill={st.facetFill} stroke={st.facetStroke} strokeWidth="0.8" />
+                                            <polygon points="135,0 300,0 205,110" fill={st.facetFill} stroke={st.facetStroke} strokeWidth="0.8" />
+                                            <polygon points="300,0 300,175 205,110" fill="rgba(255,255,255,0.03)" stroke={st.facetStroke} strokeWidth="0.8" />
+                                            <polygon points="0,95 70,95 140,180 0,165" fill="rgba(255,255,255,0.025)" stroke={st.facetStroke} strokeWidth="0.6" />
+                                        </svg>
+
+                                        {/* Ambient Radial Glows */}
+                                        <div className={clsx('pointer-events-none absolute -top-12 -right-12 w-44 h-44 rounded-full blur-3xl', st.glowTop)} />
+                                        <div className={clsx('pointer-events-none absolute -bottom-16 -left-12 w-44 h-44 rounded-full blur-3xl', st.glowBottom)} />
+
+                                        {/* Holographic Prism Sheen on Hover (extra radiant for Diamond Legend) */}
+                                        <div
+                                            className={clsx(
+                                                'pointer-events-none absolute inset-0 transition-opacity duration-500',
+                                                isLegend
+                                                    ? 'bg-gradient-to-tr from-cyan-400/10 via-white/15 to-fuchsia-400/15 opacity-60 group-hover:opacity-100'
+                                                    : 'bg-gradient-to-tr from-transparent via-white/[0.08] to-transparent opacity-0 group-hover:opacity-100'
+                                            )}
+                                        />
+
+                                        {/* Top Row: OVR + Emblem Avatar */}
+                                        <div className="relative flex items-center justify-between gap-2 mb-4 pt-1">
+                                            <div className="text-center min-w-[78px]">
+                                                <div className={clsx('text-5xl font-black font-mono leading-none tracking-tighter drop-shadow', st.ovrText)}>
+                                                    {card.ovr}
+                                                </div>
+                                                <div className="text-[11px] font-black tracking-[0.22em] text-slate-300/90 mt-1">
+                                                    BIA
+                                                </div>
+                                                <span className={clsx('inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-black tracking-wider', st.pill)}>
+                                                    {st.pillPrefix}{card.tierLabel}
+                                                </span>
+                                            </div>
+
+                                            <div className="relative flex flex-col items-center">
+                                                <div className={clsx(
+                                                    'w-24 h-24 rounded-full bg-slate-950/80 border-2 flex flex-col items-center justify-center relative',
+                                                    st.avatarRing
+                                                )}>
+                                                    {isLegend && (
+                                                        <div className="pointer-events-none absolute -inset-1.5 rounded-full border border-cyan-300/30" />
+                                                    )}
+                                                    <span className={clsx('text-3xl font-black font-mono', st.ovrText)}>
+                                                        {initials}
+                                                    </span>
+                                                    <div className="flex gap-1 mt-1.5">
+                                                        {[0, 1, 2, 3, 4].map(i => (
+                                                            <span
+                                                                key={i}
+                                                                className={clsx(
+                                                                    'w-1.5 h-1.5 rounded-full',
+                                                                    i < Math.round(card.shootingPct / 20)
+                                                                        ? isLegend
+                                                                            ? 'bg-cyan-200 shadow-[0_0_5px_rgba(165,243,252,0.9)]'
+                                                                            : 'bg-white'
+                                                                        : 'bg-white/20'
+                                                                )}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                                {(card.grosGlobes > 0 || card.petitsGlobes > 0) && (
+                                                    <div className="flex items-center gap-1.5 mt-2 px-2 py-0.5 rounded-full bg-black/40 border border-white/10 text-[10px] font-black">
+                                                        {card.grosGlobes > 0 && (
+                                                            <span className="inline-flex items-center gap-0.5 text-amber-300">
+                                                                <Crown className="w-3 h-3" /> {card.grosGlobes}
+                                                            </span>
+                                                        )}
+                                                        {card.petitsGlobes > 0 && (
+                                                            <span className="inline-flex items-center gap-0.5 text-cyan-300">
+                                                                <Globe className="w-3 h-3" /> {card.petitsGlobes}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* Radiant Top Divider */}
+                                        <div className={clsx('relative h-[1.5px] w-full bg-gradient-to-r', st.divider)} />
+
+                                        {/* Name & Archetype */}
+                                        <div className="relative text-center py-2.5">
+                                            <h3 className="text-xl font-black tracking-wider text-white uppercase truncate drop-shadow-sm">
+                                                {card.firstName}
+                                            </h3>
+                                            <div className="text-[11px] font-semibold text-slate-300/90 mt-0.5 truncate">
+                                                {card.archetypeEmoji} {card.archetype}
+                                            </div>
+                                        </div>
+
+                                        {/* Radiant Bottom Divider */}
+                                        <div className={clsx('relative h-[1.5px] w-full bg-gradient-to-r', st.divider)} />
+
+                                        {/* 2x3 Stats Grid (SKI/VIT/PAL left, COU/DEB/TIR right) with center vertical divider */}
+                                        <div className="relative grid grid-cols-2 gap-x-5 gap-y-1.5 py-3.5 px-2 font-mono">
+                                            <div className={clsx('pointer-events-none absolute top-3 bottom-3 left-1/2 -translate-x-1/2 w-[1px] bg-gradient-to-b', st.divider)} />
+                                            {(['SKI', 'COU', 'VIT', 'DEB', 'PAL', 'TIR'] as const).map(k => (
+                                                <div
+                                                    key={k}
+                                                    title={`${CARD_STAT_DESCRIPTIONS[k].name} : ${CARD_STAT_DESCRIPTIONS[k].desc}`}
+                                                    className="flex items-baseline justify-between border-b border-white/[0.06] pb-0.5"
+                                                >
+                                                    <span className={clsx('text-lg font-black', st.statVal)}>{card.stats[k]}</span>
+                                                    <span className="text-xs font-bold text-slate-300/85">{k}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {/* Mini Career Bar & Download PNG */}
+                                        <div className="relative space-y-2.5 pt-2">
+                                            <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-black/35 border border-white/10 text-[11px] text-slate-200/90">
+                                                <span>{card.races} c. · {card.wins} v. · {Math.round(card.shootingPct)}%</span>
+                                                <span className="font-bold text-amber-300">🏅 {card.badges.length}</span>
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                onClick={(e) => handleDownload(e, card)}
+                                                className={clsx(
+                                                    'w-full py-2 px-3 rounded-xl border text-xs font-black flex items-center justify-center gap-2 transition-all',
+                                                    st.downloadBtn
+                                                )}
+                                            >
+                                                <Download className="w-3.5 h-3.5" />
+                                                <span>Télécharger PNG</span>
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             );
