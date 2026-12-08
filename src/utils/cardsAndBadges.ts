@@ -471,24 +471,26 @@ export function computeCardsAndBadges(
             const rawScore = 96 - (rawSec - 22) * 1.6;
             const TIR = clamp(cleanScore * 0.7 + rawScore * 0.3, 38, 97);
 
-            // 6. PAL: Palmarès recalibré + bonus de participation (+2 à +15 pour PAL < 70, plafonné à 70)
-            const basePal = clamp(
+            // 6. PAL: Palmarès recalibré (Gros Globes fortement valorisés) + bonus de participation (+2 à +15 pour PAL < 70, bridé à 70)
+            const rawPalWithoutVol =
                 34
-                + Math.min(24, grosGlobes * 10)
+                + Math.min(28, grosGlobes * 15)
                 + Math.min(12, petitsGlobes * 2.5)
                 + Math.min(18, Math.log2(1 + wins) * 5.2)
                 + Math.min(10, Math.log2(1 + podiums) * 2.6)
-                + Math.min(6, Math.log2(1 + yellowBibs) * 2.0),
-                35,
-                99
-            );
+                + Math.min(6, Math.log2(1 + yellowBibs) * 2.0);
+            const basePal = clamp(rawPalWithoutVol, 35, 99);
             let PAL = basePal;
-            if (basePal < 70 && myRaces.length >= 2) {
-                const participationBonus = Math.min(
-                    15,
-                    Math.max(2, Math.round(2 + ((myRaces.length - 2) / 18) * 13))
-                );
-                PAL = Math.min(70, basePal + participationBonus);
+            if (basePal < 70) {
+                if (myRaces.length >= 2) {
+                    const participationBonus = Math.min(
+                        15,
+                        Math.max(2, Math.round(2 + ((myRaces.length - 2) / 18) * 13))
+                    );
+                    PAL = Math.min(70, basePal + participationBonus);
+                }
+            } else {
+                PAL = clamp(rawPalWithoutVol + Math.min(5, Math.log2(1 + myRaces.length) * 1.1), 70, 99);
             }
 
             // Overall Rating (OVR) balanced across all 6 attributes
@@ -924,7 +926,7 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     link.click();
 }
 
-const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v3';
+const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v4';
 
 export interface CachedCardsResult {
     signature: string;
