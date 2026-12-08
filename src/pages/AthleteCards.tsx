@@ -41,21 +41,21 @@ const TIER_STYLES: Record<CardTier, {
     downloadBtn: string;
 }> = {
     legend: {
-        // Diamond / Crystal Prism — unmistakable vs Gold!
-        outerRing: 'from-cyan-300 via-white to-fuchsia-400 shadow-[0_12px_45px_rgba(34,211,238,0.28)]',
-        innerFrame: 'border-cyan-200/35',
-        bg: 'from-cyan-950 via-indigo-950 to-slate-950',
-        ovrText: 'bg-clip-text text-transparent bg-gradient-to-b from-white via-cyan-200 to-sky-400',
-        pill: 'bg-gradient-to-r from-cyan-300 via-white to-violet-300 text-slate-950 shadow-sm shadow-cyan-300/40',
+        // Iridescent Multi-Color Diamond Prism — vivid & unmistakable!
+        outerRing: 'from-cyan-300 via-fuchsia-300 to-emerald-300 shadow-[0_0_42px_rgba(56,189,248,0.38),0_0_22px_rgba(217,70,239,0.24)] hover:shadow-[0_0_55px_rgba(56,189,248,0.52),0_0_30px_rgba(232,121,249,0.35)]',
+        innerFrame: 'border-cyan-200/45',
+        bg: 'from-sky-950 via-indigo-950 to-slate-950',
+        ovrText: 'bg-clip-text text-transparent bg-gradient-to-br from-white via-cyan-200 to-fuchsia-300',
+        pill: 'bg-gradient-to-r from-cyan-300 via-white to-fuchsia-300 text-slate-950 shadow-md shadow-cyan-300/40',
         pillPrefix: '💎 ',
-        statVal: 'text-cyan-200',
-        glowTop: 'bg-cyan-400/30',
-        glowBottom: 'bg-fuchsia-500/25',
-        divider: 'from-transparent via-cyan-300/70 to-transparent',
-        avatarRing: 'border-cyan-300/80 shadow-[0_0_24px_rgba(103,232,249,0.35)]',
-        facetStroke: 'rgba(165,243,252,0.25)',
-        facetFill: 'rgba(103,232,249,0.10)',
-        downloadBtn: 'bg-cyan-400/15 hover:bg-cyan-400/30 border-cyan-300/40 text-cyan-100',
+        statVal: 'text-cyan-100',
+        glowTop: 'bg-cyan-400/40',
+        glowBottom: 'bg-fuchsia-500/35',
+        divider: 'from-cyan-400/0 via-fuchsia-300/80 to-emerald-300/0',
+        avatarRing: 'border-cyan-200 shadow-[0_0_28px_rgba(103,232,249,0.48),0_0_16px_rgba(232,121,249,0.35)]',
+        facetStroke: 'rgba(224,242,254,0.36)',
+        facetFill: 'rgba(56,189,248,0.18)',
+        downloadBtn: 'bg-gradient-to-r from-cyan-400/20 via-fuchsia-400/20 to-emerald-400/20 hover:from-cyan-400/35 hover:via-fuchsia-400/35 hover:to-emerald-400/35 border-cyan-200/50 text-white',
     },
     gold: {
         // Rich Brushed Metallic Gold
@@ -303,24 +303,60 @@ export const AthleteCards = () => {
                                         <svg
                                             viewBox="0 0 300 220"
                                             preserveAspectRatio="none"
-                                            className="pointer-events-none absolute top-0 left-0 w-full h-44 opacity-90"
+                                            className="pointer-events-none absolute top-0 left-0 w-full h-48 opacity-95"
                                         >
-                                            <polygon points="0,0 135,0 70,95" fill={st.facetFill} stroke={st.facetStroke} strokeWidth="0.8" />
-                                            <polygon points="135,0 300,0 205,110" fill={st.facetFill} stroke={st.facetStroke} strokeWidth="0.8" />
-                                            <polygon points="300,0 300,175 205,110" fill="rgba(255,255,255,0.03)" stroke={st.facetStroke} strokeWidth="0.8" />
-                                            <polygon points="0,95 70,95 140,180 0,165" fill="rgba(255,255,255,0.025)" stroke={st.facetStroke} strokeWidth="0.6" />
+                                            <polygon
+                                                points="0,0 135,0 70,95"
+                                                fill={isLegend ? 'rgba(56,189,248,0.22)' : st.facetFill}
+                                                stroke={st.facetStroke}
+                                                strokeWidth={isLegend ? '1.1' : '0.8'}
+                                            />
+                                            <polygon
+                                                points="135,0 300,0 205,110"
+                                                fill={isLegend ? 'rgba(192,132,252,0.20)' : st.facetFill}
+                                                stroke={st.facetStroke}
+                                                strokeWidth={isLegend ? '1.1' : '0.8'}
+                                            />
+                                            <polygon
+                                                points="300,0 300,175 205,110"
+                                                fill={isLegend ? 'rgba(52,211,153,0.16)' : 'rgba(255,255,255,0.03)'}
+                                                stroke={st.facetStroke}
+                                                strokeWidth={isLegend ? '1.0' : '0.8'}
+                                            />
+                                            <polygon
+                                                points="0,95 70,95 140,180 0,165"
+                                                fill={isLegend ? 'rgba(244,114,182,0.15)' : 'rgba(255,255,255,0.025)'}
+                                                stroke={st.facetStroke}
+                                                strokeWidth={isLegend ? '0.9' : '0.6'}
+                                            />
+                                            {isLegend && (
+                                                <polygon
+                                                    points="70,95 135,0 205,110 140,180"
+                                                    fill="rgba(255,255,255,0.09)"
+                                                    stroke="rgba(255,255,255,0.32)"
+                                                    strokeWidth="1"
+                                                />
+                                            )}
                                         </svg>
 
-                                        {/* Ambient Radial Glows */}
-                                        <div className={clsx('pointer-events-none absolute -top-12 -right-12 w-44 h-44 rounded-full blur-3xl', st.glowTop)} />
-                                        <div className={clsx('pointer-events-none absolute -bottom-16 -left-12 w-44 h-44 rounded-full blur-3xl', st.glowBottom)} />
+                                        {/* Ambient Radial Glows (Multi-Color Prism for Diamond Legend) */}
+                                        <div className={clsx('pointer-events-none absolute -top-12 -right-12 w-48 h-48 rounded-full blur-3xl', st.glowTop)} />
+                                        <div className={clsx('pointer-events-none absolute -bottom-16 -left-12 w-48 h-48 rounded-full blur-3xl', st.glowBottom)} />
+                                        {isLegend && (
+                                            <>
+                                                <div className="pointer-events-none absolute top-1/3 -right-10 w-36 h-36 rounded-full bg-emerald-400/20 blur-3xl" />
+                                                <div className="pointer-events-none absolute top-3.5 right-4 text-sm text-white/90 drop-shadow-[0_0_8px_rgba(165,243,252,1)] animate-pulse">✦</div>
+                                                <div className="pointer-events-none absolute top-28 left-3.5 text-[10px] text-fuchsia-200/85 drop-shadow-[0_0_6px_rgba(232,121,249,0.9)]">✦</div>
+                                                <div className="pointer-events-none absolute bottom-24 right-4 text-[11px] text-emerald-200/80 drop-shadow-[0_0_6px_rgba(110,231,183,0.9)]">✦</div>
+                                            </>
+                                        )}
 
                                         {/* Holographic Prism Sheen on Hover (extra radiant for Diamond Legend) */}
                                         <div
                                             className={clsx(
                                                 'pointer-events-none absolute inset-0 transition-opacity duration-500',
                                                 isLegend
-                                                    ? 'bg-gradient-to-tr from-cyan-400/10 via-white/15 to-fuchsia-400/15 opacity-60 group-hover:opacity-100'
+                                                    ? 'bg-gradient-to-tr from-cyan-400/15 via-fuchsia-400/15 to-emerald-300/15 opacity-75 group-hover:opacity-100'
                                                     : 'bg-gradient-to-tr from-transparent via-white/[0.08] to-transparent opacity-0 group-hover:opacity-100'
                                             )}
                                         />

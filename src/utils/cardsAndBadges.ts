@@ -435,7 +435,7 @@ export function computeCardsAndBadges(
                 const bestSkiPace = keepBest(skiPaceRaw, 0.8, 5);
                 const avgSkiPct = bestSkiPct.reduce((a, b) => a + b, 0) / bestSkiPct.length;
                 const avgSkiPace = bestSkiPace.reduce((a, b) => a + b, 0) / bestSkiPace.length;
-                const rawSki = 32 + avgSkiPct * 0.34 + (avgSkiPace - 86) * 1.15;
+                const rawSki = 34 + avgSkiPct * 0.10 + (avgSkiPace - 86) * 1.75;
                 SKI = clamp(skiPctRaw.length === 1 ? Math.min(89, rawSki * 0.92) : rawSki, 38, 99);
             }
 
@@ -680,29 +680,60 @@ export function downloadCardAsPng(card: AthleteCardData): void {
         [[24, 260], [190, 260], [340, 520], [24, 480]],
         [[540, 280], [816, 460], [490, 560]],
     ];
+    const diamondFacetColors = [
+        'rgba(56, 189, 248, 0.22)',  // Electric Ice Cyan
+        'rgba(192, 132, 252, 0.18)', // Prism Violet
+        'rgba(52, 211, 153, 0.14)',  // Emerald Mint Flash
+        'rgba(244, 114, 182, 0.15)', // Rose Diamond Refraction
+        'rgba(255, 255, 255, 0.12)', // Pure Specular White
+    ];
     facets.forEach((poly, i) => {
         ctx.beginPath();
         poly.forEach(([x, y], pi) => (pi === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
         ctx.closePath();
-        ctx.fillStyle = i % 2 === 0 ? t.facetColor : 'rgba(255,255,255,0.04)';
+        ctx.fillStyle = card.tier === 'legend'
+            ? diamondFacetColors[i % diamondFacetColors.length]
+            : (i % 2 === 0 ? t.facetColor : 'rgba(255,255,255,0.04)');
         ctx.fill();
         if (card.tier === 'legend') {
-            ctx.strokeStyle = 'rgba(165,243,252,0.16)';
-            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.30)';
+            ctx.lineWidth = 1.8;
             ctx.stroke();
         }
     });
 
-    // Holographic prismatic band for Diamond Legend
+    // Multi-color Holographic Diamond Prism Dispersion for Legend
     if (card.tier === 'legend') {
-        const holo = ctx.createLinearGradient(0, 100, W, 620);
-        holo.addColorStop(0, 'rgba(103,232,249,0.0)');
-        holo.addColorStop(0.35, 'rgba(103,232,249,0.16)');
-        holo.addColorStop(0.5, 'rgba(192,132,252,0.20)');
-        holo.addColorStop(0.65, 'rgba(255,255,255,0.12)');
-        holo.addColorStop(1, 'rgba(103,232,249,0.0)');
+        const holo = ctx.createLinearGradient(0, 60, W, 720);
+        holo.addColorStop(0, 'rgba(34,211,238,0.0)');
+        holo.addColorStop(0.24, 'rgba(56,189,248,0.20)');
+        holo.addColorStop(0.42, 'rgba(192,132,252,0.22)');
+        holo.addColorStop(0.56, 'rgba(244,114,182,0.16)');
+        holo.addColorStop(0.72, 'rgba(52,211,153,0.16)');
+        holo.addColorStop(0.86, 'rgba(255,255,255,0.14)');
+        holo.addColorStop(1, 'rgba(34,211,238,0.0)');
         ctx.fillStyle = holo;
         ctx.fillRect(0, 0, W, H);
+
+        // Diamond 4-point star sparkles
+        const drawSparkle = (sx: number, sy: number, size: number, color: string) => {
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.beginPath();
+            ctx.moveTo(0, -size);
+            ctx.quadraticCurveTo(0, 0, size, 0);
+            ctx.quadraticCurveTo(0, 0, 0, size);
+            ctx.quadraticCurveTo(0, 0, -size, 0);
+            ctx.quadraticCurveTo(0, 0, 0, -size);
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.restore();
+        };
+        drawSparkle(740, 118, 22, 'rgba(255,255,255,0.92)');
+        drawSparkle(108, 430, 15, 'rgba(165,243,252,0.85)');
+        drawSparkle(710, 445, 14, 'rgba(240,171,252,0.85)');
+        drawSparkle(330, 105, 12, 'rgba(110,231,183,0.80)');
     }
 
     // Radial Glow behind Emblem
@@ -724,9 +755,17 @@ export function downloadCardAsPng(card: AthleteCardData): void {
 
     // Metallic / Diamond Gradient Outer Border
     const borderGrad = ctx.createLinearGradient(24, 24, W - 24, H - 24);
-    borderGrad.addColorStop(0, t.border1);
-    borderGrad.addColorStop(0.5, '#ffffff');
-    borderGrad.addColorStop(1, t.border2);
+    if (card.tier === 'legend') {
+        borderGrad.addColorStop(0, '#67e8f9');
+        borderGrad.addColorStop(0.28, '#ffffff');
+        borderGrad.addColorStop(0.55, '#e879f9');
+        borderGrad.addColorStop(0.80, '#6ee7b7');
+        borderGrad.addColorStop(1, '#38bdf8');
+    } else {
+        borderGrad.addColorStop(0, t.border1);
+        borderGrad.addColorStop(0.5, '#ffffff');
+        borderGrad.addColorStop(1, t.border2);
+    }
     roundRect(24, 24, W - 48, H - 48, 56);
     ctx.lineWidth = 10;
     ctx.strokeStyle = borderGrad;
