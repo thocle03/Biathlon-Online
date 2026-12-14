@@ -21,7 +21,8 @@ import {
     ChevronRight,
     Crosshair,
     BarChart3,
-    TrendingUp
+    TrendingUp,
+    HelpCircle,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useLocation } from '../context/LocationContext';
@@ -1082,6 +1083,26 @@ export const Home = () => {
                         </h3>
                         <p className="text-xs text-slate-400 mt-1">
                             Basculer entre Feucherolles, Meribel, Le Home…
+                        </p>
+                    </button>
+
+                    {/* Quiz Biathlon */}
+                    <button
+                        type="button"
+                        onClick={() => navigate('/quiz')}
+                        className="glass-panel p-5 rounded-2xl border border-cyan-500/20 hover:border-cyan-400/50 bg-gradient-to-br from-cyan-500/5 to-indigo-500/5 text-left transition-all hover:-translate-y-0.5 group"
+                    >
+                        <div className="flex items-center justify-between mb-3">
+                            <div className="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <HelpCircle className="w-5 h-5" />
+                            </div>
+                            <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-cyan-400 group-hover:translate-x-1 transition-all" />
+                        </div>
+                        <h3 className="font-bold text-white group-hover:text-cyan-300 transition-colors">
+                            Quiz Biathlon
+                        </h3>
+                        <p className="text-xs text-slate-400 mt-1">
+                            10 questions générées depuis les vraies courses & records
                         </p>
                     </button>
 

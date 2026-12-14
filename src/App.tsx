@@ -9,6 +9,7 @@ import { CompetitorRaceAnalysis } from './pages/CompetitorRaceAnalysis';
 import { HallOfFame } from './pages/HallOfFame';
 import { CrystalGlobes } from './pages/CrystalGlobes';
 import { AthleteCards } from './pages/AthleteCards';
+import { BiathlonQuiz } from './pages/BiathlonQuiz';
 import { AiPredictions } from './pages/AiPredictions';
 import { Events } from './pages/Events';
 import { SprintEvents } from './pages/SprintEvents';
@@ -70,6 +71,7 @@ function App() {
             <Route path="globes" element={<CrystalGlobes />} />
             <Route path="crystal-globes" element={<CrystalGlobes />} />
             <Route path="cards" element={<AthleteCards />} />
+            <Route path="quiz" element={<BiathlonQuiz />} />
           </Route>
         </Routes>
       </LocationProvider>

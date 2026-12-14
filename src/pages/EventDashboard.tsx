@@ -2,10 +2,13 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type BiathlonEvent, type Race } from '../db/db';
-import { ArrowLeft, Flag, Trophy, Snowflake, Target, Zap, MapPin, Calendar, BarChart3, Film } from 'lucide-react';
+import { ArrowLeft, Flag, Trophy, Snowflake, Target, Zap, MapPin, Calendar, BarChart3, Film, Download, Newspaper, Copy, Check } from 'lucide-react';
 import clsx from 'clsx';
+import toast from 'react-hot-toast';
 import { getFirstName } from '../utils/formatName';
 import { RaceReplay } from '../components/RaceReplay';
+import { downloadEventPosterPng } from '../utils/eventPosterPng';
+import { generateEventRecap } from '../utils/eventRecap';
 
 const POINTS_SYSTEM: Record<number, number[]> = {
     0: [5, 3, 1],
@@ -143,6 +146,7 @@ export const EventDashboard = () => {
     const navigate = useNavigate();
     const eventId = Number(id);
     const [showReplay, setShowReplay] = useState(false);
+    const [copiedRecap, setCopiedRecap] = useState(false);
 
     const event = useLiveQuery(() => db.events.get(eventId), [eventId]);
     const races = useLiveQuery(() => db.races.where('eventId').equals(eventId).toArray(), [eventId]);
@@ -298,6 +302,45 @@ export const EventDashboard = () => {
     const compNameMap = new Map((competitors || []).map(c => [c.id!, c.name]));
     const canReplay = eventType !== 'relay' && (races || []).some(r => r.totalTime && r.totalTime > 0);
 
+    const eventRecap = eventAnalytics
+        ? generateEventRecap({
+              event,
+              detailedRows: eventAnalytics.detailedRows,
+              fastestLap: eventAnalytics.fastestLap,
+              fastestSki: eventAnalytics.fastestSki,
+              bestShooters: eventAnalytics.bestShooters,
+              bibLeaders,
+              compNameMap,
+          })
+        : null;
+
+    const handleDownloadPoster = () => {
+        if (!eventAnalytics || !event) return;
+        downloadEventPosterPng({
+            event,
+            detailedRows: eventAnalytics.detailedRows,
+            fastestLap: eventAnalytics.fastestLap,
+            fastestSki: eventAnalytics.fastestSki,
+            bestShooters: eventAnalytics.bestShooters,
+            yellowIds: bibLeaders.yellowIds,
+            redIds: bibLeaders.redIds,
+            compNameMap,
+        });
+        toast.success('Affiche PNG prête pour WhatsApp !', { icon: '📸' });
+    };
+
+    const handleCopyRecap = async () => {
+        if (!eventRecap) return;
+        try {
+            await navigator.clipboard.writeText(eventRecap.whatsappText);
+            setCopiedRecap(true);
+            toast.success('Résumé copié pour WhatsApp !');
+            setTimeout(() => setCopiedRecap(false), 2000);
+        } catch {
+            toast.error('Impossible de copier automatiquement');
+        }
+    };
+
     // Check if any bib leader actually participated in this event
     const participantIds = new Set((races || []).map(r => r.competitorId));
     const hasYellowInEvent = Array.from(bibLeaders.yellowIds).some(cid => participantIds.has(cid));
@@ -416,6 +459,17 @@ export const EventDashboard = () => {
                         >
                             <Film className="w-4 h-4" />
                             <span>{showReplay ? 'Masquer le Replay' : '🎬 Rejouer la course'}</span>
+                        </button>
+                    )}
+                    {eventAnalytics && (
+                        <button
+                            type="button"
+                            onClick={handleDownloadPoster}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl font-black text-xs transition-all border shadow-lg bg-gradient-to-r from-amber-500/25 to-orange-500/25 hover:from-amber-500 hover:to-orange-500 text-amber-200 hover:text-slate-950 border-amber-400/40"
+                            title="Télécharger une affiche résultats 1080×1350 prête pour WhatsApp"
+                        >
+                            <Download className="w-4 h-4" />
+                            <span>📸 Affiche PNG</span>
                         </button>
                     )}
                     {(hasYellowInEvent || hasRedInEvent) && (
@@ -570,6 +624,64 @@ export const EventDashboard = () => {
                         ) : (
                             <div className="text-slate-500 text-sm italic">Données indisponibles</div>
                         )}
+                    </div>
+                </div>
+            )}
+
+            {/* Editorial Auto Recap — L'Écho de la Piste */}
+            {eventRecap && (
+                <div className="relative overflow-hidden glass-panel rounded-3xl border border-indigo-400/25 bg-gradient-to-br from-slate-900/95 via-indigo-950/35 to-slate-900/95 p-6 sm:p-7 shadow-xl">
+                    <div className="pointer-events-none absolute -top-20 -right-20 w-64 h-64 rounded-full bg-indigo-500/15 blur-3xl" />
+                    <div className="relative z-10 space-y-4">
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                            <div>
+                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-[11px] font-black uppercase tracking-widest mb-2">
+                                    <Newspaper className="w-3.5 h-3.5" />
+                                    <span>L&apos;Écho de la Piste • Résumé Automatique</span>
+                                </div>
+                                <h2 className="text-xl sm:text-2xl font-black text-white leading-tight">
+                                    {eventRecap.headline}
+                                </h2>
+                                <p className="text-xs text-slate-400 mt-1">{eventRecap.subtitle}</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleCopyRecap}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-200 transition-colors shrink-0 self-start"
+                                title="Copier le résumé formaté pour WhatsApp"
+                            >
+                                {copiedRecap ? (
+                                    <>
+                                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                        <span className="text-emerald-300">Copié !</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Copy className="w-3.5 h-3.5 text-indigo-300" />
+                                        <span>Copier pour WhatsApp</span>
+                                    </>
+                                )}
+                            </button>
+                        </div>
+
+                        {eventRecap.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                                {eventRecap.tags.map((tag, i) => (
+                                    <span
+                                        key={i}
+                                        className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-xs font-bold text-slate-200"
+                                    >
+                                        {tag}
+                                    </span>
+                                ))}
+                            </div>
+                        )}
+
+                        <div className="space-y-3 text-sm sm:text-[15px] leading-relaxed text-slate-300 border-t border-white/10 pt-4">
+                            {eventRecap.paragraphs.map((p, idx) => (
+                                <p key={idx}>{p}</p>
+                            ))}
+                        </div>
                     </div>
                 </div>
             )}
