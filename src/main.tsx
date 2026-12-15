@@ -9,28 +9,46 @@ import initialData from './data/initialData.json'
 // Helper to ensure types match (especially Date objects)
 const seedDatabase = async () => {
   try {
-    await db.transaction('rw', db.competitors, db.events, db.races, async () => {
-      await db.competitors.clear();
-      await db.events.clear();
-      await db.races.clear();
+    const raw: any = initialData;
+    await db.transaction(
+      'rw',
+      [db.competitors, db.events, db.races, db.shootingContests, db.shootingMatches],
+      async () => {
+        await db.competitors.clear();
+        await db.events.clear();
+        await db.races.clear();
+        await db.shootingContests.clear();
+        await db.shootingMatches.clear();
 
-      if (initialData.competitors.length > 0) {
-        await db.competitors.bulkAdd(initialData.competitors);
-      }
+        if (Array.isArray(raw.competitors) && raw.competitors.length > 0) {
+          await db.competitors.bulkAdd(raw.competitors);
+        }
 
-      if (initialData.events.length > 0) {
-        // Convert date strings to Date objects
-        const events = initialData.events.map((e: any) => ({
-          ...e,
-          date: new Date(e.date)
-        }));
-        await db.events.bulkAdd(events);
-      }
+        if (Array.isArray(raw.events) && raw.events.length > 0) {
+          const events = raw.events.map((e: any) => ({
+            ...e,
+            date: new Date(e.date),
+          }));
+          await db.events.bulkAdd(events);
+        }
 
-      if (initialData.races.length > 0) {
-        await db.races.bulkAdd(initialData.races as any);
+        if (Array.isArray(raw.races) && raw.races.length > 0) {
+          await db.races.bulkAdd(raw.races);
+        }
+
+        if (Array.isArray(raw.shootingContests) && raw.shootingContests.length > 0) {
+          const contests = raw.shootingContests.map((c: any) => ({
+            ...c,
+            date: new Date(c.date),
+          }));
+          await db.shootingContests.bulkAdd(contests);
+        }
+
+        if (Array.isArray(raw.shootingMatches) && raw.shootingMatches.length > 0) {
+          await db.shootingMatches.bulkAdd(raw.shootingMatches);
+        }
       }
-    });
+    );
     console.log("Database seeded successfully");
   } catch (error) {
     console.error("Error seeding database:", error);
