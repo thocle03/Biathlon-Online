@@ -180,21 +180,73 @@ export const BadgeShieldEmblem = ({
                     fill={`url(#bg-${uid})`}
                 />
 
+                {/* Collector-Style Faceted Crystal Geometry & Prism Shards inside Shield */}
+                <g clipPath={`url(#clip-${uid})`}>
+                    <polygon
+                        points="50,10 87,32 50,58 13,32"
+                        fill={tier === 'legend' ? '#67e8f9' : tier === 'gold' ? '#fde047' : tier === 'bronze' ? '#fb923c' : '#94a3b8'}
+                        fillOpacity={isLocked ? '0.04' : '0.13'}
+                    />
+                    <polygon
+                        points="13,10 50,10 13,52"
+                        fill="#ffffff"
+                        fillOpacity={isLocked ? '0.03' : '0.10'}
+                    />
+                    <polygon
+                        points="87,10 50,10 87,52"
+                        fill={tier === 'legend' ? '#e879f9' : tier === 'gold' ? '#f59e0b' : tier === 'bronze' ? '#c2410c' : '#475569'}
+                        fillOpacity={isLocked ? '0.04' : '0.16'}
+                    />
+                    <polygon
+                        points="13,73 50,58 50,103"
+                        fill={tier === 'legend' ? '#38bdf8' : tier === 'gold' ? '#fbbf24' : tier === 'bronze' ? '#ea580c' : '#334155'}
+                        fillOpacity={isLocked ? '0.04' : '0.11'}
+                    />
+                    <polygon
+                        points="87,73 50,58 50,103"
+                        fill={tier === 'legend' ? '#a855f7' : tier === 'gold' ? '#d97706' : tier === 'bronze' ? '#9a3412' : '#1e293b'}
+                        fillOpacity={isLocked ? '0.03' : '0.14'}
+                    />
+                    {/* Crisp Geometric Facet Lines */}
+                    <path
+                        d="M13 32L50 58L87 32M50 10V103M13 73L50 58L87 73"
+                        stroke={st.shieldBorder1}
+                        strokeOpacity={isLocked ? '0.08' : '0.22'}
+                        strokeWidth="0.9"
+                    />
+                    {/* Center Radial Spotlight behind artwork */}
+                    <circle
+                        cx="50"
+                        cy="52"
+                        r="26"
+                        fill={tier === 'legend' ? '#22d3ee' : tier === 'gold' ? '#facc15' : tier === 'bronze' ? '#f97316' : '#64748b'}
+                        fillOpacity={isLocked ? '0.04' : '0.18'}
+                    />
+                    {/* Diagonal Gloss Sweep */}
+                    <polygon points="8,6 70,6 20,86 8,70" fill={`url(#gloss-${uid})`} />
+                    {tier === 'legend' && (
+                        <>
+                            <polygon points="56,6 92,6 92,48 34,104" fill="#e879f9" fillOpacity="0.13" />
+                            <circle cx="24" cy="22" r="1.4" fill="#ffffff" fillOpacity="0.8" />
+                            <circle cx="77" cy="28" r="1.2" fill="#a5f3fc" fillOpacity="0.85" />
+                            <circle cx="72" cy="70" r="1.3" fill="#f0abfc" fillOpacity="0.75" />
+                        </>
+                    )}
+                    {tier === 'gold' && (
+                        <>
+                            <circle cx="25" cy="22" r="1.3" fill="#fef08a" fillOpacity="0.75" />
+                            <circle cx="76" cy="27" r="1.1" fill="#ffffff" fillOpacity="0.7" />
+                        </>
+                    )}
+                </g>
+
                 {/* Subtle Inner Metallic Hairline */}
                 <path
                     d="M16 13 H84 V71.5 L50 99 L16 71.5 Z"
                     stroke={`url(#border-${uid})`}
-                    strokeOpacity={isLocked ? '0.28' : '0.58'}
-                    strokeWidth="1.4"
+                    strokeOpacity={isLocked ? '0.28' : '0.68'}
+                    strokeWidth="1.5"
                 />
-
-                {/* Diagonal 2K Metallic Gloss Reflection */}
-                <g clipPath={`url(#clip-${uid})`}>
-                    <polygon points="8,6 72,6 22,86 8,70" fill={`url(#gloss-${uid})`} />
-                    {tier === 'legend' && (
-                        <polygon points="55,6 92,6 92,48 35,104" fill="#e879f9" fillOpacity="0.09" />
-                    )}
-                </g>
 
                 {/* Top metallic notch accent */}
                 <rect x="34" y="5" width="32" height="3.2" rx="1.6" fill="#ffffff" fillOpacity={isLocked ? '0.15' : '0.65'} />
@@ -238,56 +290,119 @@ export const BadgeMiniCard = ({
                 type="button"
                 onClick={onClick}
                 className={clsx(
-                    'flex flex-col items-center text-center rounded-2xl border transition-all duration-200 cursor-pointer',
+                    'relative rounded-2xl p-[1.5px] bg-gradient-to-br transition-all duration-300 cursor-pointer',
                     'hover:-translate-y-1 active:scale-[0.97]',
-                    compact ? 'w-full max-w-[122px] px-2 py-2.5 gap-1.5' : 'w-full max-w-[136px] px-2.5 py-3 gap-2',
+                    compact ? 'w-full max-w-[122px]' : 'w-full max-w-[136px]',
                     isLocked
-                        ? 'bg-slate-900/50 border-white/[0.06] opacity-70 hover:opacity-100 hover:border-slate-500/40'
+                        ? 'from-slate-700/60 via-slate-800/70 to-slate-700/60 opacity-75 hover:opacity-100'
                         : badge.tier === 'legend'
-                            ? 'bg-gradient-to-b from-cyan-950/55 via-indigo-950/45 to-slate-950/80 border-cyan-400/35 hover:border-fuchsia-400/60'
+                            ? 'from-cyan-300 via-fuchsia-300 to-emerald-300 shadow-[0_0_24px_rgba(56,189,248,0.28),0_0_12px_rgba(217,70,239,0.2)] hover:shadow-[0_0_32px_rgba(56,189,248,0.45),0_0_18px_rgba(232,121,249,0.32)]'
                             : badge.tier === 'gold'
-                                ? 'bg-gradient-to-b from-amber-950/45 via-slate-900/75 to-slate-950/80 border-yellow-400/30 hover:border-yellow-300/60'
-                                : 'bg-gradient-to-b from-orange-950/40 via-slate-900/75 to-slate-950/80 border-orange-500/30 hover:border-orange-400/55'
+                                ? 'from-yellow-200 via-amber-400 to-yellow-600 shadow-[0_0_20px_rgba(245,158,11,0.22)] hover:shadow-[0_0_28px_rgba(250,204,21,0.38)]'
+                                : 'from-orange-300 via-amber-600 to-orange-900 shadow-[0_0_16px_rgba(217,119,6,0.18)] hover:shadow-[0_0_24px_rgba(234,88,12,0.32)]'
                 )}
             >
-                {/* Condensed Uppercase 2K Badge Title on Top */}
                 <div
                     className={clsx(
-                        'font-black uppercase tracking-tight leading-tight line-clamp-2 min-h-[24px] flex items-center justify-center px-0.5',
-                        compact ? 'text-[10px]' : 'text-[10.5px]',
-                        isLocked ? 'text-slate-400' : 'text-white'
+                        'relative rounded-[14.5px] overflow-hidden flex flex-col items-center text-center bg-gradient-to-b border',
+                        compact ? 'px-2 py-2.5 gap-1.5' : 'px-2.5 py-3 gap-2',
+                        isLocked
+                            ? 'from-slate-900 via-slate-950 to-slate-950 border-white/5'
+                            : badge.tier === 'legend'
+                                ? 'from-sky-950 via-indigo-950 to-slate-950 border-cyan-200/35'
+                                : badge.tier === 'gold'
+                                    ? 'from-amber-950 via-yellow-950/90 to-slate-950 border-yellow-300/30'
+                                    : 'from-orange-950 via-stone-950 to-slate-950 border-amber-500/25'
                     )}
                 >
-                    {badge.title}
-                </div>
+                    {/* Collector Card Background Facets + Ambient Glow Orbs */}
+                    <svg
+                        viewBox="0 0 120 170"
+                        preserveAspectRatio="none"
+                        className="pointer-events-none absolute inset-0 w-full h-full"
+                        fill="none"
+                    >
+                        <polygon
+                            points="0,0 120,0 60,62"
+                            fill={badge.tier === 'legend' ? 'rgba(103,232,249,0.14)' : badge.tier === 'gold' ? 'rgba(253,224,71,0.11)' : badge.tier === 'bronze' ? 'rgba(251,146,60,0.09)' : 'rgba(148,163,184,0.04)'}
+                        />
+                        <polygon
+                            points="0,170 60,104 120,170"
+                            fill={badge.tier === 'legend' ? 'rgba(217,70,239,0.14)' : badge.tier === 'gold' ? 'rgba(217,119,6,0.12)' : badge.tier === 'bronze' ? 'rgba(154,52,18,0.10)' : 'rgba(51,65,85,0.05)'}
+                        />
+                        <path
+                            d="M0 44L60 85L120 44M0 128L60 85L120 128"
+                            stroke={badge.tier === 'legend' ? 'rgba(165,243,252,0.22)' : badge.tier === 'gold' ? 'rgba(253,224,71,0.18)' : badge.tier === 'bronze' ? 'rgba(253,186,116,0.14)' : 'rgba(148,163,184,0.07)'}
+                            strokeWidth="0.9"
+                        />
+                    </svg>
 
-                {/* Iconic Metallic 2K Shield Crest */}
-                <BadgeShieldEmblem badgeId={badge.id} tier={badge.tier} size={compact ? 'sm' : 'md'} />
+                    {!isLocked && (
+                        <>
+                            <div
+                                className={clsx(
+                                    'pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full blur-2xl',
+                                    badge.tier === 'legend'
+                                        ? 'bg-cyan-400/30'
+                                        : badge.tier === 'gold'
+                                            ? 'bg-yellow-400/25'
+                                            : 'bg-orange-500/20'
+                                )}
+                            />
+                            <div
+                                className={clsx(
+                                    'pointer-events-none absolute -bottom-8 -left-8 w-20 h-20 rounded-full blur-2xl',
+                                    badge.tier === 'legend'
+                                        ? 'bg-fuchsia-500/30'
+                                        : badge.tier === 'gold'
+                                            ? 'bg-amber-600/20'
+                                            : 'bg-amber-800/20'
+                                )}
+                            />
+                        </>
+                    )}
 
-                {/* Compact Value + 3-Tier Diamond Pips */}
-                <div className="w-full space-y-1 pt-0.5">
-                    <div className={clsx('text-[10px] font-bold truncate px-0.5', st.valueColor)}>
-                        {badge.currentLabel}
+                    {/* Condensed Uppercase 2K Badge Title on Top */}
+                    <div
+                        className={clsx(
+                            'relative z-10 font-black uppercase tracking-tight leading-tight line-clamp-2 min-h-[24px] flex items-center justify-center px-0.5 drop-shadow-sm',
+                            compact ? 'text-[10px]' : 'text-[10.5px]',
+                            isLocked ? 'text-slate-400' : 'text-white'
+                        )}
+                    >
+                        {badge.title}
                     </div>
-                    <div className="flex items-center justify-center gap-1.5">
-                        {(['bronze', 'gold', 'legend'] as const).map((t, idx) => {
-                            const lit = levelNum >= idx + 1;
-                            const pipCls =
-                                t === 'legend'
-                                    ? 'bg-cyan-300 shadow-[0_0_7px_rgba(34,211,238,0.9)]'
-                                    : t === 'gold'
-                                        ? 'bg-yellow-400 shadow-[0_0_7px_rgba(250,204,21,0.85)]'
-                                        : 'bg-orange-400 shadow-[0_0_6px_rgba(251,146,60,0.8)]';
-                            return (
-                                <span
-                                    key={t}
-                                    className={clsx(
-                                        'w-2 h-2 rotate-45 rounded-[1.5px]',
-                                        lit ? pipCls : 'bg-slate-700/80 border border-slate-600/60'
-                                    )}
-                                />
-                            );
-                        })}
+
+                    {/* Iconic Metallic 2K Shield Crest */}
+                    <div className="relative z-10">
+                        <BadgeShieldEmblem badgeId={badge.id} tier={badge.tier} size={compact ? 'sm' : 'md'} />
+                    </div>
+
+                    {/* Compact Value + 3-Tier Diamond Pips */}
+                    <div className="relative z-10 w-full space-y-1 pt-0.5">
+                        <div className={clsx('text-[10px] font-bold truncate px-0.5', st.valueColor)}>
+                            {badge.currentLabel}
+                        </div>
+                        <div className="flex items-center justify-center gap-1.5">
+                            {(['bronze', 'gold', 'legend'] as const).map((t, idx) => {
+                                const lit = levelNum >= idx + 1;
+                                const pipCls =
+                                    t === 'legend'
+                                        ? 'bg-cyan-300 shadow-[0_0_7px_rgba(34,211,238,0.9)]'
+                                        : t === 'gold'
+                                            ? 'bg-yellow-400 shadow-[0_0_7px_rgba(250,204,21,0.85)]'
+                                            : 'bg-orange-400 shadow-[0_0_6px_rgba(251,146,60,0.8)]';
+                                return (
+                                    <span
+                                        key={t}
+                                        className={clsx(
+                                            'w-2 h-2 rotate-45 rounded-[1.5px]',
+                                            lit ? pipCls : 'bg-slate-700/80 border border-slate-600/60'
+                                        )}
+                                    />
+                                );
+                            })}
+                        </div>
                     </div>
                 </div>
             </button>

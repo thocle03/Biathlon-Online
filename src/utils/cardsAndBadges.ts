@@ -357,6 +357,55 @@ export const ALL_BADGES: BadgeDefinition[] = [
             { tier: 'legend', threshold: 4, requirement: 'Décrocher un podium dans 3 disciplines différentes' },
         ],
     },
+    // --- 4 NOUVEAUX BADGES CUMULATIFS ---
+    {
+        id: 'perfect_stage',
+        title: 'Cartouche Pleine',
+        emoji: '💥',
+        description: 'Accumuler un maximum de passages parfaits 5/5 (couché ou debout) au fil des courses.',
+        category: 'tir',
+        tiers: [
+            { tier: 'bronze', threshold: 5, requirement: 'Réussir 5 passages parfaits (5/5) en carrière' },
+            { tier: 'gold', threshold: 18, requirement: 'Réussir 18 passages parfaits (5/5) en carrière' },
+            { tier: 'legend', threshold: 40, requirement: 'Réussir 40 passages parfaits (5/5) en carrière' },
+        ],
+    },
+    {
+        id: 'iron_legs',
+        title: 'Marathonien des Neiges',
+        emoji: '🏔️',
+        description: 'Enchaîner les tours de piste course après course (3 tours en Sprint/Poursuite, 5 en Individuel).',
+        category: 'ski',
+        tiers: [
+            { tier: 'bronze', threshold: 25, requirement: 'Boucler 25 tours de piste en carrière' },
+            { tier: 'gold', threshold: 60, requirement: 'Boucler 60 tours de piste en carrière' },
+            { tier: 'legend', threshold: 110, requirement: 'Boucler 110 tours de piste en carrière' },
+        ],
+    },
+    {
+        id: 'giant_slayer',
+        title: 'Chasseur de Géants',
+        emoji: '⚔️',
+        description: 'Devancer à l’arrivée un porteur du Dossard Jaune (N°1 mondial) ou d’un Dossard Rouge de spécialité.',
+        category: 'clutch',
+        tiers: [
+            { tier: 'bronze', threshold: 1, requirement: 'Battre un porteur de Dossard Jaune ou Rouge 1 fois' },
+            { tier: 'gold', threshold: 5, requirement: 'Battre un porteur de Dossard Jaune ou Rouge 5 fois' },
+            { tier: 'legend', threshold: 12, requirement: 'Battre un porteur de Dossard Jaune ou Rouge 12 fois' },
+        ],
+    },
+    {
+        id: 'duel_collector',
+        title: 'Machine à Duels',
+        emoji: '🛡️',
+        description: 'Accumuler un maximum d’adversaires devancés à l’arrivée toutes courses confondues.',
+        category: 'parcours',
+        tiers: [
+            { tier: 'bronze', threshold: 25, requirement: 'Devancer 25 adversaires cumulés à l’arrivée' },
+            { tier: 'gold', threshold: 90, requirement: 'Devancer 90 adversaires cumulés à l’arrivée' },
+            { tier: 'legend', threshold: 180, requirement: 'Devancer 180 adversaires cumulés à l’arrivée' },
+        ],
+    },
 ];
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, Math.round(v)));
@@ -460,7 +509,19 @@ export function computeCardsAndBadges(
     races: Race[]
 ): AthleteCardData[] {
     const globes = computeAllGlobes(competitors, events, races);
-    const bibs = computeBibCarries(events, races).totalsByCompetitor;
+    const bibData = computeBibCarries(events, races);
+    const bibs = bibData.totalsByCompetitor;
+    const leadersByEventId = new Map<number, Set<number>>();
+    bibData.bySeason.forEach(season => {
+        season.yellowHoldersByEvent.forEach((set, evId) => {
+            if (!leadersByEventId.has(evId)) leadersByEventId.set(evId, new Set());
+            set.forEach(cid => leadersByEventId.get(evId)!.add(cid));
+        });
+        season.redHoldersByEvent.forEach((set, evId) => {
+            if (!leadersByEventId.has(evId)) leadersByEventId.set(evId, new Set());
+            set.forEach(cid => leadersByEventId.get(evId)!.add(cid));
+        });
+    });
     const aiBundle = races.length > 0 ? getCachedAiAnalysis(competitors, events, races).analysis : null;
     const aiMap = new Map(aiBundle?.allProfiles.map(p => [p.id, p]) || []);
 
@@ -490,6 +551,9 @@ export function computeCardsAndBadges(
     const clutchDetailByComp = new Map<number, string>();
     const disciplinesRacedByComp = new Map<number, Set<string>>();
     const disciplinesPodiumByComp = new Map<number, Set<string>>();
+    const giantSlayerByComp = new Map<number, number>();
+    const opponentsBeatenByComp = new Map<number, number>();
+    const lapsCompletedByComp = new Map<number, number>();
     const h2hMap = new Map<string, { aWins: number; bWins: number; total: number }>();
     const compChronoRanks = new Map<number, number[]>();
 
@@ -519,8 +583,26 @@ export function computeCardsAndBadges(
         if (!siteLaps.has(loc)) siteLaps.set(loc, []);
         if (!siteTypeSkiTotals.has(stKey)) siteTypeSkiTotals.set(stKey, []);
 
+        const leaderIds = leadersByEventId.get(ev.id!) || new Set<number>();
+        const leaderRanksInEvent: { cid: number; rank: number }[] = [];
+        evRaces.forEach((r, idx) => {
+            if (leaderIds.has(r.competitorId)) {
+                leaderRanksInEvent.push({ cid: r.competitorId, rank: idx + 1 });
+            }
+        });
+
         evRaces.forEach((r, idx) => {
             const disc = ev.type || 'sprint';
+            const lapsForRace = disc === 'individual' ? 5 : 3;
+            lapsCompletedByComp.set(r.competitorId, (lapsCompletedByComp.get(r.competitorId) || 0) + lapsForRace);
+            const beatenHere = Math.max(0, evRaces.length - 1 - idx);
+            if (beatenHere > 0) {
+                opponentsBeatenByComp.set(r.competitorId, (opponentsBeatenByComp.get(r.competitorId) || 0) + beatenHere);
+            }
+            const beatALeader = leaderRanksInEvent.some(lr => lr.cid !== r.competitorId && idx + 1 < lr.rank);
+            if (beatALeader) {
+                giantSlayerByComp.set(r.competitorId, (giantSlayerByComp.get(r.competitorId) || 0) + 1);
+            }
             if (!disciplinesRacedByComp.has(r.competitorId)) disciplinesRacedByComp.set(r.competitorId, new Set());
             disciplinesRacedByComp.get(r.competitorId)!.add(disc);
             if (idx < 3) {
@@ -690,6 +772,7 @@ export function computeCardsAndBadges(
             let proneHits = 0, proneShots = 0;
             let standHits = 0, standShots = 0;
             let cleanRaces = 0;
+            let perfectStages = 0;
             const sitesVisited = new Set<string>();
 
             myRaces.forEach(r => {
@@ -700,13 +783,13 @@ export function computeCardsAndBadges(
                 let err = 0;
                 let shots = 0;
                 if (ev.type === 'individual') {
-                    if (r.shooting1) { proneShots += 5; proneHits += 5 - r.shooting1.errors; err += r.shooting1.errors; shots += 5; }
-                    if (r.shooting2) { proneShots += 5; proneHits += 5 - r.shooting2.errors; err += r.shooting2.errors; shots += 5; }
-                    if (r.shooting3) { standShots += 5; standHits += 5 - r.shooting3.errors; err += r.shooting3.errors; shots += 5; }
-                    if (r.shooting4) { standShots += 5; standHits += 5 - r.shooting4.errors; err += r.shooting4.errors; shots += 5; }
+                    if (r.shooting1) { proneShots += 5; proneHits += 5 - r.shooting1.errors; err += r.shooting1.errors; shots += 5; if (r.shooting1.errors === 0) perfectStages++; }
+                    if (r.shooting2) { proneShots += 5; proneHits += 5 - r.shooting2.errors; err += r.shooting2.errors; shots += 5; if (r.shooting2.errors === 0) perfectStages++; }
+                    if (r.shooting3) { standShots += 5; standHits += 5 - r.shooting3.errors; err += r.shooting3.errors; shots += 5; if (r.shooting3.errors === 0) perfectStages++; }
+                    if (r.shooting4) { standShots += 5; standHits += 5 - r.shooting4.errors; err += r.shooting4.errors; shots += 5; if (r.shooting4.errors === 0) perfectStages++; }
                 } else {
-                    if (r.shooting1) { proneShots += 5; proneHits += 5 - r.shooting1.errors; err += r.shooting1.errors; shots += 5; }
-                    if (r.shooting2) { standShots += 5; standHits += 5 - r.shooting2.errors; err += r.shooting2.errors; shots += 5; }
+                    if (r.shooting1) { proneShots += 5; proneHits += 5 - r.shooting1.errors; err += r.shooting1.errors; shots += 5; if (r.shooting1.errors === 0) perfectStages++; }
+                    if (r.shooting2) { standShots += 5; standHits += 5 - r.shooting2.errors; err += r.shooting2.errors; shots += 5; if (r.shooting2.errors === 0) perfectStages++; }
                 }
                 if (shots > 0 && err === 0) cleanRaces += 1;
             });
@@ -956,6 +1039,10 @@ export function computeCardsAndBadges(
                 evaluateBadge('veteran', myRaces.length, `${myRaces.length} course${myRaces.length > 1 ? 's' : ''}`),
                 evaluateBadge('globetrotter', sitesVisited.size, `${sitesVisited.size} site${sitesVisited.size > 1 ? 's' : ''}`),
                 evaluateBadge('all_rounder', allRounderMetric, allRounderLabel),
+                evaluateBadge('perfect_stage', perfectStages, `${perfectStages}× 5/5`),
+                evaluateBadge('iron_legs', lapsCompletedByComp.get(cid) || 0, `${lapsCompletedByComp.get(cid) || 0} tours`),
+                evaluateBadge('giant_slayer', giantSlayerByComp.get(cid) || 0, `${giantSlayerByComp.get(cid) || 0}× tombeur`),
+                evaluateBadge('duel_collector', opponentsBeatenByComp.get(cid) || 0, `${opponentsBeatenByComp.get(cid) || 0} battus`),
             ];
 
             const tierOrder: Record<BadgeTier, number> = { legend: 3, gold: 2, bronze: 1, locked: 0 };
@@ -1341,7 +1428,7 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     link.click();
 }
 
-const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v6';
+const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v7';
 
 export interface CachedCardsResult {
     signature: string;

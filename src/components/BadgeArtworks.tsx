@@ -353,6 +353,78 @@ export const BadgeArtwork: React.FC<{ badgeId: string; className?: string }> = (
                 </svg>
             );
 
+        // 23. Cartouche Pleine — 5 Aligned Glowing Bullets (5/5)
+        case 'perfect_stage':
+            return (
+                <svg {...common}>
+                    {[14, 23, 32, 41, 50].map((cx, i) => (
+                        <g key={i}>
+                            <path
+                                d={`M${cx} 13C${cx - 2.6} 18 ${cx - 3.2} 23 ${cx - 3.2} 28V48H${cx + 3.2}V28C${cx + 3.2} 23 ${cx + 2.6} 18 ${cx} 13Z`}
+                                fill="currentColor"
+                                fillOpacity="0.24"
+                                stroke="currentColor"
+                                strokeWidth="2.4"
+                                strokeLinejoin="round"
+                            />
+                            <path d={`M${cx - 3.2} 43H${cx + 3.2}`} stroke="currentColor" strokeWidth="2.2" />
+                        </g>
+                    ))}
+                    <path d="M9 53H55" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+                </svg>
+            );
+
+        // 24. Marathonien des Neiges — Alpine Mountain Peaks + Endless Loop Track
+        case 'iron_legs':
+            return (
+                <svg {...common}>
+                    <path
+                        d="M8 42L22 18L31 32L41 14L56 42H8Z"
+                        fill="currentColor"
+                        fillOpacity="0.2"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinejoin="round"
+                    />
+                    <path d="M18 25L22 28L26 24M37 22L41 25L45 21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeOpacity="0.7" />
+                    {/* Winding marathon track loop below */}
+                    <path
+                        d="M14 50C14 46 21 46 28 50C35 54 44 54 50 50"
+                        stroke="currentColor"
+                        strokeWidth="3.2"
+                        strokeLinecap="round"
+                    />
+                    <path d="M46 46L51 50L46 54" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+            );
+
+        // 25. Chasseur de Géants — Sword Piercing a Crowned Crest
+        case 'giant_slayer':
+            return (
+                <svg {...common}>
+                    {/* Crowned giant target */}
+                    <path d="M21 20L24 12L32 17L40 12L43 20H21Z" fill="currentColor" fillOpacity="0.3" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" />
+                    <path d="M20 24H44V37L32 46L20 37V24Z" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" />
+                    {/* Diagonal slayer blade slicing through */}
+                    <path d="M12 52L52 12" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+                    <path d="M44 12H52V20" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M15 41L23 49" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
+                </svg>
+            );
+
+        // 26. Machine à Duels — Crossed Blades & Victory Star
+        case 'duel_collector':
+            return (
+                <svg {...common}>
+                    <path d="M14 14L48 48M14 14L22 14M14 14V22" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M50 14L16 48M50 14H42M50 14V22" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+                    {/* Guards */}
+                    <path d="M13 43L21 51M43 51L51 43" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
+                    <circle cx="32" cy="14" r="4" fill="currentColor" />
+                    <path d="M26 53H38" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeOpacity="0.65" />
+                </svg>
+            );
+
         default:
             return (
                 <svg {...common}>
