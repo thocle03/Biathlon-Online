@@ -27,7 +27,8 @@ import {
     ChevronRight,
     Calendar,
     CheckCircle2,
-    Download
+    Download,
+    Maximize2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
@@ -36,7 +37,8 @@ import { computeAllGlobes, getEventPoints, type CompetitorGlobeStats } from '../
 import { getFirstName } from '../utils/formatName';
 import { getCachedAiAnalysis, type AthleteAiProfile } from '../utils/aiEngine';
 import { computeBibCarries, type BibHistoryBySeason, type CompetitorBibSummary } from '../utils/bibs';
-import { ALL_BADGES, getCachedCardsAndBadges, downloadCardAsPng, type AthleteCardData } from '../utils/cardsAndBadges';
+import { ALL_BADGES, BADGE_CATEGORY_META, getCachedCardsAndBadges, downloadCardAsPng, type AthleteBadgeProgress, type AthleteCardData, type BadgeCategory, type BadgeTier } from '../utils/cardsAndBadges';
+import { BadgeMiniCard, BadgeInspectorModal } from '../components/BadgeMiniCard';
 
 interface ComputedRaceMetrics {
     race: Race;
@@ -234,13 +236,13 @@ export const CompetitorProfile = () => {
     const compId = Number(id);
     const { location: activeLocation } = useLocation();
 
-    const initialTab = (searchParams.get('tab') as 'profile' | 'ski' | 'palmares') || 'profile';
+    const initialTab = (searchParams.get('tab') as 'profile' | 'ski' | 'palmares' | 'badges') || 'profile';
     const [selectedLocation, setSelectedLocation] = useState<string>(activeLocation);
     const [selectedYear, setSelectedYear] = useState<number | 'all'>('all');
-    const [activeTab, setActiveTab] = useState<'profile' | 'ski' | 'palmares'>(initialTab);
+    const [activeTab, setActiveTab] = useState<'profile' | 'ski' | 'palmares' | 'badges'>(initialTab);
 
     useEffect(() => {
-        const paramTab = searchParams.get('tab') as 'profile' | 'ski' | 'palmares' | null;
+        const paramTab = searchParams.get('tab') as 'profile' | 'ski' | 'palmares' | 'badges' | null;
         if (paramTab) setActiveTab(paramTab);
         setSelectedYear('all');
     }, [compId, searchParams]);
@@ -538,9 +540,11 @@ export const CompetitorProfile = () => {
                                 <p className="text-slate-400 text-sm mt-1">
                                     {activeTab === 'palmares'
                                         ? 'Palmarès complet des Globes de Cristal et classements annuels'
-                                        : activeTab === 'ski'
-                                            ? `Télémétrie & vitesse de ski · ${scopeLabel}${selectedYear !== 'all' ? ` · ${selectedYear}` : ''}`
-                                            : `Fiche athlète & statistiques · ${scopeLabel}${selectedYear !== 'all' ? ` · ${selectedYear}` : ''}`}
+                                        : activeTab === 'badges'
+                                            ? `Collection complète de badges (Bronze · Or · Légende) · ${athleteCard?.badges.length ?? 0} / ${ALL_BADGES.length} débloqués`
+                                            : activeTab === 'ski'
+                                                ? `Télémétrie & vitesse de ski · ${scopeLabel}${selectedYear !== 'all' ? ` · ${selectedYear}` : ''}`
+                                                : `Fiche athlète & statistiques · ${scopeLabel}${selectedYear !== 'all' ? ` · ${selectedYear}` : ''}`}
                                 </p>
                             </div>
                         </div>
@@ -583,11 +587,31 @@ export const CompetitorProfile = () => {
                                 <Trophy className="w-4 h-4" />
                                 <span>Palmarès & Globes</span>
                             </button>
+                            {athleteCard && (
+                                <button
+                                    onClick={() => setActiveTab('badges')}
+                                    className={clsx(
+                                        'px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2',
+                                        activeTab === 'badges'
+                                            ? 'bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-500 text-white font-black shadow-lg shadow-fuchsia-500/25'
+                                            : 'text-slate-400 hover:text-fuchsia-300'
+                                    )}
+                                >
+                                    <Award className="w-4 h-4" />
+                                    <span>Badges</span>
+                                    <span className={clsx(
+                                        'px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black',
+                                        activeTab === 'badges' ? 'bg-black/30 text-white' : 'bg-white/10 text-slate-300'
+                                    )}>
+                                        {athleteCard.badges.length}/{ALL_BADGES.length}
+                                    </span>
+                                </button>
+                            )}
                         </div>
                     </div>
 
                     {/* Filter Bar (Location + Year) for Profile & Ski tabs */}
-                    {activeTab !== 'palmares' && (
+                    {activeTab !== 'palmares' && activeTab !== 'badges' && (
                         <div className="pt-4 border-t border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-3">
                             {/* Location Selector */}
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -671,6 +695,7 @@ export const CompetitorProfile = () => {
                     scopeLabel={scopeLabel}
                     navigate={navigate}
                     onOpenSkiTab={() => setActiveTab('ski')}
+                    onOpenBadgesTab={() => setActiveTab('badges')}
                 />
             ) : activeTab === 'ski' ? (
                 <SkiAnalysisView
@@ -678,6 +703,11 @@ export const CompetitorProfile = () => {
                     metrics={filteredMetrics}
                     showLocationBadge={selectedLocation === 'all'}
                     scopeLabel={scopeLabel}
+                    navigate={navigate}
+                />
+            ) : activeTab === 'badges' && athleteCard ? (
+                <CompetitorBadgesView
+                    athleteCard={athleteCard}
                     navigate={navigate}
                 />
             ) : (
@@ -706,6 +736,7 @@ const CompetitorOverviewTab = ({
     scopeLabel,
     navigate,
     onOpenSkiTab,
+    onOpenBadgesTab,
 }: {
     compId: number;
     metrics: ComputedRaceMetrics[];
@@ -716,8 +747,10 @@ const CompetitorOverviewTab = ({
     scopeLabel: string;
     navigate: any;
     onOpenSkiTab: () => void;
+    onOpenBadgesTab: () => void;
 }) => {
     const [historyDiscFilter, setHistoryDiscFilter] = useState<string>('all');
+    const [inspectedBadge, setInspectedBadge] = useState<AthleteBadgeProgress | null>(null);
 
     const summary = useMemo(() => {
         const totalRaces = metrics.length;
@@ -1173,32 +1206,47 @@ const CompetitorOverviewTab = ({
             {/* BADGES & COLLECTOR CARD SHOWCASE (Online exclusive) */}
             {athleteCard && (
                 <div className="p-6 rounded-3xl border border-amber-500/25 bg-gradient-to-br from-slate-900/90 via-amber-950/15 to-slate-900/80 space-y-5">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-400">
-                                <Award className="w-5 h-5" />
+                            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500/20 to-fuchsia-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+                                <Award className="w-6 h-6" />
                             </div>
                             <div>
-                                <h2 className="text-xl font-black text-white flex items-center gap-2">
+                                <h2 className="text-xl font-black text-white flex flex-wrap items-center gap-2">
                                     <span>Vitrine de Trophées & Carte Collector</span>
                                     <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 font-mono text-xs font-black">
                                         OVR {athleteCard.ovr} · {athleteCard.tierLabel}
                                     </span>
                                 </h2>
-                                <p className="text-xs text-slate-400">
-                                    {athleteCard.badges.length} badge{athleteCard.badges.length > 1 ? 's' : ''} débloqué{athleteCard.badges.length > 1 ? 's' : ''} sur {ALL_BADGES.length}
-                                </p>
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 mt-1">
+                                    <span className="font-bold text-slate-200">
+                                        {athleteCard.badges.length} / {ALL_BADGES.length} débloqués
+                                    </span>
+                                    <span className="text-slate-600">•</span>
+                                    <span className="text-cyan-300 font-bold">💎 {athleteCard.badgeCounts.legend}</span>
+                                    <span className="text-yellow-300 font-bold">🥇 {athleteCard.badgeCounts.gold}</span>
+                                    <span className="text-orange-300 font-bold">🥉 {athleteCard.badgeCounts.bronze}</span>
+                                    <span className="text-slate-500">🔒 {athleteCard.badgeCounts.locked}</span>
+                                </div>
                             </div>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
                             <button
                                 type="button"
+                                onClick={onOpenBadgesTab}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-cyan-600 hover:from-violet-500 hover:via-fuchsia-500 hover:to-cyan-500 text-white font-black text-xs shadow-lg shadow-fuchsia-500/20 transition-all cursor-pointer"
+                            >
+                                <Maximize2 className="w-3.5 h-3.5" />
+                                <span>Agrandir · Tous les Badges ({athleteCard.badges.length}/{ALL_BADGES.length})</span>
+                            </button>
+                            <button
+                                type="button"
                                 onClick={() => {
                                     downloadCardAsPng(athleteCard);
                                     toast.success(`Carte PNG de ${athleteCard.firstName} téléchargée !`);
                                 }}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition-all"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition-all cursor-pointer"
                             >
                                 <Download className="w-3.5 h-3.5" />
                                 <span>Carte PNG</span>
@@ -1206,7 +1254,7 @@ const CompetitorOverviewTab = ({
                             <button
                                 type="button"
                                 onClick={() => navigate('/cards')}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-200 font-bold text-xs transition-all"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-slate-200 font-bold text-xs transition-all cursor-pointer"
                             >
                                 <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                                 <span>Toutes les cartes</span>
@@ -1214,27 +1262,55 @@ const CompetitorOverviewTab = ({
                         </div>
                     </div>
 
-                    {athleteCard.badges.length === 0 ? (
-                        <div className="text-sm text-slate-500 italic py-2">
-                            Aucun trophée débloqué pour le moment.
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                            {athleteCard.badges.map(b => (
-                                <div
-                                    key={b.id}
-                                    className="p-3.5 rounded-2xl bg-black/30 border border-white/10 flex items-start gap-3"
-                                >
-                                    <div className="text-2xl leading-none shrink-0 mt-0.5">{b.emoji}</div>
-                                    <div className="min-w-0">
-                                        <div className="text-sm font-black text-white truncate">{b.title}</div>
-                                        <div className="text-[11px] text-amber-300/90 font-semibold truncate">
-                                            {b.detail || b.description}
-                                        </div>
+                    {(() => {
+                        const previewBadges =
+                            athleteCard.badges.length > 0
+                                ? athleteCard.badges.slice(0, 8)
+                                : [...athleteCard.allBadges]
+                                      .sort((a, b) => b.progressPct - a.progressPct)
+                                      .slice(0, 4);
+
+                        return (
+                            <div className="space-y-3">
+                                {athleteCard.badges.length === 0 && (
+                                    <div className="text-xs text-slate-400">
+                                        Aucun badge débloqué pour l&apos;instant — voici les objectifs les plus proches (cliquez pour voir comment les obtenir) :
                                     </div>
+                                )}
+                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                                    {previewBadges.map(b => (
+                                        <BadgeMiniCard
+                                            key={b.id}
+                                            badge={b}
+                                            compact
+                                            onClick={() => setInspectedBadge(b)}
+                                        />
+                                    ))}
                                 </div>
-                            ))}
-                        </div>
+                                {(athleteCard.badges.length > 8 || athleteCard.badgeCounts.locked > 0) && (
+                                    <div className="flex justify-center pt-1">
+                                        <button
+                                            type="button"
+                                            onClick={onOpenBadgesTab}
+                                            className="text-xs font-bold text-cyan-300 hover:text-cyan-200 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors cursor-pointer"
+                                        >
+                                            <Maximize2 className="w-3.5 h-3.5" />
+                                            <span>
+                                                Voir les {ALL_BADGES.length} badges (débloqués & verrouillés) et leurs paliers Bronze / Or / Légende
+                                            </span>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })()}
+
+                    {inspectedBadge && (
+                        <BadgeInspectorModal
+                            badge={inspectedBadge}
+                            athleteName={athleteCard.firstName}
+                            onClose={() => setInspectedBadge(null)}
+                        />
                     )}
                 </div>
             )}
@@ -2479,6 +2555,224 @@ const CompetitorPalmaresView = ({
                     </div>
                 )}
             </div>
+        </div>
+    );
+};
+
+
+/* ============================================================================
+ * TAB 4: DEDICATED BADGES & TROPHIES SHOWCASE (NBA 2K 3-TIER MINI-CARDS)
+ * ==========================================================================*/
+const CompetitorBadgesView = ({
+    athleteCard,
+    navigate,
+}: {
+    athleteCard: AthleteCardData;
+    navigate: any;
+}) => {
+    const [categoryFilter, setCategoryFilter] = useState<'all' | BadgeCategory>('all');
+    const [tierFilter, setTierFilter] = useState<'all' | 'unlocked' | BadgeTier>('all');
+    const [inspectedBadge, setInspectedBadge] = useState<AthleteBadgeProgress | null>(null);
+
+    const tierRank: Record<BadgeTier, number> = { legend: 3, gold: 2, bronze: 1, locked: 0 };
+
+    const filteredBadges = useMemo(() => {
+        return [...athleteCard.allBadges]
+            .filter(b => {
+                if (categoryFilter !== 'all' && b.category !== categoryFilter) return false;
+                if (tierFilter === 'unlocked') return b.tier !== 'locked';
+                if (tierFilter !== 'all') return b.tier === tierFilter;
+                return true;
+            })
+            .sort((a, b) => {
+                const diff = tierRank[b.tier] - tierRank[a.tier];
+                if (diff !== 0) return diff;
+                return b.progressPct - a.progressPct;
+            });
+    }, [athleteCard.allBadges, categoryFilter, tierFilter]);
+
+    const unlockedPct = Math.round((athleteCard.badges.length / ALL_BADGES.length) * 100);
+
+    return (
+        <div className="space-y-6">
+            {/* Hero Progress & Tier Counters */}
+            <div className="relative overflow-hidden rounded-3xl border border-fuchsia-400/25 bg-gradient-to-br from-slate-950 via-indigo-950/60 to-slate-900 p-6 sm:p-7 shadow-2xl space-y-5">
+                <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-cyan-500/15 blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-fuchsia-500/15 blur-3xl" />
+
+                <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                    <div>
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/35 text-fuchsia-300 text-xs font-black uppercase tracking-widest mb-2">
+                            <Award className="w-3.5 h-3.5" />
+                            <span>Collection de Badges • Style 2K (3 Paliers)</span>
+                        </div>
+                        <h2 className="text-2xl sm:text-3xl font-black text-white">
+                            Badges de {athleteCard.firstName}
+                        </h2>
+                        <p className="text-xs sm:text-sm text-slate-300 mt-1">
+                            Survolez ou cliquez sur n&apos;importe quelle mini-carte (débloquée ou verrouillée) pour voir la progression et comment atteindre Bronze, Or et Légende.
+                        </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                downloadCardAsPng(athleteCard);
+                                toast.success(`Carte PNG de ${athleteCard.firstName} téléchargée !`);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition-all cursor-pointer"
+                        >
+                            <Download className="w-4 h-4" />
+                            <span>Télécharger Carte PNG</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => navigate('/cards')}
+                            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs transition-all cursor-pointer"
+                        >
+                            <Sparkles className="w-4 h-4 text-cyan-300" />
+                            <span>Catalogue Global</span>
+                        </button>
+                    </div>
+                </div>
+
+                {/* Progress Bar */}
+                <div className="relative space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold text-slate-300">
+                            Complétion : <span className="text-white font-black">{athleteCard.badges.length} / {ALL_BADGES.length} badges</span>
+                        </span>
+                        <span className="font-mono font-black text-cyan-300">{unlockedPct}%</span>
+                    </div>
+                    <div className="h-3 rounded-full bg-slate-800/90 overflow-hidden">
+                        <div
+                            className="h-full rounded-full bg-gradient-to-r from-orange-400 via-yellow-400 to-cyan-400 transition-all duration-500"
+                            style={{ width: `${unlockedPct}%` }}
+                        />
+                    </div>
+                </div>
+
+                {/* 4 Clickable Tier Filter Cards */}
+                <div className="relative grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {(
+                        [
+                            { id: 'legend', label: 'Légende', icon: '💎', count: athleteCard.badgeCounts.legend, cls: 'border-cyan-400/40 bg-cyan-500/10 text-cyan-200' },
+                            { id: 'gold', label: 'Or', icon: '🥇', count: athleteCard.badgeCounts.gold, cls: 'border-yellow-400/40 bg-yellow-500/10 text-yellow-200' },
+                            { id: 'bronze', label: 'Bronze', icon: '🥉', count: athleteCard.badgeCounts.bronze, cls: 'border-orange-500/40 bg-orange-500/10 text-orange-200' },
+                            { id: 'locked', label: 'Verrouillés', icon: '🔒', count: athleteCard.badgeCounts.locked, cls: 'border-slate-600/50 bg-slate-800/60 text-slate-300' },
+                        ] as const
+                    ).map(item => (
+                        <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setTierFilter(prev => (prev === item.id ? 'all' : item.id))}
+                            className={clsx(
+                                'p-3.5 rounded-2xl border text-left transition-all flex items-center justify-between cursor-pointer',
+                                item.cls,
+                                tierFilter === item.id && 'ring-2 ring-white scale-[1.02]'
+                            )}
+                        >
+                            <div>
+                                <div className="text-[11px] font-black uppercase tracking-wider opacity-85">
+                                    {item.icon} {item.label}
+                                </div>
+                                <div className="text-2xl font-black font-mono text-white mt-0.5">{item.count}</div>
+                            </div>
+                            <span className="text-[10px] font-bold opacity-70">
+                                {tierFilter === item.id ? 'Actif' : 'Filtrer'}
+                            </span>
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {/* Category & Status Filter Strip */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-1.5">
+                    <button
+                        type="button"
+                        onClick={() => setCategoryFilter('all')}
+                        className={clsx(
+                            'px-3.5 py-1.5 rounded-xl text-xs font-black border transition-all cursor-pointer',
+                            categoryFilter === 'all'
+                                ? 'bg-white text-slate-950 border-white'
+                                : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+                        )}
+                    >
+                        Tous ({ALL_BADGES.length})
+                    </button>
+                    {(Object.keys(BADGE_CATEGORY_META) as BadgeCategory[]).map(catKey => {
+                        const meta = BADGE_CATEGORY_META[catKey];
+                        const count = athleteCard.allBadges.filter(b => b.category === catKey).length;
+                        return (
+                            <button
+                                key={catKey}
+                                type="button"
+                                onClick={() => setCategoryFilter(catKey)}
+                                className={clsx(
+                                    'px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer',
+                                    categoryFilter === catKey
+                                        ? 'bg-gradient-to-r from-violet-500 to-cyan-500 text-white border-cyan-300 font-black'
+                                        : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+                                )}
+                            >
+                                {meta.emoji} {meta.label} ({count})
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                    {(
+                        [
+                            { id: 'all', label: 'Tous' },
+                            { id: 'unlocked', label: 'Débloqués' },
+                            { id: 'locked', label: 'Grisés' },
+                        ] as const
+                    ).map(f => (
+                        <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => setTierFilter(f.id)}
+                            className={clsx(
+                                'px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer',
+                                tierFilter === f.id
+                                    ? 'bg-amber-500 text-slate-950 border-amber-300 font-black'
+                                    : 'bg-slate-900/70 text-slate-400 border-white/10 hover:text-white'
+                            )}
+                        >
+                            {f.label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {/* Full 2K Badge Mini-Cards Grid */}
+            {filteredBadges.length === 0 ? (
+                <div className="glass-panel p-10 rounded-3xl border border-white/10 text-center text-slate-400 text-sm">
+                    Aucun badge ne correspond à ce filtre.
+                </div>
+            ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                    {filteredBadges.map(badge => (
+                        <BadgeMiniCard
+                            key={badge.id}
+                            badge={badge}
+                            onClick={() => setInspectedBadge(badge)}
+                        />
+                    ))}
+                </div>
+            )}
+
+            {/* Detailed Badge Inspector Modal */}
+            {inspectedBadge && (
+                <BadgeInspectorModal
+                    badge={inspectedBadge}
+                    athleteName={athleteCard.firstName}
+                    onClose={() => setInspectedBadge(null)}
+                />
+            )}
         </div>
     );
 };

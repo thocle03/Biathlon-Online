@@ -5,19 +5,36 @@ import { computeBibCarries } from './bibs';
 import { computeDataSignature, getCachedAiAnalysis } from './aiEngine';
 
 export type CardTier = 'legend' | 'gold' | 'silver' | 'bronze';
+export type BadgeTier = 'locked' | 'bronze' | 'gold' | 'legend';
+export type BadgeCategory = 'tir' | 'ski' | 'palmares' | 'clutch' | 'parcours';
+
+export interface BadgeTierRule {
+    tier: 'bronze' | 'gold' | 'legend';
+    threshold: number;
+    requirement: string;
+}
 
 export interface BadgeDefinition {
     id: string;
     title: string;
     emoji: string;
     description: string;
-    rarity: 'commun' | 'rare' | 'epique' | 'legendaire';
-    category: 'tir' | 'ski' | 'palmares' | 'special';
+    category: BadgeCategory;
+    tiers: [BadgeTierRule, BadgeTierRule, BadgeTierRule];
 }
 
-export interface UnlockedBadge extends BadgeDefinition {
+export interface AthleteBadgeProgress extends BadgeDefinition {
+    tier: BadgeTier;
+    currentValue: number;
+    currentLabel: string;
     detail?: string;
+    nextTier: 'bronze' | 'gold' | 'legend' | null;
+    nextRequirement: string | null;
+    progressPct: number;
 }
+
+// Keep backward-compatible alias
+export type UnlockedBadge = AthleteBadgeProgress;
 
 export interface AthleteCardData {
     id: number;
@@ -44,7 +61,9 @@ export interface AthleteCardData {
     shootingPct: number;
     archetype: string;
     archetypeEmoji: string;
-    badges: UnlockedBadge[];
+    badges: AthleteBadgeProgress[]; // Unlocked badges sorted Legend -> Gold -> Bronze
+    allBadges: AthleteBadgeProgress[]; // All 22 badges (unlocked + locked with live progress)
+    badgeCounts: { legend: number; gold: number; bronze: number; locked: number; score: number };
 }
 
 export const CARD_STAT_DESCRIPTIONS: Record<keyof AthleteCardData['stats'], { name: string; desc: string }> = {
@@ -53,26 +72,291 @@ export const CARD_STAT_DESCRIPTIONS: Record<keyof AthleteCardData['stats'], { na
     PAL: { name: 'Palmarès', desc: 'Gros & Petits Globes, victoires, podiums, dossards' },
     COU: { name: 'Tir Couché', desc: 'Précision réelle au tir couché' },
     DEB: { name: 'Tir Debout', desc: 'Précision réelle au tir debout' },
-    TIR: { name: 'Rapidité Tir', desc: 'Vitesse d\'exécution et efficacité au pas de tir' },
+    TIR: { name: 'Rapidité Tir', desc: "Vitesse d'exécution et efficacité au pas de tir" },
+};
+
+export const BADGE_CATEGORY_META: Record<BadgeCategory, { label: string; emoji: string }> = {
+    tir: { label: 'Tir', emoji: '🎯' },
+    ski: { label: 'Ski & Vitesse', emoji: '⚡' },
+    palmares: { label: 'Palmarès', emoji: '🏆' },
+    clutch: { label: 'Clutch & Séries', emoji: '🔥' },
+    parcours: { label: 'Parcours & Fidélité', emoji: '❄️' },
 };
 
 export const ALL_BADGES: BadgeDefinition[] = [
-    { id: 'first_win', title: 'Première Victoire', emoji: '🥇', description: 'Remporter au moins une course officielle', rarity: 'commun', category: 'palmares' },
-    { id: 'veteran', title: 'Vétéran du Circuit', emoji: '⛷️', description: 'Disputer au moins 10 courses officielles', rarity: 'commun', category: 'special' },
-    { id: 'globetrotter', title: 'Globe-Trotter', emoji: '🌍', description: 'Courir sur au moins 3 sites différents', rarity: 'rare', category: 'special' },
-    { id: 'sniper_clean', title: 'Sniper Absolu', emoji: '🎯', description: 'Réaliser un sans-faute (10/10 ou 20/20)', rarity: 'rare', category: 'tir' },
-    { id: 'sniper_gold', title: 'Sniper d\'Or', emoji: '💎', description: 'Réaliser au moins 3 sans-faute en carrière', rarity: 'epique', category: 'tir' },
-    { id: 'centurion', title: 'Centurion des Cibles', emoji: '🔫', description: 'Blanchir au moins 100 cibles en carrière', rarity: 'rare', category: 'tir' },
-    { id: 'clutch_last_shoot', title: 'Nerfs d\'Acier', emoji: '🧊', description: 'Réussir 5/5 au dernier tir dans une course gagnée', rarity: 'epique', category: 'tir' },
-    { id: 'ski_rocket', title: 'Fusée sur Skis', emoji: '🚀', description: 'Signer le meilleur temps ski sur au moins 3 courses', rarity: 'epique', category: 'ski' },
-    { id: 'fastest_lap', title: 'Éclair en Piste', emoji: '⚡', description: 'Signer le tour le plus rapide d\'un événement', rarity: 'rare', category: 'ski' },
-    { id: 'finisher', title: 'Roi du Dernier Tour', emoji: '🔥', description: 'Signer le meilleur dernier tour d\'un événement', rarity: 'rare', category: 'ski' },
-    { id: 'photo_finish', title: 'Chasseur de Photo-Finish', emoji: '📸', description: 'Gagner une course avec moins de 2 secondes d\'avance', rarity: 'epique', category: 'special' },
-    { id: 'blowout', title: 'Domination Totale', emoji: '💥', description: 'Gagner une course avec plus de 15 secondes d\'avance', rarity: 'rare', category: 'palmares' },
-    { id: 'podium_streak', title: 'M. Régularité', emoji: '📈', description: 'Enchaîner au moins 3 podiums consécutifs', rarity: 'epique', category: 'palmares' },
-    { id: 'nemesis', title: 'Bête Noire', emoji: '😈', description: 'Invaincu face à un rival sur au moins 4 duels directs', rarity: 'epique', category: 'special' },
-    { id: 'yellow_carrier', title: 'Porteur du Jaune', emoji: '🟡', description: 'Prendre le départ avec le Dossard Jaune de n°1 mondial', rarity: 'rare', category: 'palmares' },
-    { id: 'crystal_legend', title: 'Légende de Cristal', emoji: '👑', description: 'Remporter au moins un Gros Globe de Cristal', rarity: 'legendaire', category: 'palmares' },
+    // --- TIR (5) ---
+    {
+        id: 'sniper_clean',
+        title: 'Sniper Absolu',
+        emoji: '🎯',
+        description: 'Boucler une course officielle avec zéro faute face aux cibles (10/10 ou 20/20).',
+        category: 'tir',
+        tiers: [
+            { tier: 'bronze', threshold: 1, requirement: 'Réussir 1 sans-faute (10/10 ou 20/20)' },
+            { tier: 'gold', threshold: 3, requirement: 'Réussir 3 sans-faute en carrière' },
+            { tier: 'legend', threshold: 6, requirement: 'Réussir 6 sans-faute en carrière' },
+        ],
+    },
+    {
+        id: 'centurion',
+        title: 'Centurion des Cibles',
+        emoji: '🔫',
+        description: 'Cumuler un maximum de cibles blanchies sur l’ensemble de sa carrière.',
+        category: 'tir',
+        tiers: [
+            { tier: 'bronze', threshold: 50, requirement: 'Blanchir 50 cibles en carrière' },
+            { tier: 'gold', threshold: 120, requirement: 'Blanchir 120 cibles en carrière' },
+            { tier: 'legend', threshold: 220, requirement: 'Blanchir 220 cibles en carrière' },
+        ],
+    },
+    {
+        id: 'prone_master',
+        title: 'Maître du Couché',
+        emoji: '🧘',
+        description: 'Maintenir une précision chirurgicale en tir couché (min. 20 balles tirées).',
+        category: 'tir',
+        tiers: [
+            { tier: 'bronze', threshold: 70, requirement: 'Atteindre 70% de réussite au couché (min. 20 tirs)' },
+            { tier: 'gold', threshold: 82, requirement: 'Atteindre 82% de réussite au couché (min. 20 tirs)' },
+            { tier: 'legend', threshold: 90, requirement: 'Atteindre 90% de réussite au couché (min. 20 tirs)' },
+        ],
+    },
+    {
+        id: 'stand_master',
+        title: 'Roi du Debout',
+        emoji: '🗼',
+        description: 'Dominer le tir debout malgré la fatigue et le cardio (min. 20 balles tirées).',
+        category: 'tir',
+        tiers: [
+            { tier: 'bronze', threshold: 65, requirement: 'Atteindre 65% de réussite au debout (min. 20 tirs)' },
+            { tier: 'gold', threshold: 78, requirement: 'Atteindre 78% de réussite au debout (min. 20 tirs)' },
+            { tier: 'legend', threshold: 88, requirement: 'Atteindre 88% de réussite au debout (min. 20 tirs)' },
+        ],
+    },
+    {
+        id: 'quick_draw',
+        title: 'Gâchette Rapide',
+        emoji: '⏱️',
+        description: 'Exécuter ses passages sur le tapis avec une rapidité foudroyante (note TIR).',
+        category: 'tir',
+        tiers: [
+            { tier: 'bronze', threshold: 72, requirement: 'Atteindre une note Rapidité Tir (TIR) de 72+' },
+            { tier: 'gold', threshold: 84, requirement: 'Atteindre une note Rapidité Tir (TIR) de 84+' },
+            { tier: 'legend', threshold: 92, requirement: 'Atteindre une note Rapidité Tir (TIR) de 92+' },
+        ],
+    },
+
+    // --- SKI & VITESSE (4) ---
+    {
+        id: 'ski_rocket',
+        title: 'Fusée sur Skis',
+        emoji: '🚀',
+        description: 'Signer le meilleur temps de ski pur (hors pas de tir) sur un événement.',
+        category: 'ski',
+        tiers: [
+            { tier: 'bronze', threshold: 1, requirement: 'Signer 1× le meilleur temps ski pur d’une course' },
+            { tier: 'gold', threshold: 3, requirement: 'Signer 3× le meilleur temps ski pur d’une course' },
+            { tier: 'legend', threshold: 7, requirement: 'Signer 7× le meilleur temps ski pur d’une course' },
+        ],
+    },
+    {
+        id: 'fastest_lap',
+        title: 'Éclair en Piste',
+        emoji: '⚡',
+        description: 'Claquer le tour le plus rapide de toute une épreuve officielle.',
+        category: 'ski',
+        tiers: [
+            { tier: 'bronze', threshold: 1, requirement: 'Signer 1× le tour le plus rapide d’une course' },
+            { tier: 'gold', threshold: 3, requirement: 'Signer 3× le tour le plus rapide d’une course' },
+            { tier: 'legend', threshold: 7, requirement: 'Signer 7× le tour le plus rapide d’une course' },
+        ],
+    },
+    {
+        id: 'finisher',
+        title: 'Roi du Dernier Tour',
+        emoji: '🔥',
+        description: 'Tout donner dans l’ultime boucle avec le meilleur dernier tour d’un événement.',
+        category: 'ski',
+        tiers: [
+            { tier: 'bronze', threshold: 1, requirement: 'Signer 1× le meilleur dernier tour d’une course' },
+            { tier: 'gold', threshold: 3, requirement: 'Signer 3× le meilleur dernier tour d’une course' },
+            { tier: 'legend', threshold: 6, requirement: 'Signer 6× le meilleur dernier tour d’une course' },
+        ],
+    },
+    {
+        id: 'speed_demon',
+        title: 'Turbo Alpin',
+        emoji: '💨',
+        description: 'Afficher une vitesse de pointe d’élite sur ses meilleurs tours (note VIT).',
+        category: 'ski',
+        tiers: [
+            { tier: 'bronze', threshold: 75, requirement: 'Atteindre une note Vitesse (VIT) de 75+' },
+            { tier: 'gold', threshold: 86, requirement: 'Atteindre une note Vitesse (VIT) de 86+' },
+            { tier: 'legend', threshold: 94, requirement: 'Atteindre une note Vitesse (VIT) de 94+' },
+        ],
+    },
+
+    // --- PALMARÈS (5) ---
+    {
+        id: 'first_win',
+        title: 'Collectionneur d’Or',
+        emoji: '🥇',
+        description: 'Monter sur la plus haute marche du podium en compétition officielle.',
+        category: 'palmares',
+        tiers: [
+            { tier: 'bronze', threshold: 1, requirement: 'Remporter 1 victoire officielle' },
+            { tier: 'gold', threshold: 4, requirement: 'Remporter 4 victoires officielles' },
+            { tier: 'legend', threshold: 10, requirement: 'Remporter 10 victoires officielles' },
+        ],
+    },
+    {
+        id: 'podium_hunter',
+        title: 'Habitué du Podium',
+        emoji: '🏅',
+        description: 'Multiplier les apparitions dans le Top 3 au fil des saisons.',
+        category: 'palmares',
+        tiers: [
+            { tier: 'bronze', threshold: 2, requirement: 'Décrocher 2 podiums en carrière' },
+            { tier: 'gold', threshold: 7, requirement: 'Décrocher 7 podiums en carrière' },
+            { tier: 'legend', threshold: 15, requirement: 'Décrocher 15 podiums en carrière' },
+        ],
+    },
+    {
+        id: 'globe_hunter',
+        title: 'Chasseur de Globes',
+        emoji: '🔮',
+        description: 'Soulever des Petits et Gros Globes de Cristal en fin de saison.',
+        category: 'palmares',
+        tiers: [
+            { tier: 'bronze', threshold: 1, requirement: 'Remporter 1 Globe de Cristal (Petit ou Gros)' },
+            { tier: 'gold', threshold: 3, requirement: 'Remporter 3 Globes de Cristal en carrière' },
+            { tier: 'legend', threshold: 6, requirement: 'Remporter 6 Globes de Cristal en carrière' },
+        ],
+    },
+    {
+        id: 'crystal_legend',
+        title: 'Roi du Cristal',
+        emoji: '👑',
+        description: 'Régner sur le Super Classement Général annuel et décrocher le Gros Globe.',
+        category: 'palmares',
+        tiers: [
+            { tier: 'bronze', threshold: 1, requirement: 'Terminer Top 3 d’un Super Classement Général annuel' },
+            { tier: 'gold', threshold: 2, requirement: 'Remporter 1 Gros Globe de Cristal' },
+            { tier: 'legend', threshold: 3, requirement: 'Remporter au moins 2 Gros Globes de Cristal' },
+        ],
+    },
+    {
+        id: 'yellow_carrier',
+        title: 'Porteur du Jaune',
+        emoji: '💛',
+        description: 'Prendre le départ en portant le Dossard Jaune de N°1 mondial.',
+        category: 'palmares',
+        tiers: [
+            { tier: 'bronze', threshold: 1, requirement: 'Porter le Dossard Jaune sur 1 course' },
+            { tier: 'gold', threshold: 5, requirement: 'Porter le Dossard Jaune sur 5 courses' },
+            { tier: 'legend', threshold: 12, requirement: 'Porter le Dossard Jaune sur 12 courses' },
+        ],
+    },
+
+    // --- CLUTCH & SÉRIES (5) ---
+    {
+        id: 'clutch_last_shoot',
+        title: "Nerfs d'Acier",
+        emoji: '🧊',
+        description: 'Réussir un 5/5 parfait au tout dernier tir dans une course terminée sur le podium.',
+        category: 'clutch',
+        tiers: [
+            { tier: 'bronze', threshold: 1, requirement: 'Réussir 1× un 5/5 au dernier tir en finissant Top 3' },
+            { tier: 'gold', threshold: 3, requirement: 'Réussir 3× un 5/5 au dernier tir en finissant Top 3' },
+            { tier: 'legend', threshold: 5, requirement: 'Réussir 5× un 5/5 au dernier tir en finissant Top 3' },
+        ],
+    },
+    {
+        id: 'podium_streak',
+        title: 'Série Infernale',
+        emoji: '📈',
+        description: 'Enchaîner plusieurs podiums consécutifs sans jamais quitter le Top 3.',
+        category: 'clutch',
+        tiers: [
+            { tier: 'bronze', threshold: 2, requirement: 'Enchaîner 2 podiums consécutifs' },
+            { tier: 'gold', threshold: 4, requirement: 'Enchaîner 4 podiums consécutifs' },
+            { tier: 'legend', threshold: 7, requirement: 'Enchaîner 7 podiums consécutifs' },
+        ],
+    },
+    {
+        id: 'photo_finish',
+        title: 'Tueur au Photo-Finish',
+        emoji: '📸',
+        description: 'Faire la différence dans un mouchoir de poche (victoire avec moins de 5s d’avance).',
+        category: 'clutch',
+        tiers: [
+            { tier: 'bronze', threshold: 1, requirement: 'Gagner 1 course avec moins de 5 secondes d’avance' },
+            { tier: 'gold', threshold: 2, requirement: 'Gagner 2 courses serrées (< 5s d’avance)' },
+            { tier: 'legend', threshold: 4, requirement: 'Gagner 4 courses serrées (< 5s d’avance)' },
+        ],
+    },
+    {
+        id: 'blowout',
+        title: 'Rouleau Compresseur',
+        emoji: '💥',
+        description: 'Écraser la concurrence en s’imposant avec plus de 15 secondes d’avance.',
+        category: 'clutch',
+        tiers: [
+            { tier: 'bronze', threshold: 1, requirement: 'Gagner 1 course avec +15 secondes d’avance' },
+            { tier: 'gold', threshold: 3, requirement: 'Gagner 3 courses avec +15 secondes d’avance' },
+            { tier: 'legend', threshold: 6, requirement: 'Gagner 6 courses avec +15 secondes d’avance' },
+        ],
+    },
+    {
+        id: 'nemesis',
+        title: 'Bête Noire',
+        emoji: '😈',
+        description: 'Rester totalement invaincu (0 défaite) face à un même rival en duels directs.',
+        category: 'clutch',
+        tiers: [
+            { tier: 'bronze', threshold: 3, requirement: 'Invaincu face à un rival sur au moins 3 duels (3-0)' },
+            { tier: 'gold', threshold: 5, requirement: 'Invaincu face à un rival sur au moins 5 duels (5-0)' },
+            { tier: 'legend', threshold: 8, requirement: 'Invaincu face à un rival sur au moins 8 duels (8-0)' },
+        ],
+    },
+
+    // --- PARCOURS & FIDÉLITÉ (3) ---
+    {
+        id: 'veteran',
+        title: 'Pilier du Circuit',
+        emoji: '⛷️',
+        description: 'Répondre présent au départ course après course et saison après saison.',
+        category: 'parcours',
+        tiers: [
+            { tier: 'bronze', threshold: 5, requirement: 'Disputer 5 courses officielles' },
+            { tier: 'gold', threshold: 15, requirement: 'Disputer 15 courses officielles' },
+            { tier: 'legend', threshold: 25, requirement: 'Disputer 25 courses officielles' },
+        ],
+    },
+    {
+        id: 'globetrotter',
+        title: 'Globe-Trotter',
+        emoji: '🌍',
+        description: 'S’aligner sur différents sites et parcours du calendrier.',
+        category: 'parcours',
+        tiers: [
+            { tier: 'bronze', threshold: 2, requirement: 'Courir sur 2 sites différents' },
+            { tier: 'gold', threshold: 3, requirement: 'Courir sur 3 sites différents' },
+            { tier: 'legend', threshold: 4, requirement: 'Courir sur 4 sites différents' },
+        ],
+    },
+    {
+        id: 'all_rounder',
+        title: 'Polyvalent Complet',
+        emoji: '🧬',
+        description: 'Briller sur toutes les disciplines : Sprint, Poursuite, Individuel…',
+        category: 'parcours',
+        tiers: [
+            { tier: 'bronze', threshold: 2, requirement: 'Disputer au moins 2 disciplines différentes' },
+            { tier: 'gold', threshold: 3, requirement: 'Disputer au moins 3 disciplines différentes' },
+            { tier: 'legend', threshold: 4, requirement: 'Décrocher un podium dans 3 disciplines différentes' },
+        ],
+    },
 ];
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, Math.round(v)));
@@ -198,9 +482,14 @@ export function computeCardsAndBadges(
     const skiWinsByComp = new Map<number, number>();
     const fastestLapWinsByComp = new Map<number, number>();
     const fastestLastLapByComp = new Map<number, number>();
-    const photoFinishByComp = new Map<number, string>();
-    const blowoutByComp = new Map<number, string>();
-    const clutchWinByComp = new Map<number, string>();
+    const closeWinCountByComp = new Map<number, number>();
+    const closeWinDetailByComp = new Map<number, string>();
+    const blowoutCountByComp = new Map<number, number>();
+    const blowoutDetailByComp = new Map<number, string>();
+    const clutchTop3CountByComp = new Map<number, number>();
+    const clutchDetailByComp = new Map<number, string>();
+    const disciplinesRacedByComp = new Map<number, Set<string>>();
+    const disciplinesPodiumByComp = new Map<number, Set<string>>();
     const h2hMap = new Map<string, { aWins: number; bWins: number; total: number }>();
     const compChronoRanks = new Map<number, number[]>();
 
@@ -230,22 +519,37 @@ export function computeCardsAndBadges(
         if (!siteLaps.has(loc)) siteLaps.set(loc, []);
         if (!siteTypeSkiTotals.has(stKey)) siteTypeSkiTotals.set(stKey, []);
 
+        evRaces.forEach((r, idx) => {
+            const disc = ev.type || 'sprint';
+            if (!disciplinesRacedByComp.has(r.competitorId)) disciplinesRacedByComp.set(r.competitorId, new Set());
+            disciplinesRacedByComp.get(r.competitorId)!.add(disc);
+            if (idx < 3) {
+                if (!disciplinesPodiumByComp.has(r.competitorId)) disciplinesPodiumByComp.set(r.competitorId, new Set());
+                disciplinesPodiumByComp.get(r.competitorId)!.add(disc);
+                const lastShootErr = ev.type === 'individual' ? r.shooting4?.errors : r.shooting2?.errors;
+                if (lastShootErr === 0) {
+                    clutchTop3CountByComp.set(r.competitorId, (clutchTop3CountByComp.get(r.competitorId) || 0) + 1);
+                    if (!clutchDetailByComp.has(r.competitorId)) {
+                        clutchDetailByComp.set(r.competitorId, `5/5 final sur ${ev.name}`);
+                    }
+                }
+            }
+        });
+
         if (evRaces.length >= 2 && evRaces[0].totalTime && evRaces[1].totalTime) {
             const gapSec = (evRaces[1].totalTime - evRaces[0].totalTime) / 1000;
             const winCid = evRaces[0].competitorId;
-            if (gapSec > 0 && gapSec <= 2.0 && !photoFinishByComp.has(winCid)) {
-                photoFinishByComp.set(winCid, `+${gapSec.toFixed(1)}s sur ${ev.name}`);
+            if (gapSec > 0 && gapSec <= 5.0) {
+                closeWinCountByComp.set(winCid, (closeWinCountByComp.get(winCid) || 0) + 1);
+                if (!closeWinDetailByComp.has(winCid)) {
+                    closeWinDetailByComp.set(winCid, `+${gapSec.toFixed(1)}s sur ${ev.name}`);
+                }
             }
-            if (gapSec >= 15.0 && !blowoutByComp.has(winCid)) {
-                blowoutByComp.set(winCid, `+${gapSec.toFixed(1)}s sur ${ev.name}`);
-            }
-        }
-
-        if (evRaces[0]) {
-            const w = evRaces[0];
-            const lastShootErr = ev.type === 'individual' ? w.shooting4?.errors : w.shooting2?.errors;
-            if (lastShootErr === 0 && !clutchWinByComp.has(w.competitorId)) {
-                clutchWinByComp.set(w.competitorId, `5/5 final sur ${ev.name}`);
+            if (gapSec >= 15.0) {
+                blowoutCountByComp.set(winCid, (blowoutCountByComp.get(winCid) || 0) + 1);
+                if (!blowoutDetailByComp.has(winCid)) {
+                    blowoutDetailByComp.set(winCid, `+${gapSec.toFixed(1)}s sur ${ev.name}`);
+                }
             }
         }
 
@@ -523,43 +827,152 @@ export function computeCardsAndBadges(
                 }
             });
 
-            // Check Nemesis (undefeated against a rival over >= 4 meetings)
+            // Check Nemesis (max undefeated streak 0 losses against any rival)
+            let maxNemesisWins = 0;
             let nemesisDetail: string | undefined;
             h2hMap.forEach((v, key) => {
-                if (v.total < 4) return;
+                if (v.total < 2) return;
                 const [aStr, bStr] = key.split('-');
                 const a = Number(aStr);
                 const b = Number(bStr);
-                if (a === cid && v.bWins === 0) {
+                if (a === cid && v.bWins === 0 && v.aWins > maxNemesisWins) {
+                    maxNemesisWins = v.aWins;
                     nemesisDetail = `${v.aWins}-0 vs ${getFirstName(compNameMap.get(b))}`;
-                } else if (b === cid && v.aWins === 0) {
+                } else if (b === cid && v.aWins === 0 && v.bWins > maxNemesisWins) {
+                    maxNemesisWins = v.bWins;
                     nemesisDetail = `${v.bWins}-0 vs ${getFirstName(compNameMap.get(a))}`;
                 }
             });
 
-            // Unlock Badges
-            const badges: UnlockedBadge[] = [];
-            const addBadge = (id: string, detail?: string) => {
-                const def = ALL_BADGES.find(b => b.id === id);
-                if (def) badges.push({ ...def, detail });
+            // Compute Crystal King metric (1 = Top 3 annual global, 2 = 1 Gros Globe, 3 = 2+ Gros Globes)
+            const hasAnnualTop3 = (gStats?.yearlyRankings || []).some(yr => yr.globalRank <= 3 && yr.globalPoints > 0);
+            const crystalMetric = grosGlobes >= 2 ? 3 : grosGlobes >= 1 ? 2 : hasAnnualTop3 ? 1 : 0;
+            const crystalLabel =
+                grosGlobes >= 1
+                    ? `${grosGlobes} Gros Globe${grosGlobes > 1 ? 's' : ''}`
+                    : hasAnnualTop3
+                        ? 'Top 3 Général annuel'
+                        : 'Aucun Top 3 Général';
+
+            const pronePctRaw = proneShots >= 20 ? (proneHits / proneShots) * 100 : 0;
+            const standPctRaw = standShots >= 20 ? (standHits / standShots) * 100 : 0;
+
+            const discsRaced = disciplinesRacedByComp.get(cid)?.size || 0;
+            const discsPodium = disciplinesPodiumByComp.get(cid)?.size || 0;
+            const allRounderMetric = discsPodium >= 3 ? 4 : discsRaced;
+            const allRounderLabel =
+                discsPodium >= 3
+                    ? `Podiums dans ${discsPodium} disciplines`
+                    : `${discsRaced} discipline${discsRaced > 1 ? 's' : ''} courue${discsRaced > 1 ? 's' : ''}`;
+
+            const evaluateBadge = (
+                id: string,
+                currentValue: number,
+                currentLabel: string,
+                detail?: string
+            ): AthleteBadgeProgress => {
+                const def = ALL_BADGES.find(b => b.id === id)!;
+                const [bRule, gRule, lRule] = def.tiers;
+
+                let bTier: BadgeTier = 'locked';
+                let nextTier: 'bronze' | 'gold' | 'legend' | null = 'bronze';
+                let nextRequirement: string | null = bRule.requirement;
+                let progressPct = 0;
+
+                if (currentValue >= lRule.threshold) {
+                    bTier = 'legend';
+                    nextTier = null;
+                    nextRequirement = null;
+                    progressPct = 100;
+                } else if (currentValue >= gRule.threshold) {
+                    bTier = 'gold';
+                    nextTier = 'legend';
+                    nextRequirement = lRule.requirement;
+                    const span = Math.max(1, lRule.threshold - gRule.threshold);
+                    progressPct = Math.min(99, Math.max(5, Math.round(((currentValue - gRule.threshold) / span) * 100)));
+                } else if (currentValue >= bRule.threshold) {
+                    bTier = 'bronze';
+                    nextTier = 'gold';
+                    nextRequirement = gRule.requirement;
+                    const span = Math.max(1, gRule.threshold - bRule.threshold);
+                    progressPct = Math.min(99, Math.max(5, Math.round(((currentValue - bRule.threshold) / span) * 100)));
+                } else {
+                    bTier = 'locked';
+                    nextTier = 'bronze';
+                    nextRequirement = bRule.requirement;
+                    progressPct = Math.min(99, Math.max(0, Math.round((currentValue / Math.max(1, bRule.threshold)) * 100)));
+                }
+
+                return {
+                    ...def,
+                    tier: bTier,
+                    currentValue,
+                    currentLabel,
+                    detail,
+                    nextTier,
+                    nextRequirement,
+                    progressPct,
+                };
             };
 
-            if (wins >= 1) addBadge('first_win', `${wins} victoire${wins > 1 ? 's' : ''}`);
-            if (myRaces.length >= 10) addBadge('veteran', `${myRaces.length} courses`);
-            if (sitesVisited.size >= 3) addBadge('globetrotter', `${sitesVisited.size} sites`);
-            if (cleanRaces >= 1) addBadge('sniper_clean', `${cleanRaces} sans-faute`);
-            if (cleanRaces >= 3) addBadge('sniper_gold', `${cleanRaces} sans-faute`);
-            if (totalHits >= 100) addBadge('centurion', `${totalHits} cibles`);
-            if (clutchWinByComp.has(cid)) addBadge('clutch_last_shoot', clutchWinByComp.get(cid));
-            if ((skiWinsByComp.get(cid) || 0) >= 3) addBadge('ski_rocket', `${skiWinsByComp.get(cid)}× 1er ski`);
-            if ((fastestLapWinsByComp.get(cid) || 0) >= 1) addBadge('fastest_lap', `${fastestLapWinsByComp.get(cid)}× meilleur tour`);
-            if ((fastestLastLapByComp.get(cid) || 0) >= 1) addBadge('finisher', `${fastestLastLapByComp.get(cid)}× meilleur final`);
-            if (photoFinishByComp.has(cid)) addBadge('photo_finish', photoFinishByComp.get(cid));
-            if (blowoutByComp.has(cid)) addBadge('blowout', blowoutByComp.get(cid));
-            if (maxPodiumStreak >= 3) addBadge('podium_streak', `${maxPodiumStreak} podiums de suite`);
-            if (nemesisDetail) addBadge('nemesis', nemesisDetail);
-            if (yellowBibs >= 1) addBadge('yellow_carrier', `${yellowBibs} course${yellowBibs > 1 ? 's' : ''} en jaune`);
-            if (grosGlobes >= 1) addBadge('crystal_legend', `${grosGlobes} Gros Globe${grosGlobes > 1 ? 's' : ''}`);
+            const totalGlobes = grosGlobes + petitsGlobes;
+            const skiWins = skiWinsByComp.get(cid) || 0;
+            const flapWins = fastestLapWinsByComp.get(cid) || 0;
+            const lastLapWins = fastestLastLapByComp.get(cid) || 0;
+            const clutchCount = clutchTop3CountByComp.get(cid) || 0;
+            const closeWins = closeWinCountByComp.get(cid) || 0;
+            const blowoutWins = blowoutCountByComp.get(cid) || 0;
+
+            const allBadges: AthleteBadgeProgress[] = [
+                evaluateBadge('sniper_clean', cleanRaces, `${cleanRaces} sans-faute`),
+                evaluateBadge('centurion', totalHits, `${totalHits} cibles`),
+                evaluateBadge(
+                    'prone_master',
+                    pronePctRaw,
+                    proneShots >= 20 ? `${pronePctRaw.toFixed(1)}% couché` : `${proneShots}/20 tirs couchés`,
+                    proneShots >= 20 ? `${proneHits}/${proneShots} cibles` : `Encore ${20 - proneShots} tirs couchés requis`
+                ),
+                evaluateBadge(
+                    'stand_master',
+                    standPctRaw,
+                    standShots >= 20 ? `${standPctRaw.toFixed(1)}% debout` : `${standShots}/20 tirs debout`,
+                    standShots >= 20 ? `${standHits}/${standShots} cibles` : `Encore ${20 - standShots} tirs debout requis`
+                ),
+                evaluateBadge('quick_draw', TIR, `Note TIR ${TIR}`),
+                evaluateBadge('ski_rocket', skiWins, `${skiWins}× 1er ski`),
+                evaluateBadge('fastest_lap', flapWins, `${flapWins}× meilleur tour`),
+                evaluateBadge('finisher', lastLapWins, `${lastLapWins}× meilleur final`),
+                evaluateBadge('speed_demon', VIT, `Note VIT ${VIT}`),
+                evaluateBadge('first_win', wins, `${wins} victoire${wins > 1 ? 's' : ''}`),
+                evaluateBadge('podium_hunter', podiums, `${podiums} podium${podiums > 1 ? 's' : ''}`),
+                evaluateBadge('globe_hunter', totalGlobes, `${totalGlobes} Globe${totalGlobes > 1 ? 's' : ''}`),
+                evaluateBadge('crystal_legend', crystalMetric, crystalLabel),
+                evaluateBadge('yellow_carrier', yellowBibs, `${yellowBibs} course${yellowBibs > 1 ? 's' : ''} en jaune`),
+                evaluateBadge('clutch_last_shoot', clutchCount, `${clutchCount}× 5/5 final`, clutchDetailByComp.get(cid)),
+                evaluateBadge('podium_streak', maxPodiumStreak, `${maxPodiumStreak} de suite`),
+                evaluateBadge('photo_finish', closeWins, `${closeWins} victoire${closeWins > 1 ? 's' : ''} <5s`, closeWinDetailByComp.get(cid)),
+                evaluateBadge('blowout', blowoutWins, `${blowoutWins} victoire${blowoutWins > 1 ? 's' : ''} +15s`, blowoutDetailByComp.get(cid)),
+                evaluateBadge('nemesis', maxNemesisWins, nemesisDetail || 'Aucun 3-0+', nemesisDetail),
+                evaluateBadge('veteran', myRaces.length, `${myRaces.length} course${myRaces.length > 1 ? 's' : ''}`),
+                evaluateBadge('globetrotter', sitesVisited.size, `${sitesVisited.size} site${sitesVisited.size > 1 ? 's' : ''}`),
+                evaluateBadge('all_rounder', allRounderMetric, allRounderLabel),
+            ];
+
+            const tierOrder: Record<BadgeTier, number> = { legend: 3, gold: 2, bronze: 1, locked: 0 };
+            const badges = allBadges
+                .filter(b => b.tier !== 'locked')
+                .sort((a, b) => tierOrder[b.tier] - tierOrder[a.tier] || b.currentValue - a.currentValue);
+
+            const legendCount = badges.filter(b => b.tier === 'legend').length;
+            const goldCount = badges.filter(b => b.tier === 'gold').length;
+            const bronzeCount = badges.filter(b => b.tier === 'bronze').length;
+            const badgeCounts = {
+                legend: legendCount,
+                gold: goldCount,
+                bronze: bronzeCount,
+                locked: allBadges.length - badges.length,
+                score: legendCount * 6 + goldCount * 3 + bronzeCount,
+            };
 
             return {
                 id: cid,
@@ -580,6 +993,8 @@ export function computeCardsAndBadges(
                 archetype: ai?.archetype || 'Biathlète',
                 archetypeEmoji: ai?.archetypeEmoji || '⛷️',
                 badges,
+                allBadges,
+                badgeCounts,
             };
         })
         .filter((x): x is AthleteCardData => x !== null)
@@ -926,7 +1341,7 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     link.click();
 }
 
-const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v5';
+const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v6';
 
 export interface CachedCardsResult {
     signature: string;

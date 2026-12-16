@@ -17,12 +17,20 @@ import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import {
     ALL_BADGES,
+    BADGE_CATEGORY_META,
     CARD_STAT_DESCRIPTIONS,
     getCachedCardsAndBadges,
     downloadCardAsPng,
     type AthleteCardData,
+    type BadgeCategory,
+    type BadgeDefinition,
     type CardTier
 } from '../utils/cardsAndBadges';
+import {
+    BADGE_TIER_STYLE,
+    BadgeInspectorModal,
+    type BadgeHolderItem
+} from '../components/BadgeMiniCard';
 
 const TIER_STYLES: Record<CardTier, {
     outerRing: string;
@@ -110,12 +118,7 @@ const TIER_STYLES: Record<CardTier, {
     },
 };
 
-const RARITY_STYLES: Record<string, string> = {
-    commun: 'bg-slate-500/20 text-slate-300 border-slate-500/30',
-    rare: 'bg-blue-500/20 text-blue-300 border-blue-500/35',
-    epique: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
-    legendaire: 'bg-amber-500/20 text-amber-300 border-amber-400/50',
-};
+
 
 export const AthleteCards = () => {
     const navigate = useNavigate();
@@ -127,6 +130,8 @@ export const AthleteCards = () => {
     const [tierFilter, setTierFilter] = useState<'all' | CardTier>('all');
     const [search, setSearch] = useState('');
     const [sortBy, setSortBy] = useState<'ovr' | 'SKI' | 'VIT' | 'COU' | 'DEB' | 'TIR' | 'PAL' | 'badges'>('ovr');
+    const [catalogCategory, setCatalogCategory] = useState<'all' | BadgeCategory>('all');
+    const [inspectedCatalogBadge, setInspectedCatalogBadge] = useState<BadgeDefinition | null>(null);
 
     const allCards = useMemo(() => {
         if (!competitors || !events || !races) return [];
@@ -145,7 +150,7 @@ export const AthleteCards = () => {
     }, [allCards, tierFilter, search, sortBy]);
 
     const badgeHunters = useMemo(
-        () => [...allCards].sort((a, b) => b.badges.length - a.badges.length || b.ovr - a.ovr),
+        () => [...allCards].sort((a, b) => b.badgeCounts.score - a.badgeCounts.score || b.badges.length - a.badges.length || b.ovr - a.ovr),
         [allCards]
     );
 
@@ -484,7 +489,9 @@ export const AthleteCards = () => {
                                 <Trophy className="w-6 h-6 text-amber-400" />
                                 <div>
                                     <h2 className="text-xl font-black text-white">Classement des Chasseurs de Trophées</h2>
-                                    <p className="text-xs text-slate-400">Nombre de badges débloqués sur {ALL_BADGES.length} au total</p>
+                                    <p className="text-xs text-slate-400">
+                                        Classé par rang des badges (💎 Légende · 🥇 Or · 🥉 Bronze) sur {ALL_BADGES.length} trophées
+                                    </p>
                                 </div>
                             </div>
                         </div>
@@ -493,7 +500,7 @@ export const AthleteCards = () => {
                             {badgeHunters.slice(0, 12).map((a, idx) => (
                                 <div
                                     key={a.id}
-                                    onClick={() => navigate(`/competitors/${a.id}`)}
+                                    onClick={() => navigate(`/competitors/${a.id}?tab=badges`)}
                                     className="p-4 hover:bg-white/[0.06] cursor-pointer transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                                 >
                                     <div className="flex items-center gap-3.5">
@@ -504,22 +511,28 @@ export const AthleteCards = () => {
                                             {idx + 1}
                                         </span>
                                         <div>
-                                            <div className="font-bold text-white flex items-center gap-2">
+                                            <div className="font-bold text-white flex flex-wrap items-center gap-2">
                                                 <span>{a.firstName}</span>
                                                 <span className="text-xs font-mono text-amber-300 font-black">
                                                     {a.badges.length} / {ALL_BADGES.length}
                                                 </span>
+                                                <span className="text-[11px] font-bold text-cyan-300">💎 {a.badgeCounts.legend}</span>
+                                                <span className="text-[11px] font-bold text-yellow-300">🥇 {a.badgeCounts.gold}</span>
+                                                <span className="text-[11px] font-bold text-orange-300">🥉 {a.badgeCounts.bronze}</span>
                                             </div>
-                                            <div className="flex flex-wrap gap-1 mt-1">
-                                                {a.badges.map(b => (
-                                                    <span
-                                                        key={b.id}
-                                                        title={`${b.title} : ${b.detail || b.description}`}
-                                                        className="text-base leading-none"
-                                                    >
-                                                        {b.emoji}
-                                                    </span>
-                                                ))}
+                                            <div className="flex flex-wrap gap-1 mt-1.5">
+                                                {a.badges.slice(0, 14).map(b => {
+                                                    const bst = BADGE_TIER_STYLE[b.tier];
+                                                    return (
+                                                        <span
+                                                            key={b.id}
+                                                            title={`${b.title} (${bst.shortLabel}) : ${b.currentLabel}`}
+                                                            className={clsx('px-1.5 py-0.5 rounded-md text-xs border leading-none', bst.ribbonBg)}
+                                                        >
+                                                            {b.emoji}
+                                                        </span>
+                                                    );
+                                                })}
                                                 {a.badges.length === 0 && (
                                                     <span className="text-xs text-slate-500 italic">Aucun badge débloqué</span>
                                                 )}
@@ -527,12 +540,15 @@ export const AthleteCards = () => {
                                         </div>
                                     </div>
 
-                                    <div className="w-full sm:w-40">
+                                    <div className="w-full sm:w-40 space-y-1">
                                         <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
                                             <div
-                                                className="h-full rounded-full bg-gradient-to-r from-amber-400 to-violet-500"
+                                                className="h-full rounded-full bg-gradient-to-r from-orange-400 via-yellow-400 to-cyan-400"
                                                 style={{ width: `${Math.round((a.badges.length / ALL_BADGES.length) * 100)}%` }}
                                             />
+                                        </div>
+                                        <div className="text-[10px] text-right text-slate-400 font-bold">
+                                            Ouvrir les badges →
                                         </div>
                                     </div>
                                 </div>
@@ -540,64 +556,182 @@ export const AthleteCards = () => {
                         </div>
                     </section>
 
-                    {/* FULL CATALOG OF ALL 16 BADGES */}
+                    {/* FULL CATALOG OF ALL 22 3-TIER BADGES */}
                     <section className="space-y-4">
-                        <div className="flex items-center gap-3">
-                            <Award className="w-6 h-6 text-violet-400" />
-                            <div>
-                                <h2 className="text-2xl font-black text-white">Catalogue des {ALL_BADGES.length} Trophées</h2>
-                                <p className="text-xs text-slate-400">Découvrez qui a débloqué chaque succès sur l'ensemble du circuit</p>
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                                <Award className="w-6 h-6 text-violet-400" />
+                                <div>
+                                    <h2 className="text-2xl font-black text-white">Catalogue des {ALL_BADGES.length} Trophées (3 Paliers)</h2>
+                                    <p className="text-xs text-slate-400">Cliquez sur un trophée pour voir les paliers Bronze / Or / Légende et tous les détenteurs</p>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setCatalogCategory('all')}
+                                    className={clsx(
+                                        'px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer',
+                                        catalogCategory === 'all'
+                                            ? 'bg-white text-slate-950 border-white font-black'
+                                            : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+                                    )}
+                                >
+                                    Tous ({ALL_BADGES.length})
+                                </button>
+                                {(Object.keys(BADGE_CATEGORY_META) as BadgeCategory[]).map(catKey => {
+                                    const meta = BADGE_CATEGORY_META[catKey];
+                                    return (
+                                        <button
+                                            key={catKey}
+                                            type="button"
+                                            onClick={() => setCatalogCategory(catKey)}
+                                            className={clsx(
+                                                'px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer',
+                                                catalogCategory === catKey
+                                                    ? 'bg-gradient-to-r from-violet-500 to-cyan-500 text-white border-cyan-300 font-black'
+                                                    : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+                                            )}
+                                        >
+                                            {meta.emoji} {meta.label}
+                                        </button>
+                                    );
+                                })}
                             </div>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            {ALL_BADGES.map(badge => {
-                                const holders = allCards.filter(c => c.badges.some(b => b.id === badge.id));
+                            {ALL_BADGES.filter(b => catalogCategory === 'all' || b.category === catalogCategory).map(badge => {
+                                const tierRankMap = { legend: 3, gold: 2, bronze: 1 } as const;
+                                const holders: BadgeHolderItem[] = allCards
+                                    .map(c => {
+                                        const found = c.badges.find(b => b.id === badge.id);
+                                        if (!found || found.tier === 'locked') return null;
+                                        return {
+                                            id: c.id,
+                                            firstName: c.firstName,
+                                            tier: found.tier,
+                                            currentLabel: found.currentLabel,
+                                        };
+                                    })
+                                    .filter((x): x is BadgeHolderItem => x !== null)
+                                    .sort((a, b) => tierRankMap[b.tier] - tierRankMap[a.tier]);
+
+                                const highestTier = holders[0]?.tier || 'locked';
+                                const hSt = BADGE_TIER_STYLE[highestTier];
+                                const cat = BADGE_CATEGORY_META[badge.category];
+
                                 return (
                                     <div
                                         key={badge.id}
-                                        className="p-5 rounded-3xl border border-white/10 bg-slate-900/65 flex flex-col justify-between gap-4"
+                                        onClick={() => setInspectedCatalogBadge(badge)}
+                                        className={clsx(
+                                            'rounded-3xl p-[1.5px] bg-gradient-to-br transition-all hover:-translate-y-1 cursor-pointer',
+                                            hSt.outerBorder
+                                        )}
                                     >
-                                        <div>
-                                            <div className="flex items-start justify-between gap-2 mb-2">
-                                                <div className="text-3xl">{badge.emoji}</div>
-                                                <span className={clsx('px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border', RARITY_STYLES[badge.rarity])}>
-                                                    {badge.rarity}
-                                                </span>
-                                            </div>
-                                            <h3 className="text-lg font-black text-white">{badge.title}</h3>
-                                            <p className="text-xs text-slate-400 mt-1">{badge.description}</p>
-                                        </div>
+                                        <div className={clsx('rounded-[22.5px] p-5 bg-gradient-to-b h-full flex flex-col justify-between gap-4', hSt.innerBg)}>
+                                            <div className="space-y-3">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className={clsx('w-12 h-12 rounded-2xl border-2 flex items-center justify-center text-2xl', hSt.medallionRing)}>
+                                                        {badge.emoji}
+                                                    </div>
+                                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300">
+                                                        {cat.emoji} {cat.label}
+                                                    </span>
+                                                </div>
+                                                <div>
+                                                    <h3 className="text-lg font-black text-white">{badge.title}</h3>
+                                                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">{badge.description}</p>
+                                                </div>
 
-                                        <div className="pt-3 border-t border-white/10">
-                                            {holders.length === 0 ? (
-                                                <div className="text-xs text-slate-500 flex items-center gap-1.5 italic">
-                                                    <Lock className="w-3.5 h-3.5" />
-                                                    <span>Personne ne l'a encore débloqué</span>
+                                                {/* 3-Tier Quick Rules */}
+                                                <div className="space-y-1 text-[11px] bg-black/30 rounded-xl p-2.5 border border-white/10">
+                                                    {badge.tiers.map(rule => (
+                                                        <div key={rule.tier} className="flex items-start gap-1.5 text-slate-300">
+                                                            <span className="shrink-0">{BADGE_TIER_STYLE[rule.tier].icon}</span>
+                                                            <span className="leading-snug">{rule.requirement}</span>
+                                                        </div>
+                                                    ))}
                                                 </div>
-                                            ) : (
-                                                <div className="flex flex-wrap gap-1.5">
-                                                    {holders.map(h => {
-                                                        const unlocked = h.badges.find(b => b.id === badge.id);
-                                                        return (
-                                                            <button
-                                                                key={h.id}
-                                                                onClick={() => navigate(`/competitors/${h.id}`)}
-                                                                title={unlocked?.detail}
-                                                                className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-blue-500/25 text-xs font-bold text-white transition-colors"
-                                                            >
-                                                                {h.firstName}
-                                                            </button>
-                                                        );
-                                                    })}
-                                                </div>
-                                            )}
+                                            </div>
+
+                                            <div className="pt-3 border-t border-white/10">
+                                                {holders.length === 0 ? (
+                                                    <div className="text-xs text-slate-500 flex items-center gap-1.5 italic">
+                                                        <Lock className="w-3.5 h-3.5" />
+                                                        <span>Personne ne l&apos;a encore débloqué</span>
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {holders.map(h => {
+                                                            const bSt = BADGE_TIER_STYLE[h.tier];
+                                                            return (
+                                                                <button
+                                                                    key={h.id}
+                                                                    type="button"
+                                                                    onClick={e => {
+                                                                        e.stopPropagation();
+                                                                        navigate(`/competitors/${h.id}?tab=badges`);
+                                                                    }}
+                                                                    title={`${h.firstName} (${bSt.shortLabel}) : ${h.currentLabel}`}
+                                                                    className={clsx(
+                                                                        'px-2.5 py-1 rounded-lg text-xs font-bold border inline-flex items-center gap-1 hover:scale-105 transition-transform cursor-pointer',
+                                                                        bSt.ribbonBg
+                                                                    )}
+                                                                >
+                                                                    <span>{bSt.icon}</span>
+                                                                    <span className="text-white">{h.firstName}</span>
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
                                 );
                             })}
                         </div>
                     </section>
+
+                    {inspectedCatalogBadge && (
+                        <BadgeInspectorModal
+                            badge={{
+                                ...inspectedCatalogBadge,
+                                tier:
+                                    allCards.some(c => c.badges.some(b => b.id === inspectedCatalogBadge.id && b.tier === 'legend'))
+                                        ? 'legend'
+                                        : allCards.some(c => c.badges.some(b => b.id === inspectedCatalogBadge.id && b.tier === 'gold'))
+                                            ? 'gold'
+                                            : allCards.some(c => c.badges.some(b => b.id === inspectedCatalogBadge.id && b.tier === 'bronze'))
+                                                ? 'bronze'
+                                                : 'locked',
+                            }}
+                            holders={allCards
+                                .map(c => {
+                                    const found = c.badges.find(b => b.id === inspectedCatalogBadge.id);
+                                    if (!found || found.tier === 'locked') return null;
+                                    return {
+                                        id: c.id,
+                                        firstName: c.firstName,
+                                        tier: found.tier,
+                                        currentLabel: found.currentLabel,
+                                    };
+                                })
+                                .filter((x): x is BadgeHolderItem => x !== null)
+                                .sort((a, b) => {
+                                    const m = { legend: 3, gold: 2, bronze: 1 } as const;
+                                    return m[b.tier] - m[a.tier];
+                                })}
+                            onClose={() => setInspectedCatalogBadge(null)}
+                            onNavigateAthlete={id => {
+                                setInspectedCatalogBadge(null);
+                                navigate(`/competitors/${id}?tab=badges`);
+                            }}
+                        />
+                    )}
                 </div>
             )}
         </div>
