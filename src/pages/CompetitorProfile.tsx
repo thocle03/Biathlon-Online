@@ -463,7 +463,7 @@ export const CompetitorProfile = () => {
                 winRate: stats.races > 0 ? Math.round((stats.wins / stats.races) * 100) : 0,
             }))
             .sort((a, b) => b.races - a.races || b.wins - a.wins)
-            .slice(0, 4);
+            .slice(0, 6);
     }, [allRacesInDb, filteredMetrics, compId, compMap]);
 
     if (!competitor || !allRacesInDb || !allEventsGlobal) return null;
@@ -1265,7 +1265,7 @@ const CompetitorOverviewTab = ({
                     {(() => {
                         const previewBadges =
                             athleteCard.badges.length > 0
-                                ? athleteCard.badges.slice(0, 8)
+                                ? athleteCard.badges.slice(0, 12)
                                 : [...athleteCard.allBadges]
                                       .sort((a, b) => b.progressPct - a.progressPct)
                                       .slice(0, 4);
@@ -1277,7 +1277,7 @@ const CompetitorOverviewTab = ({
                                         Aucun badge débloqué pour l&apos;instant — voici les objectifs les plus proches (cliquez pour voir comment les obtenir) :
                                     </div>
                                 )}
-                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5">
                                     {previewBadges.map(b => (
                                         <BadgeMiniCard
                                             key={b.id}
@@ -1287,7 +1287,7 @@ const CompetitorOverviewTab = ({
                                         />
                                     ))}
                                 </div>
-                                {(athleteCard.badges.length > 8 || athleteCard.badgeCounts.locked > 0) && (
+                                {(athleteCard.badges.length > 12 || athleteCard.badgeCounts.locked > 0) && (
                                     <div className="flex justify-center pt-1">
                                         <button
                                             type="button"
@@ -2754,7 +2754,7 @@ const CompetitorBadgesView = ({
                     Aucun badge ne correspond à ce filtre.
                 </div>
             ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3">
                     {filteredBadges.map(badge => (
                         <BadgeMiniCard
                             key={badge.id}

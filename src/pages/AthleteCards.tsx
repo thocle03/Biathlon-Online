@@ -28,6 +28,7 @@ import {
 } from '../utils/cardsAndBadges';
 import {
     BADGE_TIER_STYLE,
+    BadgeShieldEmblem,
     BadgeInspectorModal,
     type BadgeHolderItem
 } from '../components/BadgeMiniCard';
@@ -524,13 +525,13 @@ export const AthleteCards = () => {
                                                 {a.badges.slice(0, 14).map(b => {
                                                     const bst = BADGE_TIER_STYLE[b.tier];
                                                     return (
-                                                        <span
+                                                        <div
                                                             key={b.id}
                                                             title={`${b.title} (${bst.shortLabel}) : ${b.currentLabel}`}
-                                                            className={clsx('px-1.5 py-0.5 rounded-md text-xs border leading-none', bst.ribbonBg)}
+                                                            className="hover:scale-110 transition-transform"
                                                         >
-                                                            {b.emoji}
-                                                        </span>
+                                                            <BadgeShieldEmblem badgeId={b.id} tier={b.tier} size="xs" />
+                                                        </div>
                                                     );
                                                 })}
                                                 {a.badges.length === 0 && (
@@ -634,9 +635,7 @@ export const AthleteCards = () => {
                                         <div className={clsx('rounded-[22.5px] p-5 bg-gradient-to-b h-full flex flex-col justify-between gap-4', hSt.innerBg)}>
                                             <div className="space-y-3">
                                                 <div className="flex items-start justify-between gap-2">
-                                                    <div className={clsx('w-12 h-12 rounded-2xl border-2 flex items-center justify-center text-2xl', hSt.medallionRing)}>
-                                                        {badge.emoji}
-                                                    </div>
+                                                    <BadgeShieldEmblem badgeId={badge.id} tier={highestTier} size="sm" />
                                                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300">
                                                         {cat.emoji} {cat.label}
                                                     </span>

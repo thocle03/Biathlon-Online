@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import clsx from 'clsx';
 import { Lock, CheckCircle2, Sparkles, X, Target } from 'lucide-react';
 import {
@@ -6,6 +7,7 @@ import {
     type BadgeDefinition,
     type BadgeTier,
 } from '../utils/cardsAndBadges';
+import { BadgeArtwork } from './BadgeArtworks';
 
 export const BADGE_TIER_STYLE: Record<
     BadgeTier,
@@ -19,8 +21,13 @@ export const BADGE_TIER_STYLE: Record<
         medallionRing: string;
         valueColor: string;
         barFill: string;
-        pipColor: string;
-        glow: string;
+        artColor: string;
+        shieldBorder1: string;
+        shieldBorder2: string;
+        shieldBorder3: string;
+        shieldBgTop: string;
+        shieldBgBot: string;
+        shieldGlow: string;
     }
 > = {
     legend: {
@@ -30,11 +37,16 @@ export const BADGE_TIER_STYLE: Record<
         outerBorder: 'from-cyan-300 via-fuchsia-400 to-indigo-400',
         innerBg: 'from-cyan-950/95 via-indigo-950/95 to-slate-950',
         ribbonBg: 'bg-gradient-to-r from-cyan-400/25 via-fuchsia-400/25 to-indigo-400/25 text-cyan-200 border-cyan-300/50',
-        medallionRing: 'border-cyan-300/70 bg-gradient-to-br from-cyan-500/25 via-fuchsia-500/20 to-indigo-500/25 shadow-[0_0_22px_rgba(34,211,238,0.35)]',
+        medallionRing: 'border-cyan-300/70 bg-gradient-to-br from-cyan-500/25 via-fuchsia-500/20 to-indigo-500/25',
         valueColor: 'text-cyan-200',
         barFill: 'from-cyan-400 via-fuchsia-400 to-indigo-400',
-        pipColor: 'bg-cyan-300 shadow-[0_0_8px_rgba(34,211,238,0.8)]',
-        glow: 'hover:shadow-[0_10px_30px_-8px_rgba(56,189,248,0.45)]',
+        artColor: 'text-cyan-100 drop-shadow-[0_0_9px_rgba(103,232,249,0.85)]',
+        shieldBorder1: '#67e8f9',
+        shieldBorder2: '#e879f9',
+        shieldBorder3: '#818cf8',
+        shieldBgTop: '#164e63',
+        shieldBgBot: '#090d24',
+        shieldGlow: 'drop-shadow-[0_0_14px_rgba(56,189,248,0.45)] group-hover:drop-shadow-[0_0_20px_rgba(232,121,249,0.65)]',
     },
     gold: {
         label: 'OR',
@@ -43,11 +55,16 @@ export const BADGE_TIER_STYLE: Record<
         outerBorder: 'from-yellow-300 via-amber-400 to-yellow-600',
         innerBg: 'from-amber-950/90 via-yellow-950/75 to-slate-950',
         ribbonBg: 'bg-amber-400/20 text-yellow-200 border-yellow-400/50',
-        medallionRing: 'border-yellow-400/70 bg-gradient-to-br from-yellow-400/25 to-amber-600/20 shadow-[0_0_18px_rgba(250,204,21,0.3)]',
+        medallionRing: 'border-yellow-400/70 bg-gradient-to-br from-yellow-400/25 to-amber-600/20',
         valueColor: 'text-yellow-300',
         barFill: 'from-yellow-400 to-amber-500',
-        pipColor: 'bg-yellow-400 shadow-[0_0_8px_rgba(250,204,21,0.75)]',
-        glow: 'hover:shadow-[0_10px_28px_-8px_rgba(245,158,11,0.4)]',
+        artColor: 'text-yellow-100 drop-shadow-[0_0_8px_rgba(250,204,21,0.75)]',
+        shieldBorder1: '#fef08a',
+        shieldBorder2: '#f59e0b',
+        shieldBorder3: '#b45309',
+        shieldBgTop: '#5c3409',
+        shieldBgBot: '#140c03',
+        shieldGlow: 'drop-shadow-[0_0_12px_rgba(245,158,11,0.42)] group-hover:drop-shadow-[0_0_18px_rgba(253,224,71,0.6)]',
     },
     bronze: {
         label: 'BRONZE',
@@ -56,11 +73,16 @@ export const BADGE_TIER_STYLE: Record<
         outerBorder: 'from-amber-600 via-orange-600 to-amber-900',
         innerBg: 'from-orange-950/85 via-stone-900/95 to-slate-950',
         ribbonBg: 'bg-orange-500/20 text-orange-200 border-orange-500/45',
-        medallionRing: 'border-orange-500/60 bg-gradient-to-br from-orange-500/20 to-amber-800/20 shadow-[0_0_14px_rgba(234,88,12,0.25)]',
+        medallionRing: 'border-orange-500/60 bg-gradient-to-br from-orange-500/20 to-amber-800/20',
         valueColor: 'text-orange-200',
         barFill: 'from-orange-400 to-amber-600',
-        pipColor: 'bg-orange-400 shadow-[0_0_6px_rgba(251,146,60,0.7)]',
-        glow: 'hover:shadow-[0_10px_24px_-8px_rgba(234,88,12,0.35)]',
+        artColor: 'text-orange-200 drop-shadow-[0_0_6px_rgba(234,88,12,0.65)]',
+        shieldBorder1: '#fdba74',
+        shieldBorder2: '#ea580c',
+        shieldBorder3: '#7c2d12',
+        shieldBgTop: '#431908',
+        shieldBgBot: '#120804',
+        shieldGlow: 'drop-shadow-[0_0_10px_rgba(234,88,12,0.35)] group-hover:drop-shadow-[0_0_15px_rgba(251,146,60,0.55)]',
     },
     locked: {
         label: 'VERROUILLÉ',
@@ -72,8 +94,13 @@ export const BADGE_TIER_STYLE: Record<
         medallionRing: 'border-slate-700/80 bg-slate-900/80',
         valueColor: 'text-slate-400',
         barFill: 'from-slate-500 to-slate-400',
-        pipColor: 'bg-slate-600',
-        glow: 'hover:shadow-[0_8px_20px_-8px_rgba(148,163,184,0.25)]',
+        artColor: 'text-slate-500 opacity-55 group-hover:opacity-80',
+        shieldBorder1: '#64748b',
+        shieldBorder2: '#334155',
+        shieldBorder3: '#1e293b',
+        shieldBgTop: '#1e293b',
+        shieldBgBot: '#090d16',
+        shieldGlow: 'drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]',
     },
 };
 
@@ -84,6 +111,114 @@ const TIER_RANK: Record<BadgeTier, number> = {
     legend: 3,
 };
 
+/**
+ * Pure NBA-2K-style metallic pentagon shield crest with bespoke vector artwork inside.
+ * Reusable at any size: tiny (leaderboard/catalog), medium (mini-card), or large (inspector modal).
+ */
+export const BadgeShieldEmblem = ({
+    badgeId,
+    tier,
+    size = 'md',
+}: {
+    badgeId: string;
+    tier: BadgeTier;
+    size?: 'xs' | 'sm' | 'md' | 'lg';
+}) => {
+    const uid = useId().replace(/:/g, '');
+    const st = BADGE_TIER_STYLE[tier];
+    const isLocked = tier === 'locked';
+
+    const dims =
+        size === 'xs'
+            ? { box: 'w-8 h-9', art: 'w-4 h-4 -mt-1' }
+            : size === 'sm'
+                ? { box: 'w-[68px] h-[78px]', art: 'w-9 h-9 -mt-2' }
+                : size === 'md'
+                    ? { box: 'w-[84px] h-[96px]', art: 'w-11 h-11 -mt-2.5' }
+                    : { box: 'w-[116px] h-[132px]', art: 'w-16 h-16 -mt-3' };
+
+    return (
+        <div className={clsx('relative flex items-center justify-center shrink-0 select-none transition-all duration-300', dims.box, st.shieldGlow)}>
+            {/* Pentagon Metallic Shield SVG */}
+            <svg viewBox="0 0 100 114" className="absolute inset-0 w-full h-full" fill="none">
+                <defs>
+                    <linearGradient id={`border-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor={st.shieldBorder1} />
+                        <stop offset="50%" stopColor={st.shieldBorder2} />
+                        <stop offset="100%" stopColor={st.shieldBorder3} />
+                    </linearGradient>
+                    <linearGradient id={`bg-${uid}`} x1="50%" y1="0%" x2="50%" y2="100%">
+                        <stop offset="0%" stopColor={st.shieldBgTop} />
+                        <stop offset="100%" stopColor={st.shieldBgBot} />
+                    </linearGradient>
+                    <linearGradient id={`gloss-${uid}`} x1="0%" y1="0%" x2="100%" y2="85%">
+                        <stop offset="0%" stopColor="#ffffff" stopOpacity={isLocked ? '0.07' : '0.26'} />
+                        <stop offset="48%" stopColor="#ffffff" stopOpacity="0.03" />
+                        <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+                    </linearGradient>
+                    <clipPath id={`clip-${uid}`}>
+                        <path d="M13 10 H87 V73 L50 103 L13 73 Z" />
+                    </clipPath>
+                </defs>
+
+                {/* Outer Metallic Rim */}
+                <path
+                    d="M8 5 H92 V75 L50 110 L8 75 Z"
+                    fill={`url(#border-${uid})`}
+                />
+
+                {/* Dark Bevel Gap */}
+                <path
+                    d="M11.5 8.5 H88.5 V73.5 L50 105.5 L11.5 73.5 Z"
+                    fill="#020617"
+                    fillOpacity="0.82"
+                />
+
+                {/* Inner Shield Body */}
+                <path
+                    d="M13 10 H87 V73 L50 103 L13 73 Z"
+                    fill={`url(#bg-${uid})`}
+                />
+
+                {/* Subtle Inner Metallic Hairline */}
+                <path
+                    d="M16 13 H84 V71.5 L50 99 L16 71.5 Z"
+                    stroke={`url(#border-${uid})`}
+                    strokeOpacity={isLocked ? '0.28' : '0.58'}
+                    strokeWidth="1.4"
+                />
+
+                {/* Diagonal 2K Metallic Gloss Reflection */}
+                <g clipPath={`url(#clip-${uid})`}>
+                    <polygon points="8,6 72,6 22,86 8,70" fill={`url(#gloss-${uid})`} />
+                    {tier === 'legend' && (
+                        <polygon points="55,6 92,6 92,48 35,104" fill="#e879f9" fillOpacity="0.09" />
+                    )}
+                </g>
+
+                {/* Top metallic notch accent */}
+                <rect x="34" y="5" width="32" height="3.2" rx="1.6" fill="#ffffff" fillOpacity={isLocked ? '0.15' : '0.65'} />
+            </svg>
+
+            {/* Bespoke Vector Artwork Centered Inside Shield */}
+            <div className={clsx('relative z-10 flex items-center justify-center transition-transform duration-300 group-hover:scale-105', st.artColor)}>
+                <BadgeArtwork badgeId={badgeId} className={dims.art} />
+            </div>
+
+            {/* Subtle Lock Dot on Bottom Tip when Locked */}
+            {isLocked && size !== 'xs' && (
+                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 z-20 w-4 h-4 rounded-full bg-slate-900 border border-slate-600 flex items-center justify-center text-slate-300">
+                    <Lock className="w-2.5 h-2.5" />
+                </span>
+            )}
+        </div>
+    );
+};
+
+/**
+ * Compact NBA-2K-style Badge Shield Mini-Card:
+ * Narrow, crisp, title on top, metallic pentagon crest with vector artwork in center, 3-tier pips below.
+ */
 export const BadgeMiniCard = ({
     badge,
     onClick,
@@ -96,133 +231,73 @@ export const BadgeMiniCard = ({
     const st = BADGE_TIER_STYLE[badge.tier];
     const isLocked = badge.tier === 'locked';
     const levelNum = TIER_RANK[badge.tier];
-    const cat = BADGE_CATEGORY_META[badge.category];
 
     return (
-        <div className="relative group">
+        <div className="relative group flex justify-center">
             <button
                 type="button"
                 onClick={onClick}
                 className={clsx(
-                    'w-full text-left relative rounded-2xl p-[1.5px] bg-gradient-to-br transition-all duration-300 cursor-pointer',
-                    'hover:-translate-y-1 active:scale-[0.98]',
-                    st.outerBorder,
-                    st.glow,
-                    isLocked && 'opacity-70 hover:opacity-100'
+                    'flex flex-col items-center text-center rounded-2xl border transition-all duration-200 cursor-pointer',
+                    'hover:-translate-y-1 active:scale-[0.97]',
+                    compact ? 'w-full max-w-[122px] px-2 py-2.5 gap-1.5' : 'w-full max-w-[136px] px-2.5 py-3 gap-2',
+                    isLocked
+                        ? 'bg-slate-900/50 border-white/[0.06] opacity-70 hover:opacity-100 hover:border-slate-500/40'
+                        : badge.tier === 'legend'
+                            ? 'bg-gradient-to-b from-cyan-950/55 via-indigo-950/45 to-slate-950/80 border-cyan-400/35 hover:border-fuchsia-400/60'
+                            : badge.tier === 'gold'
+                                ? 'bg-gradient-to-b from-amber-950/45 via-slate-900/75 to-slate-950/80 border-yellow-400/30 hover:border-yellow-300/60'
+                                : 'bg-gradient-to-b from-orange-950/40 via-slate-900/75 to-slate-950/80 border-orange-500/30 hover:border-orange-400/55'
                 )}
             >
+                {/* Condensed Uppercase 2K Badge Title on Top */}
                 <div
                     className={clsx(
-                        'relative rounded-[14.5px] bg-gradient-to-b overflow-hidden flex flex-col justify-between h-full',
-                        st.innerBg,
-                        compact ? 'p-3 gap-2.5' : 'p-4 gap-3'
+                        'font-black uppercase tracking-tight leading-tight line-clamp-2 min-h-[24px] flex items-center justify-center px-0.5',
+                        compact ? 'text-[10px]' : 'text-[10.5px]',
+                        isLocked ? 'text-slate-400' : 'text-white'
                     )}
                 >
-                    {/* Prismatic corner aura for Legend / Gold */}
-                    {badge.tier === 'legend' && (
-                        <>
-                            <div className="pointer-events-none absolute -top-10 -right-10 w-24 h-24 rounded-full bg-cyan-400/20 blur-2xl" />
-                            <div className="pointer-events-none absolute -bottom-10 -left-10 w-24 h-24 rounded-full bg-fuchsia-500/20 blur-2xl" />
-                        </>
-                    )}
-                    {badge.tier === 'gold' && (
-                        <div className="pointer-events-none absolute -top-10 -right-10 w-24 h-24 rounded-full bg-yellow-400/15 blur-2xl" />
-                    )}
+                    {badge.title}
+                </div>
 
-                    {/* Top Tier Ribbon & Category */}
-                    <div className="relative flex items-center justify-between gap-1.5">
-                        <span
-                            className={clsx(
-                                'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border',
-                                st.ribbonBg
-                            )}
-                        >
-                            <span>{st.icon}</span>
-                            <span>{st.label}</span>
-                        </span>
-                        <span className="text-[10px] text-slate-400 font-bold" title={cat.label}>
-                            {cat.emoji}
-                        </span>
+                {/* Iconic Metallic 2K Shield Crest */}
+                <BadgeShieldEmblem badgeId={badge.id} tier={badge.tier} size={compact ? 'sm' : 'md'} />
+
+                {/* Compact Value + 3-Tier Diamond Pips */}
+                <div className="w-full space-y-1 pt-0.5">
+                    <div className={clsx('text-[10px] font-bold truncate px-0.5', st.valueColor)}>
+                        {badge.currentLabel}
                     </div>
-
-                    {/* Center Emblem Medallion */}
-                    <div className="relative flex flex-col items-center text-center py-1">
-                        <div
-                            className={clsx(
-                                'relative rounded-2xl border-2 flex items-center justify-center transition-transform duration-300 group-hover:scale-110',
-                                compact ? 'w-12 h-12 text-2xl' : 'w-14 h-14 text-3xl',
-                                st.medallionRing
-                            )}
-                        >
-                            <span className={clsx(isLocked && 'grayscale opacity-45 group-hover:opacity-75 transition-opacity')}>
-                                {badge.emoji}
-                            </span>
-                            {isLocked && (
-                                <span className="absolute -bottom-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-900 border border-slate-600 flex items-center justify-center text-slate-300">
-                                    <Lock className="w-2.5 h-2.5" />
-                                </span>
-                            )}
-                        </div>
-
-                        <div
-                            className={clsx(
-                                'font-black tracking-tight mt-2.5 leading-tight line-clamp-1',
-                                compact ? 'text-xs' : 'text-sm',
-                                isLocked ? 'text-slate-300' : 'text-white'
-                            )}
-                        >
-                            {badge.title}
-                        </div>
-                        <div className={clsx('text-[11px] font-bold mt-0.5 truncate max-w-full', st.valueColor)}>
-                            {badge.detail && !isLocked ? badge.detail : badge.currentLabel}
-                        </div>
-                    </div>
-
-                    {/* Bottom 3-Tier NBA 2K Progress Pips + Mini Progress Bar */}
-                    <div className="relative space-y-1.5 pt-2 border-t border-white/[0.08]">
-                        <div className="flex items-center justify-between gap-1.5">
-                            <div className="flex items-center gap-1.5">
-                                {(['bronze', 'gold', 'legend'] as const).map((t, idx) => {
-                                    const lit = levelNum >= idx + 1;
-                                    const pipCls =
-                                        t === 'legend'
-                                            ? 'bg-cyan-300 shadow-[0_0_8px_rgba(34,211,238,0.85)]'
-                                            : t === 'gold'
-                                                ? 'bg-yellow-400 shadow-[0_0_8px_rgba(250,204,21,0.8)]'
-                                                : 'bg-orange-400 shadow-[0_0_6px_rgba(251,146,60,0.7)]';
-                                    return (
-                                        <span
-                                            key={t}
-                                            className={clsx(
-                                                'w-2.5 h-2.5 rotate-45 rounded-[2px] transition-all',
-                                                lit ? pipCls : 'bg-slate-700/80 border border-slate-600/60'
-                                            )}
-                                        />
-                                    );
-                                })}
-                            </div>
-                            <span className="text-[10px] font-mono font-bold text-slate-400">
-                                {badge.tier === 'legend' ? 'MAX' : `${badge.progressPct}%`}
-                            </span>
-                        </div>
-                        <div className="h-1 w-full rounded-full bg-slate-800/90 overflow-hidden">
-                            <div
-                                className={clsx('h-full rounded-full bg-gradient-to-r transition-all', st.barFill)}
-                                style={{ width: `${badge.progressPct}%` }}
-                            />
-                        </div>
+                    <div className="flex items-center justify-center gap-1.5">
+                        {(['bronze', 'gold', 'legend'] as const).map((t, idx) => {
+                            const lit = levelNum >= idx + 1;
+                            const pipCls =
+                                t === 'legend'
+                                    ? 'bg-cyan-300 shadow-[0_0_7px_rgba(34,211,238,0.9)]'
+                                    : t === 'gold'
+                                        ? 'bg-yellow-400 shadow-[0_0_7px_rgba(250,204,21,0.85)]'
+                                        : 'bg-orange-400 shadow-[0_0_6px_rgba(251,146,60,0.8)]';
+                            return (
+                                <span
+                                    key={t}
+                                    className={clsx(
+                                        'w-2 h-2 rotate-45 rounded-[1.5px]',
+                                        lit ? pipCls : 'bg-slate-700/80 border border-slate-600/60'
+                                    )}
+                                />
+                            );
+                        })}
                     </div>
                 </div>
             </button>
 
             {/* Quick Hover Tooltip (desktop) */}
-            <div className="pointer-events-none hidden md:block absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 w-64 z-50 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
-                <div className="rounded-2xl bg-slate-950/95 border border-white/15 shadow-2xl p-3.5 text-left space-y-2 backdrop-blur-md">
+            <div className="pointer-events-none hidden md:block absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 w-60 z-50 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
+                <div className="rounded-2xl bg-slate-950/95 border border-white/15 shadow-2xl p-3 text-left space-y-1.5 backdrop-blur-md">
                     <div className="flex items-center justify-between gap-2">
-                        <span className="font-black text-xs text-white truncate">
-                            {badge.emoji} {badge.title}
-                        </span>
-                        <span className={clsx('text-[9px] font-black uppercase px-1.5 py-0.5 rounded border', st.ribbonBg)}>
+                        <span className="font-black text-xs text-white truncate">{badge.title}</span>
+                        <span className={clsx('text-[9px] font-black uppercase px-1.5 py-0.5 rounded border shrink-0', st.ribbonBg)}>
                             {st.shortLabel}
                         </span>
                     </div>
@@ -230,15 +305,15 @@ export const BadgeMiniCard = ({
                     <div className="pt-1.5 border-t border-white/10 text-[11px]">
                         {badge.nextTier && badge.nextRequirement ? (
                             <div className="text-amber-300 font-semibold leading-snug">
-                                Prochain rang ({BADGE_TIER_STYLE[badge.nextTier].shortLabel}) :{' '}
+                                Rang {BADGE_TIER_STYLE[badge.nextTier].shortLabel} :{' '}
                                 <span className="text-white">{badge.nextRequirement}</span>
                             </div>
                         ) : (
-                            <div className="text-cyan-300 font-bold">✨ Rang Légende maximal atteint !</div>
+                            <div className="text-cyan-300 font-bold">Rang Légende maximal atteint !</div>
                         )}
                     </div>
                     <div className="text-[10px] text-slate-500 font-semibold">
-                        Cliquer pour voir les 3 paliers en détail →
+                        Cliquer pour les 3 paliers →
                     </div>
                 </div>
             </div>
@@ -260,7 +335,15 @@ export const BadgeInspectorModal = ({
     onClose,
     onNavigateAthlete,
 }: {
-    badge: AthleteBadgeProgress | (BadgeDefinition & { tier?: BadgeTier; currentLabel?: string; progressPct?: number; nextTier?: 'bronze' | 'gold' | 'legend' | null; nextRequirement?: string | null });
+    badge:
+        | AthleteBadgeProgress
+        | (BadgeDefinition & {
+              tier?: BadgeTier;
+              currentLabel?: string;
+              progressPct?: number;
+              nextTier?: 'bronze' | 'gold' | 'legend' | null;
+              nextRequirement?: string | null;
+          });
     athleteName?: string;
     holders?: BadgeHolderItem[];
     onClose: () => void;
@@ -278,7 +361,7 @@ export const BadgeInspectorModal = ({
         >
             <div
                 onClick={e => e.stopPropagation()}
-                className="w-full max-w-xl rounded-3xl p-[2px] bg-gradient-to-br shadow-2xl my-auto animate-in fade-in zoom-in-95 duration-200"
+                className="w-full max-w-xl rounded-3xl p-[2px] shadow-2xl my-auto animate-in fade-in zoom-in-95 duration-200"
                 style={{
                     backgroundImage:
                         tier === 'legend'
@@ -300,31 +383,21 @@ export const BadgeInspectorModal = ({
                         <X className="w-5 h-5" />
                     </button>
 
-                    {/* Hero Header */}
-                    <div className="flex items-center gap-4 pr-10">
-                        <div
-                            className={clsx(
-                                'w-20 h-20 rounded-2xl border-2 flex items-center justify-center text-4xl shrink-0 relative',
-                                st.medallionRing
-                            )}
-                        >
-                            <span className={clsx(tier === 'locked' && 'grayscale opacity-50')}>{badge.emoji}</span>
-                            {tier === 'locked' && (
-                                <span className="absolute -bottom-2 -right-2 w-7 h-7 rounded-full bg-slate-900 border border-slate-600 flex items-center justify-center text-slate-300">
-                                    <Lock className="w-3.5 h-3.5" />
-                                </span>
-                            )}
-                        </div>
-                        <div className="space-y-1.5 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
+                    {/* Hero Header with Large 2K Shield Crest */}
+                    <div className="flex flex-col sm:flex-row items-center sm:items-center gap-5 pr-6">
+                        <BadgeShieldEmblem badgeId={badge.id} tier={tier} size="lg" />
+                        <div className="space-y-2 text-center sm:text-left min-w-0">
+                            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                                 <span className={clsx('inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border', st.ribbonBg)}>
                                     {st.icon} {st.label}
                                 </span>
                                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300">
-                                    {cat.emoji} {cat.label}
+                                    {cat.label}
                                 </span>
                             </div>
-                            <h2 className="text-2xl font-black text-white leading-tight">{badge.title}</h2>
+                            <h2 className="text-2xl font-black text-white uppercase tracking-tight leading-tight">
+                                {badge.title}
+                            </h2>
                             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{badge.description}</p>
                         </div>
                     </div>
@@ -420,7 +493,7 @@ export const BadgeInspectorModal = ({
                         })}
                     </div>
 
-                    {/* Optional Holders List (used in Global Catalog on AthleteCards) */}
+                    {/* Optional Holders List (Global Catalog) */}
                     {holders && (
                         <div className="space-y-2.5 pt-2 border-t border-white/10">
                             <div className="text-[11px] font-black uppercase tracking-wider text-slate-400">
