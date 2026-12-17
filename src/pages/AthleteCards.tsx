@@ -130,7 +130,7 @@ export const AthleteCards = () => {
     const [activeTab, setActiveTab] = useState<'cards' | 'badges'>('cards');
     const [tierFilter, setTierFilter] = useState<'all' | CardTier>('all');
     const [search, setSearch] = useState('');
-    const [sortBy, setSortBy] = useState<'ovr' | 'SKI' | 'VIT' | 'COU' | 'DEB' | 'TIR' | 'PAL' | 'badges'>('ovr');
+    const [sortBy, setSortBy] = useState<'ovr' | 'SKI' | 'VIT' | 'COU' | 'DEB' | 'TIR' | 'PAL' | 'POL' | 'FOR' | 'badges'>('ovr');
     const [catalogCategory, setCatalogCategory] = useState<'all' | BadgeCategory>('all');
     const [inspectedCatalogBadge, setInspectedCatalogBadge] = useState<BadgeDefinition | null>(null);
 
@@ -259,15 +259,21 @@ export const AthleteCards = () => {
                                     <option value="DEB" className="bg-slate-900">Tri : DEB (Tir debout)</option>
                                     <option value="TIR" className="bg-slate-900">Tri : TIR (Rapidité tir)</option>
                                     <option value="PAL" className="bg-slate-900">Tri : PAL (Palmarès)</option>
+                                    <option value="POL" className="bg-slate-900">Tri : POL (Polyvalence)</option>
+                                    <option value="FOR" className="bg-slate-900">Tri : FOR (Forme du Moment)</option>
                                     <option value="badges" className="bg-slate-900">Tri : Badges</option>
                                 </select>
                             </div>
                         </div>
                     </div>
 
-                    {/* STAT LEGEND STRIP */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                        {(['SKI', 'VIT', 'PAL', 'COU', 'DEB', 'TIR'] as const).map(code => (
+                    {/* STAT LEGEND STRIP (8 notes · OVR = moyenne des 6 meilleures notes sur 8) */}
+                    <div className="space-y-2">
+                        <div className="text-[11px] text-slate-400 font-semibold flex items-center justify-between px-1">
+                            <span>Note globale <strong className="text-amber-300">OVR</strong> = moyenne des <strong className="text-white">6 meilleures notes sur 8</strong> · Recalcul automatique à chaque nouvelle course</span>
+                        </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {(['SKI', 'VIT', 'PAL', 'POL', 'COU', 'DEB', 'TIR', 'FOR'] as const).map(code => (
                             <div key={code} className="px-3 py-2 rounded-xl bg-slate-900/60 border border-white/10">
                                 <div className="flex items-center gap-1.5">
                                     <span className="font-mono font-black text-xs text-amber-300">{code}</span>
@@ -278,6 +284,7 @@ export const AthleteCards = () => {
                                 </div>
                             </div>
                         ))}
+                    </div>
                     </div>
 
                     {/* FIFA-STYLE COLLECTOR CARDS GRID */}
@@ -444,7 +451,7 @@ export const AthleteCards = () => {
                                         {/* 2x3 Stats Grid (SKI/VIT/PAL left, COU/DEB/TIR right) with center vertical divider */}
                                         <div className="relative grid grid-cols-2 gap-x-5 gap-y-1.5 py-3.5 px-2 font-mono">
                                             <div className={clsx('pointer-events-none absolute top-3 bottom-3 left-1/2 -translate-x-1/2 w-[1px] bg-gradient-to-b', st.divider)} />
-                                            {(['SKI', 'COU', 'VIT', 'DEB', 'PAL', 'TIR'] as const).map(k => (
+                                            {(['SKI', 'COU', 'VIT', 'DEB', 'PAL', 'TIR', 'POL', 'FOR'] as const).map(k => (
                                                 <div
                                                     key={k}
                                                     title={`${CARD_STAT_DESCRIPTIONS[k].name} : ${CARD_STAT_DESCRIPTIONS[k].desc}`}

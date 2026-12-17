@@ -101,7 +101,7 @@ const DIFFICULTY_META: Record<
     legend: {
         label: 'Légende',
         subtitle: 'Expert Absolu',
-        description: 'Chronos exacts, écarts au dixième, détail Couché/Debout, % précis et H2H chirurgicaux !',
+        description: 'Palmarès précis (podiums, victoires, globes, dossards), duels à 4 athlètes, H2H serrés et précision couché/debout !',
         badgeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
         cardActiveClass: 'border-rose-400 bg-gradient-to-br from-rose-500/20 to-amber-500/15 ring-2 ring-rose-400/30',
         icon: Crown,

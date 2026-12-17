@@ -47,9 +47,11 @@ export interface AthleteCardData {
         SKI: number; // Temps de Ski Pur (somme des tours hors tir & classements ski)
         VIT: number; // Vitesse (pointe sur les meilleurs tours & records, hors pires courses)
         PAL: number; // Palmarès (Globes, victoires, podiums, dossards jaunes)
+        POL: number; // Polyvalence Terrains (Meribel montagne, Le Home mer/sable, Feucherolles plaine)
         COU: number; // Précision Tir Couché
         DEB: number; // Précision Tir Debout
         TIR: number; // Rapidité au Pas de Tir
+        FOR: number; // Forme du Moment (même indice que Classement IA)
     };
     races: number;
     wins: number;
@@ -73,6 +75,8 @@ export const CARD_STAT_DESCRIPTIONS: Record<keyof AthleteCardData['stats'], { na
     COU: { name: 'Tir Couché', desc: 'Précision réelle au tir couché' },
     DEB: { name: 'Tir Debout', desc: 'Précision réelle au tir debout' },
     TIR: { name: 'Rapidité Tir', desc: "Vitesse d'exécution et efficacité au pas de tir" },
+    FOR: { name: 'Forme', desc: 'Indice de forme du moment (identique au Classement IA)' },
+    POL: { name: 'Polyvalence', desc: 'Podiums, victoires & temps ski sur Meribel (montagne), Le Home (sable) et Feucherolles (plaine)' },
 };
 
 export const BADGE_CATEGORY_META: Record<BadgeCategory, { label: string; emoji: string }> = {
@@ -703,6 +707,33 @@ export function computeCardsAndBadges(
     const compTrueCleanShoots = new Map<number, number[]>();
     const compEstCleanShoots = new Map<number, number[]>();
     const compRawShoots = new Map<number, number[]>();
+    type RegionKey = 'feucherolles' | 'meribel' | 'le_home';
+    interface RegionPerf {
+        races: number;
+        wins: number;
+        podiums: number;
+        skiWins: number;
+        skiPodiums: number;
+        rankPcts: number[];
+    }
+    const compRegionPerf = new Map<number, Map<RegionKey, RegionPerf>>();
+    const normalizeRegion = (locRaw: string): RegionKey | null => {
+        const clean = locRaw
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim();
+        if (clean.includes('meribel')) return 'meribel';
+        if (clean.includes('home')) return 'le_home';
+        if (clean.includes('feucherolles')) return 'feucherolles';
+        return null;
+    };
+    const ensureRegionPerf = (cid: number, reg: RegionKey): RegionPerf => {
+        if (!compRegionPerf.has(cid)) compRegionPerf.set(cid, new Map());
+        const m = compRegionPerf.get(cid)!;
+        if (!m.has(reg)) m.set(reg, { races: 0, wins: 0, podiums: 0, skiWins: 0, skiPodiums: 0, rankPcts: [] });
+        return m.get(reg)!;
+    };
 
     sortedEvents.forEach(ev => {
         if (ev.type === 'relay') return;
@@ -725,6 +756,7 @@ export function computeCardsAndBadges(
             }
         });
         skiRanking.sort((a, b) => a.skiMs - b.skiMs);
+        const regionKey = normalizeRegion(loc);
         skiRanking.forEach((item, sIdx) => {
             const skiRank = sIdx + 1;
             const skiPct = skiRanking.length > 1 ? ((skiRanking.length - skiRank + 0.5) / skiRanking.length) * 100 : 60;
@@ -732,7 +764,25 @@ export function computeCardsAndBadges(
             compSkiPctRanks.get(item.cid)!.push(skiPct);
             if (!compSkiPaceIdx.has(item.cid)) compSkiPaceIdx.set(item.cid, []);
             compSkiPaceIdx.get(item.cid)!.push((medSki / item.skiMs) * 100);
+
+            if (regionKey) {
+                const rp = ensureRegionPerf(item.cid, regionKey);
+                if (skiRank === 1) rp.skiWins += 1;
+                if (skiRank <= 3) rp.skiPodiums += 1;
+            }
         });
+
+        if (regionKey) {
+            evRaces.forEach((r, rIdx) => {
+                const rank = rIdx + 1;
+                const rp = ensureRegionPerf(r.competitorId, regionKey);
+                rp.races += 1;
+                if (rank === 1) rp.wins += 1;
+                if (rank <= 3) rp.podiums += 1;
+                const pct = evRaces.length > 1 ? ((evRaces.length - rank) / (evRaces.length - 1)) * 100 : 65;
+                rp.rankPcts.push(pct);
+            });
+        }
 
         evRaces.forEach(r => {
             const cid = r.competitorId;
@@ -880,8 +930,43 @@ export function computeCardsAndBadges(
                 PAL = clamp(rawPalWithoutVol + Math.min(5, Math.log2(1 + myRaces.length) * 1.1), 70, 99);
             }
 
-            // Overall Rating (OVR) balanced across all 6 attributes
-            const rawOvr = SKI * 0.24 + VIT * 0.22 + COU * 0.15 + DEB * 0.16 + TIR * 0.10 + PAL * 0.13;
+            // 7. FOR: Forme du Moment (strictly identical to Classement IA — Forme du Moment)
+            const FOR = ai ? clamp(ai.formScore, 0, 99) : clamp(45 + Math.min(18, wins * 5 + podiums * 2), 38, 85);
+
+            // 8. POL: Polyvalence Terrains (Meribel montagne, Le Home mer/sable, Feucherolles plaine)
+            const myRegions = compRegionPerf.get(cid);
+            const computeRegionMastery = (reg: RegionKey): number => {
+                const rp = myRegions?.get(reg);
+                if (!rp || rp.races === 0) return 0;
+                const bestPct = Math.max(...rp.rankPcts);
+                const avgPct = rp.rankPcts.reduce((a, b) => a + b, 0) / rp.rankPcts.length;
+                const rankPart = (bestPct * 0.6 + avgPct * 0.4) * 0.20; // 0..20
+                const winPart = rp.wins > 0 ? Math.min(24, 16 + (rp.wins - 1) * 4) : 0;
+                const podPart = rp.podiums > 0 ? Math.min(18, 12 + (rp.podiums - 1) * 3) : 0;
+                const skiWinPart = rp.skiWins > 0 ? Math.min(16, 11 + (rp.skiWins - 1) * 3) : 0;
+                const skiPodPart = rp.skiPodiums > 0 ? Math.min(10, 7 + (rp.skiPodiums - 1) * 2) : 0;
+                return Math.min(100, 44 + rankPart + winPart + podPart + skiWinPart + skiPodPart);
+            };
+            const regionScores = (['feucherolles', 'meribel', 'le_home'] as RegionKey[])
+                .map(computeRegionMastery)
+                .filter(v => v > 0)
+                .sort((a, b) => b - a);
+            let POL = 38;
+            if (regionScores.length === 1) {
+                POL = clamp(32 + regionScores[0] * 0.25, 38, 57);
+            } else if (regionScores.length === 2) {
+                const blend2 = regionScores[0] * 0.45 + regionScores[1] * 0.55;
+                POL = clamp(34 + blend2 * 0.46, 52, 80);
+            } else if (regionScores.length >= 3) {
+                // Excelling across all 3 contrasting terrains (altitude + sand/sea + flat) unlocks elite 82..99!
+                const blend3 = regionScores[0] * 0.28 + regionScores[1] * 0.34 + regionScores[2] * 0.38;
+                POL = clamp(32 + blend3 * 0.67, 64, 99);
+            }
+
+            // Overall Rating (OVR): average of the 6 BEST stats out of the 8!
+            const all8Stats = [SKI, VIT, PAL, POL, COU, DEB, TIR, FOR];
+            const top6Stats = [...all8Stats].sort((a, b) => b - a).slice(0, 6);
+            const rawOvr = top6Stats.reduce((sum, v) => sum + v, 0) / 6;
             const expFactor = myRaces.length >= 4 ? 1 : 0.91 + myRaces.length * 0.022;
             const ovr = clamp(rawOvr * expFactor, 44, 99);
 
@@ -1068,7 +1153,7 @@ export function computeCardsAndBadges(
                 tier,
                 tierLabel,
                 ovr,
-                stats: { SKI, VIT, PAL, COU, DEB, TIR },
+                stats: { SKI, VIT, PAL, POL, COU, DEB, TIR, FOR },
                 races: myRaces.length,
                 wins,
                 podiums,
@@ -1363,25 +1448,27 @@ export function downloadCardAsPng(card: AthleteCardData): void {
 
     drawDivider(650);
 
-    // 2x3 Stats Grid (SKI, VIT, PAL | COU, DEB, TIR)
+    // 2x4 Stats Grid (SKI, VIT, PAL, POL | COU, DEB, TIR, FOR)
     const leftStats: [string, number][] = [
         ['SKI', card.stats.SKI],
         ['VIT', card.stats.VIT],
         ['PAL', card.stats.PAL],
+        ['POL', card.stats.POL],
     ];
     const rightStats: [string, number][] = [
         ['COU', card.stats.COU],
         ['DEB', card.stats.DEB],
         ['TIR', card.stats.TIR],
+        ['FOR', card.stats.FOR],
     ];
 
-    const vg = ctx.createLinearGradient(W / 2, 680, W / 2, 945);
+    const vg = ctx.createLinearGradient(W / 2, 672, W / 2, 958);
     vg.addColorStop(0, 'rgba(255,255,255,0)');
     vg.addColorStop(0.5, t.border1);
     vg.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.beginPath();
-    ctx.moveTo(W / 2, 684);
-    ctx.lineTo(W / 2, 940);
+    ctx.moveTo(W / 2, 676);
+    ctx.lineTo(W / 2, 954);
     ctx.strokeStyle = vg;
     ctx.lineWidth = 2;
     ctx.stroke();
@@ -1389,17 +1476,17 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     const drawStatRow = (label: string, val: number, colX: number, rowY: number) => {
         ctx.textAlign = 'right';
         ctx.fillStyle = t.accent;
-        ctx.font = '900 54px system-ui, -apple-system, Segoe UI, sans-serif';
+        ctx.font = '900 46px system-ui, -apple-system, Segoe UI, sans-serif';
         ctx.fillText(String(val), colX - 16, rowY);
 
         ctx.textAlign = 'left';
         ctx.fillStyle = 'rgba(255,255,255,0.88)';
-        ctx.font = '800 36px system-ui, -apple-system, Segoe UI, sans-serif';
-        ctx.fillText(label, colX + 12, rowY - 5);
+        ctx.font = '800 32px system-ui, -apple-system, Segoe UI, sans-serif';
+        ctx.fillText(label, colX + 12, rowY - 4);
     };
 
-    leftStats.forEach(([lbl, v], i) => drawStatRow(lbl, v, 240, 748 + i * 86));
-    rightStats.forEach(([lbl, v], i) => drawStatRow(lbl, v, 600, 748 + i * 86));
+    leftStats.forEach(([lbl, v], i) => drawStatRow(lbl, v, 240, 728 + i * 68));
+    rightStats.forEach(([lbl, v], i) => drawStatRow(lbl, v, 600, 728 + i * 68));
 
     // Bottom Career Strip
     roundRect(88, 976, W - 176, 86, 24);
@@ -1428,7 +1515,7 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     link.click();
 }
 
-const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v7';
+const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v8';
 
 export interface CachedCardsResult {
     signature: string;

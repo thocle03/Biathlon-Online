@@ -1,6 +1,7 @@
 import type { BiathlonEvent, Competitor, Race } from '../db/db';
 import { getFirstName } from './formatName';
 import { computeAllGlobes } from './globes';
+import { computeBibCarries } from './bibs';
 
 export type QuizDifficulty = 'easy' | 'medium' | 'legend';
 
@@ -16,6 +17,8 @@ export interface QuizQuestion {
     answerCompetitorId?: number;
     subjectCompetitorIds: number[];
     eventId?: number;
+    /** True ONLY for broad circuit-wide questions (Globes, site records, event winners, 4-way comparisons) — safe as non-focus curveballs */
+    isGlobalCircuitQuestion?: boolean;
 }
 
 export interface QuizConfig {
@@ -46,7 +49,6 @@ interface EnrichedRace {
     errors: number;
     hits: number;
     accuracy: number;
-    laps: { num: number; time: number }[];
     bestLap: { num: number; time: number } | null;
     skiTime: number | null;
 }
@@ -69,10 +71,17 @@ interface AthleteProfile {
     standShots: number;
     standAccuracy: number;
     racesByLoc: Map<string, EnrichedRace[]>;
-    bestLapByLoc: Map<string, { time: number; eventName: string; lapNum: number; eventId: number }>;
-    bestRaceByLocDisc: Map<string, { time: number; eventName: string; loc: string; disc: string; dateStr: string; eventId: number }>;
+    podiumsByLoc: Map<string, number>;
+    winsByLoc: Map<string, number>;
+    podiumsByDisc: Map<string, number>;
     bestRank: number;
     bestRankEvent: EnrichedRace | null;
+    grosGlobes: number;
+    petitsGlobes: number;
+    totalGlobes: number;
+    bestAnnualGlobalRank: { rank: number; year: number; points: number } | null;
+    yellowBibs: number;
+    redBibs: number;
 }
 
 const DISCIPLINE_FR: Record<string, string> = {
@@ -116,24 +125,6 @@ function buildOptions(correct: string, pool: string[]): { options: string[]; cor
     const distractors = shuffle(Array.from(new Set(pool.filter(p => p && p !== correct))));
     if (distractors.length < 3) return null;
     const raw = shuffle([correct, ...distractors.slice(0, 3)]);
-    return { options: raw, correctIndex: raw.indexOf(correct) };
-}
-
-function buildCloseTimeOptions(realMs: number, stepMinMs: number, stepMaxMs: number): { options: string[]; correctIndex: number } | null {
-    const correct = fmtTime(realMs);
-    const offsets = shuffle([-3, -2, -1, 1, 2, 3, 4, -4]);
-    const fakes = new Set<string>();
-    for (const mult of offsets) {
-        if (fakes.size >= 3) break;
-        const delta = mult * (stepMinMs + Math.random() * (stepMaxMs - stepMinMs));
-        const candidate = realMs + delta;
-        if (candidate > 15000) {
-            const formatted = fmtTime(candidate);
-            if (formatted !== correct) fakes.add(formatted);
-        }
-    }
-    if (fakes.size < 3) return null;
-    const raw = shuffle([correct, ...Array.from(fakes).slice(0, 3)]);
     return { options: raw, correctIndex: raw.indexOf(correct) };
 }
 
@@ -205,6 +196,9 @@ export function generateQuizQuestions(
     const eventMap = new Map<number, BiathlonEvent>();
     nonRelayEvents.forEach(e => eventMap.set(e.id!, e));
 
+    const globes = computeAllGlobes(competitors, events, races);
+    const bibTotals = computeBibCarries(events, races).totalsByCompetitor;
+
     // Group & enrich races by event
     const racesByEvent = new Map<number, EnrichedRace[]>();
     const rawByEvent = new Map<number, Race[]>();
@@ -219,6 +213,15 @@ export function generateQuizQuestions(
     const ensureProfile = (cid: number): AthleteProfile => {
         let p = profilesMap.get(cid);
         if (!p) {
+            const gStat = globes.getCompetitorStats(cid);
+            const bStat = bibTotals.get(cid);
+            let bestAnnual: { rank: number; year: number; points: number } | null = null;
+            (gStat?.yearlyRankings || []).forEach(yr => {
+                if (yr.globalPoints > 0 && (!bestAnnual || yr.globalRank < bestAnnual.rank)) {
+                    bestAnnual = { rank: yr.globalRank, year: yr.year, points: yr.globalPoints };
+                }
+            });
+
             p = {
                 id: cid,
                 firstName: compName.get(cid) || 'Inconnu',
@@ -237,10 +240,17 @@ export function generateQuizQuestions(
                 standShots: 0,
                 standAccuracy: 0,
                 racesByLoc: new Map(),
-                bestLapByLoc: new Map(),
-                bestRaceByLocDisc: new Map(),
+                podiumsByLoc: new Map(),
+                winsByLoc: new Map(),
+                podiumsByDisc: new Map(),
                 bestRank: 999,
                 bestRankEvent: null,
+                grosGlobes: gStat?.grosGlobesCount || 0,
+                petitsGlobes: gStat?.petitsGlobesCount || 0,
+                totalGlobes: (gStat?.grosGlobesCount || 0) + (gStat?.petitsGlobesCount || 0),
+                bestAnnualGlobalRank: bestAnnual,
+                yellowBibs: bStat?.yellowBibRaces || 0,
+                redBibs: bStat?.totalRedBibRaces || 0,
             };
             profilesMap.set(cid, p);
         }
@@ -309,7 +319,6 @@ export function generateQuizQuestions(
                 errors,
                 hits,
                 accuracy,
-                laps,
                 bestLap,
                 skiTime,
             };
@@ -317,8 +326,15 @@ export function generateQuizQuestions(
             const prof = ensureProfile(r.competitorId);
             prof.races.push(er);
             prof.racesCount++;
-            if (rank === 1) prof.wins++;
-            if (rank <= 3) prof.podiums++;
+            if (rank === 1) {
+                prof.wins++;
+                prof.winsByLoc.set(loc, (prof.winsByLoc.get(loc) || 0) + 1);
+            }
+            if (rank <= 3) {
+                prof.podiums++;
+                prof.podiumsByLoc.set(loc, (prof.podiumsByLoc.get(loc) || 0) + 1);
+                prof.podiumsByDisc.set(disc, (prof.podiumsByDisc.get(disc) || 0) + 1);
+            }
             if (errors === 0) prof.cleanShoots++;
             prof.totalHits += hits;
             prof.totalShots += totalShots;
@@ -330,26 +346,6 @@ export function generateQuizQuestions(
             const locArr = prof.racesByLoc.get(loc) || [];
             locArr.push(er);
             prof.racesByLoc.set(loc, locArr);
-
-            if (bestLap) {
-                const curLap = prof.bestLapByLoc.get(loc);
-                if (!curLap || bestLap.time < curLap.time) {
-                    prof.bestLapByLoc.set(loc, { time: bestLap.time, eventName: ev.name, lapNum: bestLap.num, eventId: ev.id! });
-                }
-            }
-
-            const keyLD = `${loc}::${disc}`;
-            const curBest = prof.bestRaceByLocDisc.get(keyLD);
-            if (!curBest || er.totalTime < curBest.time) {
-                prof.bestRaceByLocDisc.set(keyLD, {
-                    time: er.totalTime,
-                    eventName: ev.name,
-                    loc,
-                    disc,
-                    dateStr: fmtDateShort(ev.date),
-                    eventId: ev.id!,
-                });
-            }
 
             if (rank < prof.bestRank) {
                 prof.bestRank = rank;
@@ -392,14 +388,398 @@ export function generateQuizQuestions(
         }
     });
 
-    const globes = computeAllGlobes(competitors, events, races);
     const pool: QuizQuestion[] = [];
-
     const isFocusedOrRegular = (cid: number) =>
         (focusCompetitorId !== null && cid === focusCompetitorId) || (profilesMap.get(cid)?.racesCount || 0) >= 5;
 
     // =========================================================================
-    // A. EVENT-BASED QUESTIONS (Easy, Medium, Legend)
+    // A. RICH PALMARÈS & CAREER QUESTIONS (Easy, Medium, Legend)
+    // =========================================================================
+    for (const prof of allProfiles) {
+        if (!isFocusedOrRegular(prof.id)) continue;
+
+        // 1. Career Podiums (Easy: wide ±3-5 | Medium: ±2-3 | Legend: razor-close ±1-2)
+        if (prof.racesCount >= 4) {
+            const stepsByDiff: Record<QuizDifficulty, number[]> = {
+                easy: [-6, -4, 4, 6, 9, -8],
+                medium: [-4, -2, 2, 4, 6, -5],
+                legend: [-2, -1, 1, 2, 3, -3],
+            };
+            (['easy', 'medium', 'legend'] as QuizDifficulty[]).forEach(diff => {
+                const built = buildCloseNumberOptions(
+                    prof.podiums,
+                    0,
+                    60,
+                    stepsByDiff[diff],
+                    v => `${v} podium${v > 1 ? 's' : ''}`
+                );
+                if (built) {
+                    pool.push({
+                        id: `${diff}-podiums-${prof.id}`,
+                        difficulty: diff,
+                        category: '🏅 Palmarès Podiums',
+                        categoryColor: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30',
+                        prompt: `Combien de podiums (Top 3) ${prof.firstName} compte-t-il en carrière ?`,
+                        ...built,
+                        explanation: `${prof.firstName} totalise ${prof.podiums} podium${prof.podiums > 1 ? 's' : ''} (dont ${prof.wins} victoire${prof.wins > 1 ? 's' : ''}) en ${prof.racesCount} courses.`,
+                        subjectCompetitorIds: [prof.id],
+                    });
+                }
+            });
+        }
+
+        // 2. Career Wins (Medium & Legend)
+        if (prof.racesCount >= 5 && prof.wins >= 1) {
+            (['medium', 'legend'] as QuizDifficulty[]).forEach(diff => {
+                const steps = diff === 'legend' ? [-2, -1, 1, 2, 3] : [-4, -2, 2, 4, 6];
+                const built = buildCloseNumberOptions(
+                    prof.wins,
+                    0,
+                    40,
+                    steps,
+                    v => `${v} victoire${v > 1 ? 's' : ''}`
+                );
+                if (built) {
+                    pool.push({
+                        id: `${diff}-wins-${prof.id}`,
+                        difficulty: diff,
+                        category: '🥇 Palmarès Victoires',
+                        categoryColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+                        prompt: `Combien de victoires officielles ${prof.firstName} a-t-il remportées en carrière ?`,
+                        ...built,
+                        explanation: `${prof.firstName} s'est imposé à ${prof.wins} reprise${prof.wins > 1 ? 's' : ''} en carrière.`,
+                        subjectCompetitorIds: [prof.id],
+                    });
+                }
+            });
+        }
+
+        // 3. Career Clean Shoots (0 faute) — Medium & Legend
+        if (prof.racesCount >= 5) {
+            const built = buildCloseNumberOptions(
+                prof.cleanShoots,
+                0,
+                25,
+                [-2, -1, 1, 2, 3],
+                v => (v === 0 ? 'Aucun sans-faute' : `${v} sans-faute`)
+            );
+            if (built) {
+                pool.push({
+                    id: `leg-clean-${prof.id}`,
+                    difficulty: 'legend',
+                    category: '🎯 Palmarès Tir',
+                    categoryColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+                    prompt: `Combien de courses sans aucune faute au tir (10/10 ou 20/20) ${prof.firstName} a-t-il réalisées ?`,
+                    ...built,
+                    explanation: `${prof.firstName} compte ${prof.cleanShoots} course${prof.cleanShoots > 1 ? 's' : ''} avec 0 faute au tir.`,
+                    subjectCompetitorIds: [prof.id],
+                });
+            }
+        }
+
+        // 4. Total Career Starts (Easy & Legend)
+        if (prof.racesCount >= 5) {
+            (['easy', 'legend'] as QuizDifficulty[]).forEach(diff => {
+                const steps = diff === 'legend' ? [-3, -2, -1, 1, 2, 3] : [-7, -5, -3, 4, 6, 9];
+                const built = buildCloseNumberOptions(
+                    prof.racesCount,
+                    1,
+                    99,
+                    steps,
+                    v => `${v} courses`
+                );
+                if (built) {
+                    pool.push({
+                        id: `${diff}-starts-${prof.id}`,
+                        difficulty: diff,
+                        category: '❄️ Expérience',
+                        categoryColor: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30',
+                        prompt: `Combien de courses (hors relais) ${prof.firstName} a-t-il disputées dans toute la base ?`,
+                        ...built,
+                        explanation: `${prof.firstName} a pris ${prof.racesCount} départs officiels (${prof.podiums} podium${prof.podiums > 1 ? 's' : ''}).`,
+                        subjectCompetitorIds: [prof.id],
+                    });
+                }
+            });
+        }
+
+        // 5. Total Crystal Globes won (Medium & Legend)
+        if (prof.totalGlobes >= 1) {
+            const built = buildCloseNumberOptions(
+                prof.totalGlobes,
+                0,
+                30,
+                [-2, -1, 1, 2, 3],
+                v => (v === 0 ? 'Aucun globe' : `${v} Globe${v > 1 ? 's' : ''}`)
+            );
+            if (built) {
+                pool.push({
+                    id: `leg-globes-${prof.id}`,
+                    difficulty: 'legend',
+                    category: '🔮 Palmarès Globes',
+                    categoryColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
+                    prompt: `Combien de Globes de Cristal au total (Gros + Petits) ${prof.firstName} a-t-il soulevés ?`,
+                    ...built,
+                    explanation: `${prof.firstName} possède ${prof.totalGlobes} Globe${prof.totalGlobes > 1 ? 's' : ''} (${prof.grosGlobes} Gros + ${prof.petitsGlobes} Petit${prof.petitsGlobes > 1 ? 's' : ''}).`,
+                    subjectCompetitorIds: [prof.id],
+                });
+            }
+        }
+
+        // 6. Best Annual Super Classement Général rank (Easy & Medium)
+        if (prof.bestAnnualGlobalRank) {
+            const best = prof.bestAnnualGlobalRank;
+            const built = buildCloseNumberOptions(
+                best.rank,
+                1,
+                12,
+                [-2, -1, 1, 2, 3],
+                v => `${v}${v === 1 ? 'er' : 'e'}`
+            );
+            if (built) {
+                pool.push({
+                    id: `med-bestyearrank-${prof.id}`,
+                    difficulty: 'medium',
+                    category: '🌍 Super Classement',
+                    categoryColor: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30',
+                    prompt: `Quel est le meilleur classement final de ${prof.firstName} au Super Classement Général annuel ?`,
+                    ...built,
+                    explanation: `${prof.firstName} a atteint la ${best.rank}${best.rank === 1 ? 're' : 'e'} place mondiale lors de la saison ${best.year} (${best.points} pts).`,
+                    subjectCompetitorIds: [prof.id],
+                });
+            }
+        }
+
+        // 7. Best Single-Race Rank (Easy — great for non-winners!)
+        if (prof.bestRankEvent && prof.racesCount >= 4) {
+            const built = buildCloseNumberOptions(
+                prof.bestRank,
+                1,
+                8,
+                [-2, -1, 1, 2, 3],
+                v => `${v}${v === 1 ? 'er' : 'e'}`
+            );
+            if (built) {
+                pool.push({
+                    id: `easy-bestrank-${prof.id}`,
+                    difficulty: 'easy',
+                    category: '🏅 Meilleur Rang',
+                    categoryColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+                    prompt: `Quel est le meilleur classement jamais atteint par ${prof.firstName} sur une course ?`,
+                    ...built,
+                    explanation: `${prof.firstName} a signé sa meilleure place (${prof.bestRank}${prof.bestRank === 1 ? 'er' : 'e'}) lors de "${prof.bestRankEvent.event.name}".`,
+                    subjectCompetitorIds: [prof.id],
+                });
+            }
+        }
+
+        // 8. Yellow/Red Bib Carries (Legend)
+        if (prof.yellowBibs >= 1) {
+            const built = buildCloseNumberOptions(
+                prof.yellowBibs,
+                0,
+                35,
+                [-3, -2, -1, 1, 2, 4],
+                v => `${v} course${v > 1 ? 's' : ''}`
+            );
+            if (built) {
+                pool.push({
+                    id: `leg-yellow-${prof.id}`,
+                    difficulty: 'legend',
+                    category: '💛 Dossard Jaune',
+                    categoryColor: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30',
+                    prompt: `Sur combien de courses ${prof.firstName} a-t-il pris le départ avec le Dossard Jaune de N°1 ?`,
+                    ...built,
+                    explanation: `${prof.firstName} a porté le Dossard Jaune au départ de ${prof.yellowBibs} course${prof.yellowBibs > 1 ? 's' : ''}.`,
+                    subjectCompetitorIds: [prof.id],
+                });
+            }
+        }
+
+        // 9. Site-specific podium count (Legend)
+        prof.podiumsByLoc.forEach((pCount, loc) => {
+            if (pCount < 2) return;
+            const built = buildCloseNumberOptions(
+                pCount,
+                0,
+                30,
+                [-2, -1, 1, 2, 3],
+                v => `${v} podium${v > 1 ? 's' : ''}`
+            );
+            if (built) {
+                pool.push({
+                    id: `leg-locpod-${prof.id}-${loc}`,
+                    difficulty: 'legend',
+                    category: '📍 Palmarès Site',
+                    categoryColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+                    prompt: `Combien de podiums ${prof.firstName} a-t-il décrochés sur le site de ${loc} ?`,
+                    ...built,
+                    explanation: `${prof.firstName} compte ${pCount} podiums (dont ${prof.winsByLoc.get(loc) || 0} victoire${(prof.winsByLoc.get(loc) || 0) > 1 ? 's' : ''}) à ${loc}.`,
+                    subjectCompetitorIds: [prof.id],
+                });
+            }
+        });
+
+        // 10. Career Shooting Accuracy (Medium: ±7-12% | Legend: ±4-6%, rounded to integer % — doable!)
+        if (prof.totalShots >= 40) {
+            const rounded = Math.round(prof.careerAccuracy);
+            const medBuilt = buildCloseNumberOptions(rounded, 25, 100, [-12, -7, 7, 12, -16, 16], v => `${v}%`);
+            if (medBuilt) {
+                pool.push({
+                    id: `med-acc-${prof.id}`,
+                    difficulty: 'medium',
+                    category: '🎯 Précision Tir',
+                    categoryColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+                    prompt: `Quelle est la précision moyenne en carrière de ${prof.firstName} au pas de tir ?`,
+                    ...medBuilt,
+                    explanation: `${prof.firstName} affiche ${prof.careerAccuracy.toFixed(1)}% de réussite (${prof.totalHits}/${prof.totalShots} cibles blanchies).`,
+                    subjectCompetitorIds: [prof.id],
+                });
+            }
+
+            // Legend: Prone vs Standing accuracy rounded to integer (±4-6%)
+            if (prof.standShots >= 25) {
+                const isProne = prof.id % 2 === 0;
+                const val = Math.round(isProne ? prof.proneAccuracy : prof.standAccuracy);
+                const label = isProne ? 'tir couché' : 'tir debout';
+                const hits = isProne ? prof.proneHits : prof.standHits;
+                const shots = isProne ? prof.proneShots : prof.standShots;
+                const built = buildCloseNumberOptions(val, 20, 100, [-7, -4, 4, 7, -10, 10], v => `${v}%`);
+                if (built) {
+                    pool.push({
+                        id: `leg-stance-${prof.id}`,
+                        difficulty: 'legend',
+                        category: '🎯 Spécialité Tir',
+                        categoryColor: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
+                        prompt: `En ${label}, quel est le pourcentage de réussite en carrière de ${prof.firstName} ?`,
+                        ...built,
+                        explanation: `En ${label}, ${prof.firstName} réussit ${(isProne ? prof.proneAccuracy : prof.standAccuracy).toFixed(1)}% (${hits}/${shots} cibles).`,
+                        subjectCompetitorIds: [prof.id],
+                    });
+                }
+            }
+        }
+
+        // 11. Favorite Site (Easy)
+        if (allLocations.length >= 3 && prof.racesByLoc.size >= 2) {
+            const sortedLocs = Array.from(prof.racesByLoc.entries()).sort((a, b) => b[1].length - a[1].length);
+            if (sortedLocs[0][1].length > sortedLocs[1][1].length) {
+                const favLoc = sortedLocs[0][0];
+                const extraLocs = [...allLocations, 'Annecy', 'Les Contamines'];
+                const built = buildOptions(favLoc, extraLocs);
+                if (built) {
+                    pool.push({
+                        id: `easy-favloc-${prof.id}`,
+                        difficulty: 'easy',
+                        category: '📍 Terrain Fétiche',
+                        categoryColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+                        prompt: `Sur quel parcours ${prof.firstName} a-t-il disputé le plus grand nombre de courses ?`,
+                        ...built,
+                        explanation: `${prof.firstName} a pris ${sortedLocs[0][1].length} départs à ${favLoc} (sur ${prof.racesCount} courses).`,
+                        subjectCompetitorIds: [prof.id],
+                    });
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // B. 4-WAY PALMARÈS COMPARISONS (Global Circuit Questions — Medium & Legend!)
+    // =========================================================================
+    const buildFourWayComparison = (
+        idPrefix: string,
+        diff: QuizDifficulty,
+        category: string,
+        categoryColor: string,
+        promptText: string,
+        candidates: AthleteProfile[],
+        getVal: (p: AthleteProfile) => number,
+        formatVal: (p: AthleteProfile, v: number) => string,
+        countToGenerate = 4
+    ) => {
+        const eligible = candidates.filter(p => getVal(p) > 0);
+        if (eligible.length < 4) return;
+        for (let i = 0; i < countToGenerate; i++) {
+            const group = shuffle(eligible).slice(0, 4).sort((a, b) => getVal(b) - getVal(a));
+            // Must have a strictly unique winner in the 4-athlete group
+            if (getVal(group[0]) <= getVal(group[1])) continue;
+            const winner = group[0];
+            const runnerUp = group[1];
+            const opts = shuffle(group.map(p => p.firstName));
+            pool.push({
+                id: `${idPrefix}-${winner.id}-${i}`,
+                difficulty: diff,
+                category,
+                categoryColor,
+                prompt: promptText,
+                options: opts,
+                correctIndex: opts.indexOf(winner.firstName),
+                explanation: `${winner.firstName} devance le groupe avec ${formatVal(winner, getVal(winner))} (devant ${runnerUp.firstName} : ${formatVal(runnerUp, getVal(runnerUp))}).`,
+                answerCompetitorId: winner.id,
+                subjectCompetitorIds: group.map(p => p.id),
+                isGlobalCircuitQuestion: true,
+            });
+        }
+    };
+
+    buildFourWayComparison(
+        'leg-cmp-pod',
+        'legend',
+        '🏅 Duel Palmarès',
+        'bg-yellow-500/20 text-yellow-300 border-yellow-500/30',
+        'Parmi ces 4 athlètes, qui compte le plus grand nombre de podiums en carrière ?',
+        activeProfiles,
+        p => p.podiums,
+        (_, v) => `${v} podium${v > 1 ? 's' : ''}`,
+        5
+    );
+    buildFourWayComparison(
+        'leg-cmp-stand',
+        'legend',
+        '🎯 Duel Debout',
+        'bg-blue-500/20 text-blue-300 border-blue-500/30',
+        'Parmi ces 4 athlètes, qui affiche la meilleure précision au tir debout en carrière ?',
+        activeProfiles.filter(p => p.standShots >= 25),
+        p => Math.round(p.standAccuracy * 10) / 10,
+        (_, v) => `${v.toFixed(1)}%`,
+        5
+    );
+    buildFourWayComparison(
+        'leg-cmp-prone',
+        'legend',
+        '🎯 Duel Couché',
+        'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+        'Parmi ces 4 athlètes, qui affiche la meilleure précision au tir couché en carrière ?',
+        activeProfiles.filter(p => p.proneShots >= 25),
+        p => Math.round(p.proneAccuracy * 10) / 10,
+        (_, v) => `${v.toFixed(1)}%`,
+        4
+    );
+    buildFourWayComparison(
+        'med-cmp-starts',
+        'medium',
+        '❄️ Duel Expérience',
+        'bg-indigo-500/20 text-indigo-300 border-indigo-500/30',
+        'Parmi ces 4 athlètes, qui a disputé le plus grand nombre de courses officielles ?',
+        activeProfiles,
+        p => p.racesCount,
+        (_, v) => `${v} courses`,
+        4
+    );
+    buildFourWayComparison(
+        'leg-cmp-clean',
+        'legend',
+        '🎯 Duel Sans-Faute',
+        'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+        'Parmi ces 4 athlètes, qui compte le plus de courses sans-faute (0 faute au tir) ?',
+        activeProfiles,
+        p => p.cleanShoots,
+        (_, v) => `${v} sans-faute`,
+        4
+    );
+
+    // =========================================================================
+    // C. EVENT-BASED QUESTIONS (Clean, Doable — Who Won / Podium / Ski / Lap / Best Shooter)
     // =========================================================================
     racesByEvent.forEach((list, evId) => {
         const ev = eventMap.get(evId)!;
@@ -409,7 +789,7 @@ export function generateQuizQuestions(
         const participantNames = list.map(r => r.firstName);
         const eventDistractors = participantNames.length >= 4 ? participantNames : distractorNamesPool;
 
-        // 1. [EASY] Winner of an event
+        // 1. [EASY] Winner of an event (Global Circuit Question)
         if (list.length >= 3) {
             const w = list[0];
             if (isFocusedOrRegular(w.competitorId)) {
@@ -427,17 +807,16 @@ export function generateQuizQuestions(
                         answerCompetitorId: w.competitorId,
                         subjectCompetitorIds: [w.competitorId],
                         eventId: evId,
+                        isGlobalCircuitQuestion: true,
                     });
                 }
             }
         }
 
-        // 2. [EASY] Who finished on the Podium (2nd or 3rd spotlighted against non-podium finishers!)
+        // 2. [EASY] Who finished on the Podium (2nd or 3rd spotlighted!)
         if (list.length >= 5) {
             const nonPodiumNames = list.slice(3).map(r => r.firstName);
-            const extraNonPodium = distractorNamesPool.filter(
-                n => !list.slice(0, 3).some(p => p.firstName === n)
-            );
+            const extraNonPodium = distractorNamesPool.filter(n => !list.slice(0, 3).some(p => p.firstName === n));
             const safeDistractors = nonPodiumNames.length >= 3 ? nonPodiumNames : [...nonPodiumNames, ...extraNonPodium];
 
             for (const podiumIdx of [1, 2]) {
@@ -452,16 +831,17 @@ export function generateQuizQuestions(
                         categoryColor: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30',
                         prompt: `Parmi ces athlètes, lequel est monté sur le podium (Top 3) de "${ev.name}" (${loc}, ${dateStr}) ?`,
                         ...built,
-                        explanation: `${p.firstName} a pris une belle ${p.rank}e place en ${fmtTime(p.totalTime)} (${p.hits}/${p.totalShots}) sur cette course.`,
+                        explanation: `${p.firstName} a pris la ${p.rank}e place en ${fmtTime(p.totalTime)} (${p.hits}/${p.totalShots}).`,
                         answerCompetitorId: p.competitorId,
                         subjectCompetitorIds: [p.competitorId],
                         eventId: evId,
+                        isGlobalCircuitQuestion: true,
                     });
                 }
             }
         }
 
-        // 3. [EASY] Clean shoot hero in an event
+        // 3. [EASY] Only Clean Shoot Hero in an event
         const cleanOnes = list.filter(r => r.errors === 0);
         const imperfectOnes = list.filter(r => r.errors > 0).map(r => r.firstName);
         if (cleanOnes.length === 1 && imperfectOnes.length >= 3) {
@@ -473,17 +853,18 @@ export function generateQuizQuestions(
                     difficulty: 'easy',
                     category: '🎯 Sans-Faute',
                     categoryColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-                    prompt: `Sur "${ev.name}" (${dateStr}), qui est le seul athlète à avoir signé un tir parfait (${hero.hits}/${hero.totalShots}) ?`,
+                    prompt: `Sur "${ev.name}" (${dateStr}), qui est le seul athlète à avoir signé un sans-faute (${hero.hits}/${hero.totalShots}) ?`,
                     ...built,
-                    explanation: `${hero.firstName} a réalisé un sans-faute (${hero.hits}/${hero.totalShots}) et terminé ${hero.rank}${hero.rank === 1 ? 'er' : 'e'}.`,
+                    explanation: `${hero.firstName} a réalisé un tir parfait (${hero.hits}/${hero.totalShots}) et terminé ${hero.rank}${hero.rank === 1 ? 'er' : 'e'}.`,
                     answerCompetitorId: hero.competitorId,
                     subjectCompetitorIds: [hero.competitorId],
                     eventId: evId,
+                    isGlobalCircuitQuestion: true,
                 });
             }
         }
 
-        // 4. [MEDIUM] Runner-up (2nd) or 3rd place — huge diversity booster!
+        // 4. [MEDIUM & LEGEND] 2nd or 3rd place on an event
         if (list.length >= 4) {
             const second = list[1];
             const third = list[2];
@@ -498,10 +879,11 @@ export function generateQuizQuestions(
                         categoryColor: 'bg-slate-400/20 text-slate-200 border-slate-400/30',
                         prompt: `Qui a terminé 2e (juste derrière ${list[0].firstName}) lors de "${ev.name}" (${loc}, ${dateStr}) ?`,
                         ...built,
-                        explanation: `${second.firstName} a fini 2e à +${(second.gapMs / 1000).toFixed(1)}s de ${list[0].firstName} avec ${second.hits}/${second.totalShots} au tir.`,
+                        explanation: `${second.firstName} a fini 2e à +${(second.gapMs / 1000).toFixed(1)}s de ${list[0].firstName} (${second.hits}/${second.totalShots}).`,
                         answerCompetitorId: second.competitorId,
                         subjectCompetitorIds: [second.competitorId, list[0].competitorId],
                         eventId: evId,
+                        isGlobalCircuitQuestion: true,
                     });
                 }
             }
@@ -510,22 +892,23 @@ export function generateQuizQuestions(
                 const built = buildOptions(third.firstName, others.length >= 4 ? others : distractorNamesPool.filter(n => n !== list[0].firstName && n !== second.firstName));
                 if (built) {
                     pool.push({
-                        id: `med-3rd-${evId}`,
-                        difficulty: 'medium',
+                        id: `leg-3rd-${evId}`,
+                        difficulty: 'legend',
                         category: '🥉 Podium',
                         categoryColor: 'bg-orange-500/20 text-orange-300 border-orange-500/30',
-                        prompt: `Qui a complété le podium (3e place) de "${ev.name}" (${loc}, ${dateStr}) ?`,
+                        prompt: `Qui a pris la 3e place sur "${ev.name}" (${loc}, ${dateStr}) ?`,
                         ...built,
-                        explanation: `${third.firstName} a pris la 3e place en ${fmtTime(third.totalTime)} (${third.hits}/${third.totalShots}).`,
+                        explanation: `${third.firstName} a complété le podium en ${fmtTime(third.totalTime)} (${third.hits}/${third.totalShots}).`,
                         answerCompetitorId: third.competitorId,
                         subjectCompetitorIds: [third.competitorId],
                         eventId: evId,
+                        isGlobalCircuitQuestion: true,
                     });
                 }
             }
         }
 
-        // 5. [MEDIUM] Fastest pure ski time in the event
+        // 5. [MEDIUM] Fastest pure ski time in the event (WHO, not exact clock!)
         const withSki = list.filter(r => r.skiTime !== null);
         if (withSki.length >= 4) {
             const bestSki = [...withSki].sort((a, b) => (a.skiTime || 0) - (b.skiTime || 0))[0];
@@ -539,19 +922,20 @@ export function generateQuizQuestions(
                         categoryColor: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
                         prompt: `Lors de "${ev.name}" (${loc}, ${dateStr}), qui a signé le meilleur temps de ski pur (hors tir) ?`,
                         ...built,
-                        explanation: `${bestSki.firstName} a été le plus rapide sur les skis en ${fmtTime(bestSki.skiTime!)} (classement final : ${bestSki.rank}${bestSki.rank === 1 ? 'er' : 'e'}).`,
+                        explanation: `${bestSki.firstName} a été le plus rapide sur les skis en ${fmtTime(bestSki.skiTime!)} (rang final : ${bestSki.rank}${bestSki.rank === 1 ? 'er' : 'e'}).`,
                         answerCompetitorId: bestSki.competitorId,
                         subjectCompetitorIds: [bestSki.competitorId],
                         eventId: evId,
+                        isGlobalCircuitQuestion: true,
                     });
                 }
             }
         }
 
-        // 6. [MEDIUM] Fastest lap in the event
+        // 6. [MEDIUM] Fastest lap in the event (WHO)
         const withLap = list.filter(r => r.bestLap !== null);
         if (withLap.length >= 4) {
-            const bestLapRacer = [...withLap].sort((a, b) => (a.bestLap!.time) - (b.bestLap!.time))[0];
+            const bestLapRacer = [...withLap].sort((a, b) => a.bestLap!.time - b.bestLap!.time)[0];
             if (isFocusedOrRegular(bestLapRacer.competitorId)) {
                 const built = buildOptions(bestLapRacer.firstName, withLap.map(r => r.firstName));
                 if (built) {
@@ -562,16 +946,17 @@ export function generateQuizQuestions(
                         categoryColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
                         prompt: `Sur "${ev.name}" (${loc}, ${dateStr}), qui a claqué le tour le plus rapide de la journée ?`,
                         ...built,
-                        explanation: `${bestLapRacer.firstName} a signé le meilleur tour en ${fmtTime(bestLapRacer.bestLap!.time)} lors du Tour ${bestLapRacer.bestLap!.num}.`,
+                        explanation: `${bestLapRacer.firstName} a signé le meilleur tour en ${fmtTime(bestLapRacer.bestLap!.time)} (Tour ${bestLapRacer.bestLap!.num}).`,
                         answerCompetitorId: bestLapRacer.competitorId,
                         subjectCompetitorIds: [bestLapRacer.competitorId],
                         eventId: evId,
+                        isGlobalCircuitQuestion: true,
                     });
                 }
             }
         }
 
-        // 7. [MEDIUM] Unique best shooter in the event
+        // 7. [MEDIUM] Unique best shooter in the event (WHO)
         if (list.length >= 4) {
             const maxHits = Math.max(...list.map(r => r.hits));
             const bestShooters = list.filter(r => r.hits === maxHits);
@@ -584,417 +969,49 @@ export function generateQuizQuestions(
                         difficulty: 'medium',
                         category: '🎯 Meilleur Tireur',
                         categoryColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-                        prompt: `Sur "${ev.name}" (${dateStr}), qui a réalisé la meilleure copie au pas de tir (${bs.hits}/${bs.totalShots}) ?`,
+                        prompt: `Sur "${ev.name}" (${dateStr}), qui a réalisé la meilleure copie au tir (${bs.hits}/${bs.totalShots}) ?`,
                         ...built,
-                        explanation: `${bs.firstName} a dominé le pas de tir avec ${bs.hits}/${bs.totalShots} (${bs.accuracy.toFixed(0)}%), terminant ${bs.rank}${bs.rank === 1 ? 'er' : 'e'}.`,
+                        explanation: `${bs.firstName} a dominé le pas de tir avec ${bs.hits}/${bs.totalShots} (${bs.accuracy.toFixed(0)}%).`,
                         answerCompetitorId: bs.competitorId,
                         subjectCompetitorIds: [bs.competitorId],
                         eventId: evId,
+                        isGlobalCircuitQuestion: true,
                     });
                 }
             }
         }
 
-        // 8. [MEDIUM] Shooting score of an active athlete on this race
-        for (const r of list) {
-            if (!isFocusedOrRegular(r.competitorId)) continue;
-            // For non-focus mode, pick only 1-2 racers per event to keep pool balanced
-            if (focusCompetitorId !== null && r.competitorId !== focusCompetitorId) continue;
-            const built = buildCloseNumberOptions(
-                r.hits,
-                0,
-                r.totalShots,
-                [-3, -2, -1, 1, 2, 3],
-                v => `${v}/${r.totalShots}`
-            );
-            if (built) {
-                pool.push({
-                    id: `med-score-${evId}-${r.competitorId}`,
-                    difficulty: 'medium',
-                    category: '🎯 Score au Tir',
-                    categoryColor: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
-                    prompt: `Quel score au tir ${r.firstName} a-t-il réalisé sur "${ev.name}" (${loc}, ${dateStr}) ?`,
-                    ...built,
-                    explanation: `${r.firstName} a signé ${r.hits}/${r.totalShots} (${r.errors} faute${r.errors > 1 ? 's' : ''}) et terminé ${r.rank}${r.rank === 1 ? 'er' : 'e'}.`,
-                    subjectCompetitorIds: [r.competitorId],
-                    eventId: evId,
-                });
-            }
-        }
-
-        // 9. [LEGEND] Exact gap between 1st and 2nd
-        if (list.length >= 2 && list[1].gapMs > 0) {
-            const gapSec = Math.round(list[1].gapMs / 100) / 10;
-            const stepChoices = gapSec < 8 ? [-2.1, -1.2, -0.6, 0.7, 1.4, 2.3, 3.1] : [-5.2, -2.8, -1.4, 1.6, 3.1, 5.4, 7.2];
-            const built = buildCloseNumberOptions(
-                gapSec,
-                0.1,
-                999,
-                stepChoices,
-                v => `+${v.toFixed(1)}s`
-            );
-            if (built) {
-                pool.push({
-                    id: `leg-gap-${evId}`,
-                    difficulty: 'legend',
-                    category: '🔥 Écart au Dixième',
-                    categoryColor: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
-                    prompt: `Sur "${ev.name}" (${dateStr}), avec quel écart exact ${list[0].firstName} a-t-il devancé ${list[1].firstName} ?`,
-                    ...built,
-                    explanation: `${list[0].firstName} (${fmtTime(list[0].totalTime)}) a battu ${list[1].firstName} (${fmtTime(list[1].totalTime)}) pour exactement +${gapSec.toFixed(1)}s !`,
-                    subjectCompetitorIds: [list[0].competitorId, list[1].competitorId],
-                    eventId: evId,
-                });
-            }
-        }
-
-        // 10. [LEGEND] Exact Prone / Standing breakdown on a race
-        for (const r of list) {
-            if (!isFocusedOrRegular(r.competitorId)) continue;
-            if (focusCompetitorId === null && r.rank > 4) continue;
-            const maxHalf = r.totalShots / 2;
-            const pHits = maxHalf - r.proneErrors;
-            const sHits = maxHalf - r.standErrors;
-            const correct = `${pHits}/${maxHalf} Couché • ${sHits}/${maxHalf} Debout`;
-            const fakeCombos: string[] = [];
-            for (const [dp, ds] of [[-1, 1], [1, -1], [0, -1], [-1, 0], [0, 1], [1, 0], [-2, 1], [1, -2]]) {
-                const np = pHits + dp;
-                const ns = sHits + ds;
-                if (np >= 0 && np <= maxHalf && ns >= 0 && ns <= maxHalf) {
-                    const str = `${np}/${maxHalf} Couché • ${ns}/${maxHalf} Debout`;
-                    if (str !== correct) fakeCombos.push(str);
-                }
-            }
-            const built = buildOptions(correct, fakeCombos);
-            if (built) {
-                pool.push({
-                    id: `leg-splitshot-${evId}-${r.competitorId}`,
-                    difficulty: 'legend',
-                    category: '🎯 Détail Tir',
-                    categoryColor: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30',
-                    prompt: `Sur "${ev.name}" (${dateStr}), quel a été le détail exact Couché / Debout de ${r.firstName} ?`,
-                    ...built,
-                    explanation: `${r.firstName} a réussi ${pHits}/${maxHalf} au couché puis ${sHits}/${maxHalf} au debout (total ${r.hits}/${r.totalShots}).`,
-                    subjectCompetitorIds: [r.competitorId],
-                    eventId: evId,
-                });
-            }
-        }
-
-        // 11. [LEGEND] Exact finishing rank in a crowded race
-        if (list.length >= 6) {
-            for (const r of list) {
-                if (!isFocusedOrRegular(r.competitorId)) continue;
-                if (focusCompetitorId === null && r.rank === 1) continue; // avoid repeating winners
+        // 8. [MEDIUM] Focus-only shooting score of the FOCUSED athlete (never asked about someone else in focus mode!)
+        if (focusCompetitorId !== null) {
+            const r = list.find(x => x.competitorId === focusCompetitorId);
+            if (r) {
                 const built = buildCloseNumberOptions(
-                    r.rank,
-                    1,
-                    list.length,
-                    [-2, -1, 1, 2, 3, -3],
-                    v => `${v}${v === 1 ? 'er' : 'e'}`
+                    r.hits,
+                    0,
+                    r.totalShots,
+                    [-3, -2, -1, 1, 2, 3],
+                    v => `${v}/${r.totalShots}`
                 );
                 if (built) {
                     pool.push({
-                        id: `leg-rank-${evId}-${r.competitorId}`,
-                        difficulty: 'legend',
-                        category: '📊 Classement Exact',
-                        categoryColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-                        prompt: `À quelle place exacte ${r.firstName} a-t-il terminé sur "${ev.name}" (${loc}, ${dateStr} • ${list.length} partants) ?`,
+                        id: `med-score-${evId}-${r.competitorId}`,
+                        difficulty: 'medium',
+                        category: '🎯 Score au Tir',
+                        categoryColor: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
+                        prompt: `Quel score au tir ${r.firstName} a-t-il réalisé sur "${ev.name}" (${loc}, ${dateStr}) ?`,
                         ...built,
-                        explanation: `${r.firstName} a pris la ${r.rank}${r.rank === 1 ? 're' : 'e'} place en ${fmtTime(r.totalTime)} (${r.hits}/${r.totalShots}).`,
+                        explanation: `${r.firstName} a signé ${r.hits}/${r.totalShots} (${r.errors} faute${r.errors > 1 ? 's' : ''}) et terminé ${r.rank}${r.rank === 1 ? 'er' : 'e'}.`,
                         subjectCompetitorIds: [r.competitorId],
                         eventId: evId,
+                        isGlobalCircuitQuestion: false,
                     });
                 }
-            }
-        }
-
-        // 12. [LEGEND] Which lap was the athlete's personal fastest lap in this race?
-        for (const r of list) {
-            if (!r.bestLap || r.laps.length < 3 || !isFocusedOrRegular(r.competitorId)) continue;
-            if (focusCompetitorId === null && r.rank > 3) continue;
-            // Ensure unique fastest lap
-            const sortedLaps = [...r.laps].sort((a, b) => a.time - b.time);
-            if (sortedLaps.length >= 2 && sortedLaps[1].time - sortedLaps[0].time < 300) continue;
-            const correct = `Tour ${r.bestLap.num}`;
-            const otherLaps = r.laps.filter(l => l.num !== r.bestLap!.num).map(l => `Tour ${l.num}`);
-            if (otherLaps.length < 3) otherLaps.push('Égalité entre deux tours');
-            const built = buildOptions(correct, otherLaps);
-            if (built) {
-                pool.push({
-                    id: `leg-lapnum-${evId}-${r.competitorId}`,
-                    difficulty: 'legend',
-                    category: '🔄 Gestion d\'Effort',
-                    categoryColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
-                    prompt: `Lors de "${ev.name}" (${dateStr}), sur quel tour ${r.firstName} a-t-il signé son tour le plus rapide (${fmtTime(r.bestLap.time)}) ?`,
-                    ...built,
-                    explanation: `C'est lors du Tour ${r.bestLap.num} que ${r.firstName} a volé en ${fmtTime(r.bestLap.time)}.`,
-                    subjectCompetitorIds: [r.competitorId],
-                    eventId: evId,
-                });
-            }
-        }
-
-        // 13. [LEGEND] Pure ski time of an athlete on a race (tight ±4-9s options!)
-        for (const r of withSki) {
-            if (!isFocusedOrRegular(r.competitorId)) continue;
-            if (focusCompetitorId === null && r.rank > 3) continue;
-            const built = buildCloseTimeOptions(r.skiTime!, 3500, 7500);
-            if (built) {
-                pool.push({
-                    id: `leg-skitime-${evId}-${r.competitorId}`,
-                    difficulty: 'legend',
-                    category: '⏱️ Chrono Ski Pur',
-                    categoryColor: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
-                    prompt: `Quel a été le temps de ski pur (hors tir) de ${r.firstName} sur "${ev.name}" (${loc}, ${dateStr}) ?`,
-                    ...built,
-                    explanation: `${r.firstName} a bouclé ses tours de ski en ${fmtTime(r.skiTime!)} (chrono total : ${fmtTime(r.totalTime)}).`,
-                    subjectCompetitorIds: [r.competitorId],
-                    eventId: evId,
-                });
             }
         }
     });
 
     // =========================================================================
-    // B. ATHLETE CAREER & SITE QUESTIONS (Easy, Medium, Legend)
-    // =========================================================================
-    for (const prof of allProfiles) {
-        if (!isFocusedOrRegular(prof.id)) continue;
-
-        // 1. [EASY] Favorite / most raced site for this athlete
-        if (allLocations.length >= 4 && prof.racesByLoc.size >= 2) {
-            const sortedLocs = Array.from(prof.racesByLoc.entries()).sort((a, b) => b[1].length - a[1].length);
-            if (sortedLocs[0][1].length > sortedLocs[1][1].length) {
-                const favLoc = sortedLocs[0][0];
-                const built = buildOptions(favLoc, allLocations);
-                if (built) {
-                    pool.push({
-                        id: `easy-favloc-${prof.id}`,
-                        difficulty: 'easy',
-                        category: '📍 Terrain Fétiche',
-                        categoryColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-                        prompt: `Sur quel parcours ${prof.firstName} a-t-il disputé le plus grand nombre de courses ?`,
-                        ...built,
-                        explanation: `${prof.firstName} a pris ${sortedLocs[0][1].length} départs à ${favLoc} (sur ${prof.racesCount} courses au total).`,
-                        subjectCompetitorIds: [prof.id],
-                    });
-                }
-            }
-        }
-
-        // 2. [EASY] Total career starts (wide margins ±4 to ±7)
-        if (prof.racesCount >= 5) {
-            const built = buildCloseNumberOptions(
-                prof.racesCount,
-                1,
-                99,
-                [-7, -5, -3, 4, 6, 9],
-                v => `${v} courses`
-            );
-            if (built) {
-                pool.push({
-                    id: `easy-starts-${prof.id}`,
-                    difficulty: 'easy',
-                    category: '❄️ Expérience',
-                    categoryColor: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30',
-                    prompt: `Combien de courses (hors relais) ${prof.firstName} a-t-il disputées dans toute l'histoire de la base ?`,
-                    ...built,
-                    explanation: `${prof.firstName} totalise exactement ${prof.racesCount} courses enregistrées (${prof.podiums} podium${prof.podiums > 1 ? 's' : ''}).`,
-                    subjectCompetitorIds: [prof.id],
-                });
-            }
-        }
-
-        // 3. [EASY] Best career rank (great for non-winners & focus mode!)
-        if (prof.bestRankEvent && prof.racesCount >= 4) {
-            const built = buildCloseNumberOptions(
-                prof.bestRank,
-                1,
-                8,
-                [-2, -1, 1, 2, 3],
-                v => `${v}${v === 1 ? 'er' : 'e'}`
-            );
-            if (built) {
-                pool.push({
-                    id: `easy-bestrank-${prof.id}`,
-                    difficulty: 'easy',
-                    category: '🏅 Meilleur Rang',
-                    categoryColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-                    prompt: `Quel est le meilleur classement jamais atteint par ${prof.firstName} sur une épreuve ?`,
-                    ...built,
-                    explanation: `${prof.firstName} a signé sa meilleure place (${prof.bestRank}${prof.bestRank === 1 ? 'er' : 'e'}) lors de "${prof.bestRankEvent.event.name}".`,
-                    subjectCompetitorIds: [prof.id],
-                });
-            }
-        }
-
-        // 4. [MEDIUM] Career podium count
-        if (prof.racesCount >= 5) {
-            const built = buildCloseNumberOptions(
-                prof.podiums,
-                0,
-                50,
-                [-4, -2, -1, 2, 4, 6],
-                v => `${v} podium${v > 1 ? 's' : ''}`
-            );
-            if (built) {
-                pool.push({
-                    id: `med-podiums-${prof.id}`,
-                    difficulty: 'medium',
-                    category: '🏅 Palmarès',
-                    categoryColor: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30',
-                    prompt: `Combien de podiums (Top 3) ${prof.firstName} a-t-il décrochés en carrière ?`,
-                    ...built,
-                    explanation: `${prof.firstName} compte ${prof.podiums} podium${prof.podiums > 1 ? 's' : ''} (dont ${prof.wins} victoire${prof.wins > 1 ? 's' : ''}) en ${prof.racesCount} courses.`,
-                    subjectCompetitorIds: [prof.id],
-                });
-            }
-        }
-
-        // 5. [MEDIUM] Career shooting accuracy (rounded %, ±6-10% spacing)
-        if (prof.totalShots >= 40) {
-            const rounded = Math.round(prof.careerAccuracy);
-            const built = buildCloseNumberOptions(
-                rounded,
-                20,
-                100,
-                [-12, -7, 7, 12, -16, 16],
-                v => `${v}%`
-            );
-            if (built) {
-                pool.push({
-                    id: `med-acc-${prof.id}`,
-                    difficulty: 'medium',
-                    category: '🎯 Précision Carrière',
-                    categoryColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-                    prompt: `Quelle est la précision moyenne en carrière de ${prof.firstName} au pas de tir ?`,
-                    ...built,
-                    explanation: `${prof.firstName} affiche ${prof.careerAccuracy.toFixed(1)}% de réussite (${prof.totalHits}/${prof.totalShots} cibles blanchies).`,
-                    subjectCompetitorIds: [prof.id],
-                });
-            }
-        }
-
-        // 6. [LEGEND] Exact career shooting % to 0.1% (tight ±1.8% to ±4.5%)
-        if (prof.totalShots >= 40) {
-            const exact = Math.round(prof.careerAccuracy * 10) / 10;
-            const built = buildCloseNumberOptions(
-                exact,
-                15,
-                100,
-                [-4.2, -2.4, -1.3, 1.4, 2.7, 4.5],
-                v => `${v.toFixed(1)}%`
-            );
-            if (built) {
-                pool.push({
-                    id: `leg-acc-${prof.id}`,
-                    difficulty: 'legend',
-                    category: '🎯 Sniper Chirurgical',
-                    categoryColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-                    prompt: `Au dixième près, quel est le pourcentage exact de réussite au tir en carrière de ${prof.firstName} (${prof.totalShots} tirs) ?`,
-                    ...built,
-                    explanation: `${prof.firstName} a blanchi ${prof.totalHits} cibles sur ${prof.totalShots}, soit exactement ${exact.toFixed(1)}%.`,
-                    subjectCompetitorIds: [prof.id],
-                });
-            }
-        }
-
-        // 7. [LEGEND] Exact Prone or Standing %
-        if (prof.standShots >= 25) {
-            const isProne = prof.id % 2 === 0;
-            const exact = Math.round((isProne ? prof.proneAccuracy : prof.standAccuracy) * 10) / 10;
-            const label = isProne ? 'tir couché' : 'tir debout';
-            const hits = isProne ? prof.proneHits : prof.standHits;
-            const shots = isProne ? prof.proneShots : prof.standShots;
-            const built = buildCloseNumberOptions(
-                exact,
-                10,
-                100,
-                [-5.1, -2.8, -1.5, 1.6, 3.1, 5.4],
-                v => `${v.toFixed(1)}%`
-            );
-            if (built) {
-                pool.push({
-                    id: `leg-stance-${prof.id}`,
-                    difficulty: 'legend',
-                    category: '🎯 Spécialité Tir',
-                    categoryColor: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
-                    prompt: `En ${label}, quel est le taux de réussite exact de ${prof.firstName} en carrière ?`,
-                    ...built,
-                    explanation: `En ${label}, ${prof.firstName} affiche ${exact.toFixed(1)}% (${hits}/${shots} cibles).`,
-                    subjectCompetitorIds: [prof.id],
-                });
-            }
-        }
-
-        // 8. [LEGEND] Personal best lap on a specific site (tight ±1.5s to ±4s)
-        prof.bestLapByLoc.forEach((rec, loc) => {
-            const built = buildCloseTimeOptions(rec.time, 1600, 3800);
-            if (built) {
-                pool.push({
-                    id: `leg-pblap-${prof.id}-${loc}`,
-                    difficulty: 'legend',
-                    category: '⚡ Record Perso Tour',
-                    categoryColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
-                    prompt: `Quel est le record personnel absolu du tour de ${prof.firstName} sur le site de ${loc} ?`,
-                    ...built,
-                    explanation: `${prof.firstName} a signé son meilleur tour à ${loc} en ${fmtTime(rec.time)} (Tour ${rec.lapNum} sur "${rec.eventName}").`,
-                    subjectCompetitorIds: [prof.id],
-                    eventId: rec.eventId,
-                });
-            }
-        });
-
-        // 9. [LEGEND] Personal best total race time on a site + discipline (tight ±3s to ±8s)
-        prof.bestRaceByLocDisc.forEach((rec, key) => {
-            const discLabel = DISCIPLINE_FR[rec.disc] || rec.disc;
-            const built = buildCloseTimeOptions(rec.time, 3500, 8000);
-            if (built) {
-                pool.push({
-                    id: `leg-pbtime-${prof.id}-${key}`,
-                    difficulty: 'legend',
-                    category: '⏱️ Record Perso Chrono',
-                    categoryColor: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
-                    prompt: `Quel est le meilleur chrono total jamais réalisé par ${prof.firstName} en ${discLabel} à ${rec.loc} ?`,
-                    ...built,
-                    explanation: `${prof.firstName} a établi son record en ${discLabel} à ${rec.loc} en ${fmtTime(rec.time)} lors de "${rec.eventName}" (${rec.dateStr}).`,
-                    subjectCompetitorIds: [prof.id],
-                    eventId: rec.eventId,
-                });
-            }
-        });
-
-        // 10. [LEGEND] Exact Super Classement points in a past season
-        const globeStat = globes.getCompetitorStats(prof.id);
-        if (globeStat) {
-            for (const yr of globeStat.yearlyRankings) {
-                if (yr.globalPoints < 15 || yr.racesCount < 3) continue;
-                const built = buildCloseNumberOptions(
-                    yr.globalPoints,
-                    1,
-                    2000,
-                    [-25, -12, -5, 5, 14, 28],
-                    v => `${v} pts`
-                );
-                if (built) {
-                    pool.push({
-                        id: `leg-pts-${prof.id}-${yr.year}`,
-                        difficulty: 'legend',
-                        category: '🌍 Points Saison',
-                        categoryColor: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30',
-                        prompt: `Combien de points au Super Classement Général ${prof.firstName} a-t-il marqués lors de la saison ${yr.year} ?`,
-                        ...built,
-                        explanation: `En ${yr.year}, ${prof.firstName} a terminé ${yr.globalRank}${yr.globalRank === 1 ? 'er' : 'e'} du général avec ${yr.globalPoints} pts (${yr.racesCount} courses).`,
-                        subjectCompetitorIds: [prof.id],
-                    });
-                }
-            }
-        }
-    }
-
-    // =========================================================================
-    // C. GLOBES & SITE RECORDS (Easy & Medium)
+    // D. GLOBES & SITE RECORDS (Global Circuit Questions — Easy, Medium, Legend)
     // =========================================================================
     for (const award of globes.allGlobes) {
         if (award.isTie || award.winners.length !== 1) continue;
@@ -1014,14 +1031,15 @@ export function generateQuizQuestions(
                 explanation: `${wFirst} a soulevé le Gros Globe ${award.year} avec ${award.points} points au général.`,
                 answerCompetitorId: w.id,
                 subjectCompetitorIds: [w.id],
+                isGlobalCircuitQuestion: true,
             });
         } else if (award.type === 'petit' && award.location) {
             const label = award.discipline
                 ? `Petit Globe ${DISCIPLINE_FR[award.discipline] || award.discipline} à ${award.location}`
                 : `Globe du parcours de ${award.location}`;
             pool.push({
-                id: `med-pglobe-${award.id}`,
-                difficulty: 'medium',
+                id: `leg-pglobe-${award.id}`,
+                difficulty: award.discipline ? 'legend' : 'medium',
                 category: '🏆 Petit Globe',
                 categoryColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
                 prompt: `Qui a remporté le ${label} lors de la saison ${award.year} ?`,
@@ -1029,11 +1047,12 @@ export function generateQuizQuestions(
                 explanation: `${wFirst} a décroché ce globe en ${award.year} avec ${award.points} points.`,
                 answerCompetitorId: w.id,
                 subjectCompetitorIds: [w.id],
+                isGlobalCircuitQuestion: true,
             });
         }
     }
 
-    // Absolute site lap records
+    // Site lap records
     const siteLapRec = new Map<string, { time: number; compId: number; eventName: string; lapNum: number }>();
     racesByEvent.forEach((list, evId) => {
         const ev = eventMap.get(evId)!;
@@ -1062,12 +1081,13 @@ export function generateQuizQuestions(
                 explanation: `${nm} détient le record du tour à ${loc} en ${fmtTime(rec.time)} (Tour ${rec.lapNum} sur "${rec.eventName}").`,
                 answerCompetitorId: rec.compId,
                 subjectCompetitorIds: [rec.compId],
+                isGlobalCircuitQuestion: true,
             });
         }
     });
 
     // =========================================================================
-    // D. HEAD-TO-HEAD DUELS (Easy, Medium, Legend)
+    // E. HEAD-TO-HEAD DUELS (Easy, Medium, Legend)
     // =========================================================================
     h2hTotal.forEach((total, pairKey) => {
         if (total < 4) return;
@@ -1087,7 +1107,6 @@ export function generateQuizQuestions(
         const lWins = Math.max(aWins, bWins);
         const oWins = Math.min(aWins, bWins);
 
-        // [EASY] Who leads the H2H? (only if margin >= 2)
         if (lWins - oWins >= 2) {
             const correct = `${lName} mène le duel`;
             const opts = shuffle([
@@ -1110,13 +1129,12 @@ export function generateQuizQuestions(
             });
         }
 
-        // [MEDIUM] Exact H2H score with spaced options
         {
             const correct = `${lName} mène (${lWins} à ${oWins})`;
             const w1 = `${oName} mène (${lWins} à ${oWins})`;
             const w2 = `Égalité (${Math.floor(total / 2)} à ${Math.ceil(total / 2)})`;
             const w3 = lWins === total
-                ? `${lName} mène de justesse (${Math.ceil(total / 2)} à ${Math.floor(total / 2)})`
+                ? `${lName} mène d'un fil (${Math.ceil(total / 2)} à ${Math.floor(total / 2)})`
                 : `${lName} écrase (${total} à 0)`;
             const built = buildOptions(correct, [w1, w2, w3]);
             if (built) {
@@ -1134,7 +1152,6 @@ export function generateQuizQuestions(
             }
         }
 
-        // [LEGEND] Razor-close H2H exact score (±1 or ±2 wins)
         if (total >= 6) {
             const correct = `${lName} ${lWins} - ${oWins} ${oName}`;
             const fakes: string[] = [];
@@ -1162,7 +1179,7 @@ export function generateQuizQuestions(
     });
 
     // =========================================================================
-    // E. SMART SELECTION, ANTI-MONOPOLY BALANCING & FOCUS MODE
+    // F. SMART SELECTION, ANTI-MONOPOLY & CLEAN FOCUS MODE
     // =========================================================================
     const diffOrder: Record<QuizDifficulty, QuizDifficulty[]> = {
         easy: ['easy', 'medium', 'legend'],
@@ -1209,36 +1226,40 @@ export function generateQuizQuestions(
     const categoryCount = new Map<string, number>();
 
     if (focusCompetitorId !== null) {
-        // FOCUS ATHLETE MODE: ~7-8 questions centered on focusCompetitorId + 2-3 circuit curveballs
+        // FOCUS ATHLETE MODE:
+        // - 7 to 8 questions centered on focusCompetitorId (Palmarès + H2H + questions where focus athlete is the answer!)
+        // - 2 to 3 non-focus questions ONLY from broad global circuit questions (NEVER ultra-specific personal stats of someone else!)
         const primaryPool = pool.filter(q => q.difficulty === difficulty);
         const fallbackPool = pool.filter(q => q.difficulty !== difficulty);
 
         const isAnswerFocus = (q: QuizQuestion) => q.answerCompetitorId === focusCompetitorId;
         const isSubjectFocus = (q: QuizQuestion) =>
             q.subjectCompetitorIds.includes(focusCompetitorId) && q.answerCompetitorId !== focusCompetitorId;
-        const isGeneralOther = (q: QuizQuestion) =>
-            !q.subjectCompetitorIds.includes(focusCompetitorId) && q.answerCompetitorId !== focusCompetitorId;
+        const isSafeGlobalCurveball = (q: QuizQuestion) =>
+            q.isGlobalCircuitQuestion === true &&
+            !q.subjectCompetitorIds.includes(focusCompetitorId) &&
+            q.answerCompetitorId !== focusCompetitorId;
 
-        // 1) 3-4 questions where the selected athlete IS the right answer
+        // 1) Up to 4 questions ABOUT the focused athlete (Palmarès: podiums, wins, clean shoots, globes, site podiums, shooting %, H2H)
         selected.push(
             ...pickFromCandidates(
-                primaryPool.filter(isAnswerFocus),
+                primaryPool.filter(isSubjectFocus),
                 4,
-                4, // allow focus athlete as right answer up to 4 times
-                2,
+                4,
+                1,
                 usedIds,
                 usedEventIds,
                 answerAthleteCount,
                 categoryCount
             )
         );
-        if (selected.length < 3) {
+        if (selected.length < 4) {
             selected.push(
                 ...pickFromCandidates(
-                    fallbackPool.filter(isAnswerFocus),
-                    3 - selected.length,
+                    fallbackPool.filter(isSubjectFocus),
+                    4 - selected.length,
                     4,
-                    2,
+                    1,
                     usedIds,
                     usedEventIds,
                     answerAthleteCount,
@@ -1247,13 +1268,13 @@ export function generateQuizQuestions(
             );
         }
 
-        // 2) 4-5 questions ABOUT the selected athlete (their chrono, tir, record, H2H, rank, etc.)
+        // 2) Up to 4 questions where the focused athlete IS the right answer
         const targetFocusTotal = Math.min(8, count - 2);
-        const needSubject = Math.max(0, targetFocusTotal - selected.length);
+        const needAnswer = Math.max(0, targetFocusTotal - selected.length);
         selected.push(
             ...pickFromCandidates(
-                primaryPool.filter(isSubjectFocus),
-                needSubject,
+                primaryPool.filter(isAnswerFocus),
+                needAnswer,
                 4,
                 2,
                 usedIds,
@@ -1265,7 +1286,7 @@ export function generateQuizQuestions(
         if (selected.length < targetFocusTotal) {
             selected.push(
                 ...pickFromCandidates(
-                    fallbackPool.filter(isSubjectFocus),
+                    fallbackPool.filter(isAnswerFocus),
                     targetFocusTotal - selected.length,
                     4,
                     2,
@@ -1278,15 +1299,15 @@ export function generateQuizQuestions(
             );
         }
 
-        // 3) Remaining 2-3 questions: other athletes / circuit curveballs so player can't blindly spam their name
+        // 3) Remaining 2-3 questions: ONLY safe global circuit questions (Globes, site records, 4-way comparisons, big winners)
         const remaining = count - selected.length;
         if (remaining > 0) {
             selected.push(
                 ...pickFromCandidates(
-                    primaryPool.filter(isGeneralOther),
+                    primaryPool.filter(isSafeGlobalCurveball),
                     remaining,
                     1,
-                    2,
+                    1,
                     usedIds,
                     usedEventIds,
                     answerAthleteCount,
@@ -1297,10 +1318,10 @@ export function generateQuizQuestions(
         if (selected.length < count) {
             selected.push(
                 ...pickFromCandidates(
-                    pool.filter(q => q.difficulty === difficulty),
+                    fallbackPool.filter(isSafeGlobalCurveball),
                     count - selected.length,
-                    5,
-                    3,
+                    1,
+                    2,
                     usedIds,
                     usedEventIds,
                     answerAthleteCount,
@@ -1311,15 +1332,12 @@ export function generateQuizQuestions(
         }
     } else {
         // BALANCED GENERAL MODE: strictly cap EVERY athlete to MAX 1 right-answer appearance!
-        // Prioritize active regulars (>=5 races) and non-dominant regulars so everyone gets love
         const sortedDiffs = diffOrder[difficulty];
+        const topWinnerId = [...allProfiles].sort((a, b) => b.wins - a.wins)[0]?.id;
 
-        // Pass 1: Strict max 1 per athlete-as-answer, max 2 per category, unique events
         for (const d of sortedDiffs) {
             if (selected.length >= count) break;
             const cands = pool.filter(q => q.difficulty === d);
-            // Weight non-top-1 regulars first so Thomas doesn't hog even the 1st draw
-            const topWinnerId = [...allProfiles].sort((a, b) => b.wins - a.wins)[0]?.id;
             const nonTopFirst = [
                 ...shuffle(cands.filter(q => q.answerCompetitorId !== topWinnerId)),
                 ...shuffle(cands.filter(q => q.answerCompetitorId === topWinnerId)),
@@ -1341,7 +1359,6 @@ export function generateQuizQuestions(
             }
         }
 
-        // Pass 2 (only if pool had < 10): relax same-event & allow max 2 per athlete
         if (selected.length < count) {
             selected.push(
                 ...pickFromCandidates(
