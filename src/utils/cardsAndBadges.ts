@@ -972,7 +972,7 @@ export function computeCardsAndBadges(
 
             let tier: CardTier = 'bronze';
             let tierLabel = 'BRONZE';
-            if (grosGlobes > 0 || ovr >= 87) {
+            if (grosGlobes > 0 || ovr >= 90) {
                 tier = 'legend';
                 tierLabel = 'LÉGENDE';
             } else if (ovr >= 76 || petitsGlobes > 0 || wins >= 2) {
@@ -1515,7 +1515,7 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     link.click();
 }
 
-const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v8';
+const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v9';
 
 export interface CachedCardsResult {
     signature: string;
