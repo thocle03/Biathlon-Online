@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "date": "2026-12-18T13:39:36.622Z",
+  "date": "2026-12-18T16:39:37.457Z",
   "competitors": [
     {
       "name": "Thomas Clerc",
@@ -1704,14 +1704,28 @@
         "lap1": 89000,
         "shoot1": 117000,
         "lap2": 215000,
-        "shoot2": 226000,
+        "shoot2": 232000,
         "finish": 328000
       },
       "shooting1": {
-        "errors": 1
+        "errors": 1,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          false
+        ]
       },
       "shooting2": {
-        "errors": 0
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
       },
       "penaltyCount": 1,
       "id": 61,
