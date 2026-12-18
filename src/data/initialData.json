@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "date": "2026-12-07T15:59:44.559Z",
+  "version": 2,
+  "date": "2026-12-18T13:39:36.622Z",
   "competitors": [
     {
       "name": "Thomas Clerc",
@@ -205,6 +205,12 @@
       "totalRaces": 0,
       "podiums": 0,
       "id": 34
+    },
+    {
+      "name": "Quentin",
+      "totalRaces": 0,
+      "podiums": 0,
+      "id": 35
     }
   ],
   "events": [
@@ -469,6 +475,15 @@
       "location": "Feucherolles",
       "usePenaltyLoops": true,
       "id": 58
+    },
+    {
+      "name": "Coupe du monde 2026",
+      "date": "2026-12-18T00:00:00.000Z",
+      "level": 2,
+      "status": "active",
+      "type": "sprint",
+      "location": "Feucherolles",
+      "id": 60
     }
   ],
   "races": [
@@ -5223,6 +5238,266 @@
       "penaltyCount": 5,
       "id": 324,
       "totalTime": 384000
+    },
+    {
+      "eventId": 60,
+      "competitorId": 10,
+      "opponentId": 17,
+      "mode": "sprint",
+      "splits": {
+        "start": 1797598646579,
+        "lap1": 1797598722909,
+        "shoot1": 1797598744830,
+        "lap2": 1797598834397,
+        "shoot2": 1797598878248,
+        "finish": 1797598973624
+      },
+      "shooting1": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting2": {
+        "errors": 4,
+        "targets": [
+          false,
+          false,
+          false,
+          true,
+          false
+        ]
+      },
+      "penaltyCount": 4,
+      "id": 335,
+      "totalTime": 327045
+    },
+    {
+      "eventId": 60,
+      "competitorId": 17,
+      "opponentId": 10,
+      "mode": "sprint",
+      "splits": {
+        "start": 1797598646579,
+        "lap1": 1797598718802,
+        "shoot1": 1797598757950,
+        "lap2": 1797598832653,
+        "shoot2": 1797598852109,
+        "finish": 1797598923301
+      },
+      "shooting1": {
+        "errors": 4,
+        "targets": [
+          false,
+          false,
+          false,
+          true,
+          false
+        ]
+      },
+      "shooting2": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "penaltyCount": 4,
+      "id": 336,
+      "totalTime": 276722
+    },
+    {
+      "eventId": 60,
+      "competitorId": 6,
+      "opponentId": 5,
+      "mode": "sprint",
+      "splits": {
+        "start": 1797599135930,
+        "lap1": 1797599203411,
+        "shoot1": 1797599220306,
+        "lap2": 1797599297293,
+        "shoot2": 1797599316794,
+        "finish": 1797599383846
+      },
+      "shooting1": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting2": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "penaltyCount": 0,
+      "id": 337,
+      "totalTime": 247916
+    },
+    {
+      "eventId": 60,
+      "competitorId": 5,
+      "opponentId": 6,
+      "mode": "sprint",
+      "splits": {
+        "start": 1797599135930,
+        "lap1": 1797599205095,
+        "shoot1": 1797599222560,
+        "lap2": 1797599301253,
+        "shoot2": 1797599314802,
+        "finish": 1797599383226
+      },
+      "shooting1": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting2": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "penaltyCount": 0,
+      "id": 338,
+      "totalTime": 247296
+    },
+    {
+      "eventId": 60,
+      "competitorId": 33,
+      "opponentId": 2,
+      "mode": "sprint",
+      "splits": {
+        "start": 1797600107471,
+        "lap1": 1797600184981,
+        "shoot1": 1797600213586,
+        "lap2": 1797600300341,
+        "shoot2": 1797600342567,
+        "finish": 1797600421983
+      },
+      "shooting1": {
+        "errors": 1,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          false
+        ]
+      },
+      "shooting2": {
+        "errors": 3,
+        "targets": [
+          false,
+          false,
+          false,
+          true,
+          true
+        ]
+      },
+      "penaltyCount": 4,
+      "id": 339,
+      "totalTime": 314512
+    },
+    {
+      "eventId": 60,
+      "competitorId": 2,
+      "opponentId": 33,
+      "mode": "sprint",
+      "splits": {
+        "start": 1797600107471,
+        "lap1": 1797600182914,
+        "shoot1": 1797600215283,
+        "lap2": 1797600295697,
+        "shoot2": 1797600320956,
+        "finish": 1797600391177
+      },
+      "shooting1": {
+        "errors": 3,
+        "targets": [
+          false,
+          true,
+          true,
+          false,
+          false
+        ]
+      },
+      "shooting2": {
+        "errors": 1,
+        "targets": [
+          true,
+          false,
+          true,
+          true,
+          true
+        ]
+      },
+      "penaltyCount": 4,
+      "id": 340,
+      "totalTime": 283706
+    },
+    {
+      "eventId": 60,
+      "competitorId": 1,
+      "mode": "sprint",
+      "splits": {
+        "start": 1797599602219,
+        "lap1": 1797599667076,
+        "shoot1": 1797599681823,
+        "lap2": 1797599758660,
+        "shoot2": 1797599783838,
+        "finish": 1797599858892
+      },
+      "shooting1": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting2": {
+        "errors": 1,
+        "targets": [
+          false,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "penaltyCount": 1,
+      "id": 341,
+      "totalTime": 256673
     }
-  ]
+  ],
+  "shootingContests": [],
+  "shootingMatches": []
 }
