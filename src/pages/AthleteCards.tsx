@@ -252,10 +252,10 @@ export const AthleteCards = () => {
         [allCards]
     );
 
-    const handleDownload = (e: React.MouseEvent, card: AthleteCardData) => {
+    const handleDownload = async (e: React.MouseEvent, card: AthleteCardData) => {
         e.stopPropagation();
-        downloadCardAsPng(card);
-        toast.success(`Carte PNG de ${card.firstName} téléchargée !`);
+        await downloadCardAsPng(card);
+        toast.success(`Carte PNG (recto + verso) de ${card.firstName} téléchargée !`);
     };
 
     if (!competitors || !events || !races) return null;
@@ -443,10 +443,10 @@ export const AthleteCards = () => {
                                     key={card.id}
                                     onClick={() => toggleFlip(card.id)}
                                     style={{ perspective: '1200px' }}
-                                    className="group cursor-pointer transition-transform duration-300 hover:-translate-y-2"
+                                    className="group h-full cursor-pointer transition-transform duration-300 hover:-translate-y-2"
                                 >
                                     <div
-                                        className="grid"
+                                        className="grid h-full"
                                         style={{
                                             transformStyle: 'preserve-3d',
                                             transition: 'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)',
@@ -463,7 +463,7 @@ export const AthleteCards = () => {
                                                 pointerEvents: isFlipped ? 'none' : 'auto',
                                             }}
                                             className={clsx(
-                                                'relative rounded-[2.1rem] p-[2.5px] bg-gradient-to-br transition-shadow duration-300',
+                                                'relative h-full rounded-[2.1rem] p-[2.5px] bg-gradient-to-br transition-shadow duration-300',
                                                 st.outerRing
                                             )}
                                         >
@@ -475,21 +475,35 @@ export const AthleteCards = () => {
                                             >
                                                 <CardSurfaceDecoration st={st} isLegend={isLegend} />
 
-                                                {/* Top Row: OVR + Emblem Avatar */}
-                                                <div className="relative flex items-center justify-between gap-2 mb-4 pt-1">
-                                                    <div className="text-center min-w-[78px]">
-                                                        <div className={clsx('text-5xl font-black font-mono leading-none tracking-tighter drop-shadow', st.ovrText)}>
+                                                {/* Top Row: Fixed height so globe winners match every other card */}
+                                                <div className="relative h-[112px] flex items-center justify-between gap-2 mb-3">
+                                                    <div className="flex flex-col items-center justify-center text-center min-w-[84px]">
+                                                        <div className={clsx('text-[44px] font-black font-mono leading-[0.95] tracking-tighter drop-shadow', st.ovrText)}>
                                                             {card.ovr}
                                                         </div>
-                                                        <div className="text-[11px] font-black tracking-[0.22em] text-slate-300/90 mt-1">
+                                                        <div className="text-[10px] font-black tracking-[0.22em] text-slate-300/90 mt-1">
                                                             BIA
                                                         </div>
-                                                        <span className={clsx('inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-black tracking-wider', st.pill)}>
+                                                        <span className={clsx('inline-block mt-1 px-2.5 py-0.5 rounded-full text-[9px] font-black tracking-wider', st.pill)}>
                                                             {st.pillPrefix}{card.tierLabel}
                                                         </span>
+                                                        {(card.grosGlobes > 0 || card.petitsGlobes > 0) && (
+                                                            <div className="flex items-center justify-center gap-1.5 mt-1.5 px-2 py-0.5 rounded-full bg-black/45 border border-white/10 text-[10px] font-black leading-none">
+                                                                {card.grosGlobes > 0 && (
+                                                                    <span className="inline-flex items-center gap-0.5 text-amber-300">
+                                                                        <Crown className="w-2.5 h-2.5" /> {card.grosGlobes}
+                                                                    </span>
+                                                                )}
+                                                                {card.petitsGlobes > 0 && (
+                                                                    <span className="inline-flex items-center gap-0.5 text-cyan-300">
+                                                                        <Globe className="w-2.5 h-2.5" /> {card.petitsGlobes}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        )}
                                                     </div>
 
-                                                    <div className="relative flex flex-col items-center">
+                                                    <div className="relative flex flex-col items-center justify-center">
                                                         <div className={clsx(
                                                             'w-24 h-24 rounded-full bg-slate-950/80 border-2 flex flex-col items-center justify-center relative',
                                                             st.avatarRing
@@ -516,20 +530,6 @@ export const AthleteCards = () => {
                                                                 ))}
                                                             </div>
                                                         </div>
-                                                        {(card.grosGlobes > 0 || card.petitsGlobes > 0) && (
-                                                            <div className="flex items-center gap-1.5 mt-2 px-2 py-0.5 rounded-full bg-black/40 border border-white/10 text-[10px] font-black">
-                                                                {card.grosGlobes > 0 && (
-                                                                    <span className="inline-flex items-center gap-0.5 text-amber-300">
-                                                                        <Crown className="w-3 h-3" /> {card.grosGlobes}
-                                                                    </span>
-                                                                )}
-                                                                {card.petitsGlobes > 0 && (
-                                                                    <span className="inline-flex items-center gap-0.5 text-cyan-300">
-                                                                        <Globe className="w-3 h-3" /> {card.petitsGlobes}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                        )}
                                                     </div>
                                                 </div>
 

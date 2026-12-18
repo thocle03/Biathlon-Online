@@ -3,6 +3,7 @@ import { getFirstName } from './formatName';
 import { computeAllGlobes } from './globes';
 import { computeBibCarries } from './bibs';
 import { computeDataSignature, getCachedAiAnalysis } from './aiEngine';
+import { loadBadgeShieldImage, getBadgeShadowColor } from './badgeSvgCanvas';
 
 export type CardTier = 'legend' | 'gold' | 'silver' | 'bronze';
 export type BadgeTier = 'locked' | 'bronze' | 'gold' | 'legend';
@@ -1179,11 +1180,14 @@ export function computeCardsAndBadges(
  * Generates a crisp high-resolution 840x1180 FIFA-style Collector Card PNG via HTML5 Canvas
  * and triggers an immediate file download.
  */
-export function downloadCardAsPng(card: AthleteCardData): void {
+export async function downloadCardAsPng(card: AthleteCardData): Promise<void> {
     const W = 840;
     const H = 1180;
+    const GAP = 48;
+    const TOTAL_W = W * 2 + GAP;
+
     const canvas = document.createElement('canvas');
-    canvas.width = W;
+    canvas.width = TOTAL_W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -1252,126 +1256,141 @@ export function downloadCardAsPng(card: AthleteCardData): void {
         ctx.stroke();
     };
 
-    ctx.clearRect(0, 0, W, H);
-
-    // Card Background
-    roundRect(24, 24, W - 48, H - 48, 56);
-    const grad = ctx.createLinearGradient(0, 0, W, H);
-    grad.addColorStop(0, t.bg1);
-    grad.addColorStop(0.45, t.bg2);
-    grad.addColorStop(1, t.bg3);
-    ctx.fillStyle = grad;
-    ctx.fill();
-
-    // Clipped Crystal / Diamond Facets + Glossy Sheen + Radial Aura
-    ctx.save();
-    roundRect(24, 24, W - 48, H - 48, 56);
-    ctx.clip();
-
-    // Geometric Crystal Facet Polygons
-    const facets: [number, number][][] = [
-        [[24, 24], [360, 24], [190, 260]],
-        [[360, 24], [816, 24], [540, 280]],
-        [[816, 24], [816, 460], [540, 280]],
-        [[24, 260], [190, 260], [340, 520], [24, 480]],
-        [[540, 280], [816, 460], [490, 560]],
-    ];
-    const diamondFacetColors = [
-        'rgba(56, 189, 248, 0.22)',  // Electric Ice Cyan
-        'rgba(192, 132, 252, 0.18)', // Prism Violet
-        'rgba(52, 211, 153, 0.14)',  // Emerald Mint Flash
-        'rgba(244, 114, 182, 0.15)', // Rose Diamond Refraction
-        'rgba(255, 255, 255, 0.12)', // Pure Specular White
-    ];
-    facets.forEach((poly, i) => {
-        ctx.beginPath();
-        poly.forEach(([x, y], pi) => (pi === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-        ctx.closePath();
-        ctx.fillStyle = card.tier === 'legend'
-            ? diamondFacetColors[i % diamondFacetColors.length]
-            : (i % 2 === 0 ? t.facetColor : 'rgba(255,255,255,0.04)');
-        ctx.fill();
+    const makeBorderGrad = () => {
+        const borderGrad = ctx.createLinearGradient(24, 24, W - 24, H - 24);
         if (card.tier === 'legend') {
-            ctx.strokeStyle = 'rgba(224, 242, 254, 0.30)';
-            ctx.lineWidth = 1.8;
-            ctx.stroke();
+            borderGrad.addColorStop(0, '#67e8f9');
+            borderGrad.addColorStop(0.28, '#ffffff');
+            borderGrad.addColorStop(0.55, '#e879f9');
+            borderGrad.addColorStop(0.80, '#6ee7b7');
+            borderGrad.addColorStop(1, '#38bdf8');
+        } else {
+            borderGrad.addColorStop(0, t.border1);
+            borderGrad.addColorStop(0.5, '#ffffff');
+            borderGrad.addColorStop(1, t.border2);
         }
-    });
+        return borderGrad;
+    };
 
-    // Multi-color Holographic Diamond Prism Dispersion for Legend
-    if (card.tier === 'legend') {
-        const holo = ctx.createLinearGradient(0, 60, W, 720);
-        holo.addColorStop(0, 'rgba(34,211,238,0.0)');
-        holo.addColorStop(0.24, 'rgba(56,189,248,0.20)');
-        holo.addColorStop(0.42, 'rgba(192,132,252,0.22)');
-        holo.addColorStop(0.56, 'rgba(244,114,182,0.16)');
-        holo.addColorStop(0.72, 'rgba(52,211,153,0.16)');
-        holo.addColorStop(0.86, 'rgba(255,255,255,0.14)');
-        holo.addColorStop(1, 'rgba(34,211,238,0.0)');
-        ctx.fillStyle = holo;
+    const drawCardSurface = (glowCenterX: number, glowCenterY: number, glowRadius: number) => {
+        // Card Background
+        roundRect(24, 24, W - 48, H - 48, 56);
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, t.bg1);
+        grad.addColorStop(0.45, t.bg2);
+        grad.addColorStop(1, t.bg3);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Clipped Crystal / Diamond Facets + Glossy Sheen + Radial Aura
+        ctx.save();
+        roundRect(24, 24, W - 48, H - 48, 56);
+        ctx.clip();
+
+        const facets: [number, number][][] = [
+            [[24, 24], [360, 24], [190, 260]],
+            [[360, 24], [816, 24], [540, 280]],
+            [[816, 24], [816, 460], [540, 280]],
+            [[24, 260], [190, 260], [340, 520], [24, 480]],
+            [[540, 280], [816, 460], [490, 560]],
+        ];
+        const diamondFacetColors = [
+            'rgba(56, 189, 248, 0.22)',
+            'rgba(192, 132, 252, 0.18)',
+            'rgba(52, 211, 153, 0.14)',
+            'rgba(244, 114, 182, 0.15)',
+            'rgba(255, 255, 255, 0.12)',
+        ];
+        facets.forEach((poly, i) => {
+            ctx.beginPath();
+            poly.forEach(([x, y], pi) => (pi === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+            ctx.closePath();
+            ctx.fillStyle = card.tier === 'legend'
+                ? diamondFacetColors[i % diamondFacetColors.length]
+                : (i % 2 === 0 ? t.facetColor : 'rgba(255,255,255,0.04)');
+            ctx.fill();
+            if (card.tier === 'legend') {
+                ctx.strokeStyle = 'rgba(224, 242, 254, 0.30)';
+                ctx.lineWidth = 1.8;
+                ctx.stroke();
+            }
+        });
+
+        if (card.tier === 'legend') {
+            const holo = ctx.createLinearGradient(0, 60, W, 720);
+            holo.addColorStop(0, 'rgba(34,211,238,0.0)');
+            holo.addColorStop(0.24, 'rgba(56,189,248,0.20)');
+            holo.addColorStop(0.42, 'rgba(192,132,252,0.22)');
+            holo.addColorStop(0.56, 'rgba(244,114,182,0.16)');
+            holo.addColorStop(0.72, 'rgba(52,211,153,0.16)');
+            holo.addColorStop(0.86, 'rgba(255,255,255,0.14)');
+            holo.addColorStop(1, 'rgba(34,211,238,0.0)');
+            ctx.fillStyle = holo;
+            ctx.fillRect(0, 0, W, H);
+
+            const drawSparkle = (sx: number, sy: number, size: number, color: string) => {
+                ctx.save();
+                ctx.translate(sx, sy);
+                ctx.beginPath();
+                ctx.moveTo(0, -size);
+                ctx.quadraticCurveTo(0, 0, size, 0);
+                ctx.quadraticCurveTo(0, 0, 0, size);
+                ctx.quadraticCurveTo(0, 0, -size, 0);
+                ctx.quadraticCurveTo(0, 0, 0, -size);
+                ctx.closePath();
+                ctx.fillStyle = color;
+                ctx.fill();
+                ctx.restore();
+            };
+            drawSparkle(740, 118, 22, 'rgba(255,255,255,0.92)');
+            drawSparkle(108, 430, 15, 'rgba(165,243,252,0.85)');
+            drawSparkle(710, 445, 14, 'rgba(240,171,252,0.85)');
+            drawSparkle(330, 105, 12, 'rgba(110,231,183,0.80)');
+        }
+
+        const rad = ctx.createRadialGradient(glowCenterX, glowCenterY, 25, glowCenterX, glowCenterY, glowRadius);
+        rad.addColorStop(0, t.glowColor);
+        rad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = rad;
         ctx.fillRect(0, 0, W, H);
 
-        // Diamond 4-point star sparkles
-        const drawSparkle = (sx: number, sy: number, size: number, color: string) => {
-            ctx.save();
-            ctx.translate(sx, sy);
-            ctx.beginPath();
-            ctx.moveTo(0, -size);
-            ctx.quadraticCurveTo(0, 0, size, 0);
-            ctx.quadraticCurveTo(0, 0, 0, size);
-            ctx.quadraticCurveTo(0, 0, -size, 0);
-            ctx.quadraticCurveTo(0, 0, 0, -size);
-            ctx.closePath();
-            ctx.fillStyle = color;
-            ctx.fill();
-            ctx.restore();
-        };
-        drawSparkle(740, 118, 22, 'rgba(255,255,255,0.92)');
-        drawSparkle(108, 430, 15, 'rgba(165,243,252,0.85)');
-        drawSparkle(710, 445, 14, 'rgba(240,171,252,0.85)');
-        drawSparkle(330, 105, 12, 'rgba(110,231,183,0.80)');
-    }
+        const sheen = ctx.createLinearGradient(0, 0, W * 0.85, H * 0.55);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.14)');
+        sheen.addColorStop(0.45, 'rgba(255,255,255,0.02)');
+        sheen.addColorStop(0.5, 'rgba(255,255,255,0.14)');
+        sheen.addColorStop(0.56, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
 
-    // Radial Glow behind Emblem
-    const rad = ctx.createRadialGradient(530, 290, 25, 530, 290, 300);
-    rad.addColorStop(0, t.glowColor);
-    rad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = rad;
-    ctx.fillRect(0, 0, W, H);
+        // Metallic / Diamond Gradient Outer Border
+        const borderGrad = makeBorderGrad();
+        roundRect(24, 24, W - 48, H - 48, 56);
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = borderGrad;
+        ctx.stroke();
 
-    // Subtle sheen slash
-    const sheen = ctx.createLinearGradient(0, 0, W * 0.85, H * 0.55);
-    sheen.addColorStop(0, 'rgba(255,255,255,0.14)');
-    sheen.addColorStop(0.45, 'rgba(255,255,255,0.02)');
-    sheen.addColorStop(0.5, 'rgba(255,255,255,0.14)');
-    sheen.addColorStop(0.56, 'rgba(255,255,255,0)');
-    ctx.fillStyle = sheen;
-    ctx.fillRect(0, 0, W, H);
-    ctx.restore();
+        // Ornamental Inner Frame
+        roundRect(46, 46, W - 92, H - 92, 42);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = card.tier === 'legend' ? 'rgba(165,243,252,0.40)' : 'rgba(255,255,255,0.22)';
+        ctx.stroke();
 
-    // Metallic / Diamond Gradient Outer Border
-    const borderGrad = ctx.createLinearGradient(24, 24, W - 24, H - 24);
-    if (card.tier === 'legend') {
-        borderGrad.addColorStop(0, '#67e8f9');
-        borderGrad.addColorStop(0.28, '#ffffff');
-        borderGrad.addColorStop(0.55, '#e879f9');
-        borderGrad.addColorStop(0.80, '#6ee7b7');
-        borderGrad.addColorStop(1, '#38bdf8');
-    } else {
-        borderGrad.addColorStop(0, t.border1);
-        borderGrad.addColorStop(0.5, '#ffffff');
-        borderGrad.addColorStop(1, t.border2);
-    }
-    roundRect(24, 24, W - 48, H - 48, 56);
-    ctx.lineWidth = 10;
-    ctx.strokeStyle = borderGrad;
-    ctx.stroke();
+        return borderGrad;
+    };
 
-    // Ornamental Inner Frame
-    roundRect(46, 46, W - 92, H - 92, 42);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = card.tier === 'legend' ? 'rgba(165,243,252,0.40)' : 'rgba(255,255,255,0.22)';
-    ctx.stroke();
+    // Pre-load all earned badge shield images in parallel for the back face
+    const tierOrder: Record<BadgeTier, number> = { legend: 3, gold: 2, bronze: 1, locked: 0 };
+    const sortedBadges = [...card.badges].sort((a, b) => tierOrder[b.tier] - tierOrder[a.tier]);
+    const badgeImages = await Promise.all(
+        sortedBadges.map(b => loadBadgeShieldImage(b.id, b.tier))
+    );
+
+    ctx.clearRect(0, 0, TOTAL_W, H);
+
+    // ==================== LEFT CARD: FRONT FACE ====================
+    ctx.save();
+    const borderGradFront = drawCardSurface(530, 290, 300);
 
     // Top-left OVR + Position
     ctx.fillStyle = t.accent;
@@ -1418,7 +1437,7 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     ctx.fillStyle = 'rgba(8, 15, 32, 0.80)';
     ctx.fill();
     ctx.lineWidth = 6;
-    ctx.strokeStyle = borderGrad;
+    ctx.strokeStyle = borderGradFront;
     ctx.stroke();
 
     const initials = card.firstName.slice(0, 2).toUpperCase();
@@ -1508,9 +1527,110 @@ export function downloadCardAsPng(card: AthleteCardData): void {
     ctx.fillStyle = card.tier === 'legend' ? 'rgba(165,243,252,0.65)' : 'rgba(255,255,255,0.48)';
     ctx.font = '800 20px system-ui, -apple-system, Segoe UI, sans-serif';
     ctx.fillText(`BIATHLONPRO  •  ${card.badges.length} BADGES DÉBLOQUÉS`, W / 2, 1112);
+    ctx.restore();
+
+    // ==================== RIGHT CARD: BACK FACE (BADGE EMBLEMS ON SAME BACKGROUND) ====================
+    ctx.save();
+    ctx.translate(W + GAP, 0);
+    drawCardSurface(W / 2, H / 2, 420);
+
+    // Minimal Back Header (Name + OVR Pill)
+    ctx.fillStyle = t.text;
+    ctx.font = '900 48px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(card.firstName.toUpperCase(), 88, 128);
+
+    roundRect(W - 248, 84, 160, 52, 26);
+    ctx.fillStyle = t.pillBg;
+    ctx.fill();
+    ctx.strokeStyle = t.border1;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = t.pillText;
+    ctx.font = '900 26px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${t.badgePrefix}${card.ovr}`, W - 168, 120);
+
+    drawDivider(166);
+
+    // Center Badge Emblems Zone (y = 188..1016 => 828px tall, x = 84..756 => 672px wide)
+    const zoneTop = 188;
+    const zoneBottom = 1016;
+    const zoneHeight = zoneBottom - zoneTop;
+
+    if (sortedBadges.length === 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.font = '800 30px system-ui, -apple-system, Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('AUCUN BADGE DÉBLOQUÉ', W / 2, zoneTop + zoneHeight / 2);
+    } else {
+        const count = sortedBadges.length;
+        const layout =
+            count <= 4
+                ? { cols: Math.min(count, 2), bw: 204, bh: 232, gapX: 34, gapY: 32 }
+                : count <= 9
+                    ? { cols: 3, bw: 174, bh: 198, gapX: 26, gapY: 26 }
+                    : count <= 16
+                        ? { cols: 4, bw: 142, bh: 162, gapX: 20, gapY: 20 }
+                        : count <= 20
+                            ? { cols: 4, bw: 130, bh: 148, gapX: 18, gapY: 16 }
+                            : { cols: 5, bw: 112, bh: 128, gapX: 14, gapY: 12 };
+
+        const rows: number[][] = [];
+        for (let i = 0; i < count; i += layout.cols) {
+            const row: number[] = [];
+            for (let j = i; j < Math.min(i + layout.cols, count); j++) {
+                row.push(j);
+            }
+            rows.push(row);
+        }
+
+        const totalBlockH = rows.length * layout.bh + Math.max(0, rows.length - 1) * layout.gapY;
+        const startY = zoneTop + (zoneHeight - totalBlockH) / 2;
+
+        rows.forEach((rowIndices, rIdx) => {
+            const rowW = rowIndices.length * layout.bw + Math.max(0, rowIndices.length - 1) * layout.gapX;
+            const startX = (W - rowW) / 2;
+            const y = startY + rIdx * (layout.bh + layout.gapY);
+
+            rowIndices.forEach((badgeIdx, cIdx) => {
+                const img = badgeImages[badgeIdx];
+                const b = sortedBadges[badgeIdx];
+                if (!img) return;
+                const x = startX + cIdx * (layout.bw + layout.gapX);
+
+                ctx.save();
+                ctx.shadowColor = getBadgeShadowColor(b.tier);
+                ctx.shadowBlur = 18;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 4;
+                ctx.drawImage(img, x, y, layout.bw, layout.bh);
+                ctx.restore();
+            });
+        });
+    }
+
+    drawDivider(1040);
+
+    // Minimal Back Footer
+    const tierSummary = [
+        card.badgeCounts.legend > 0 ? `💎 ${card.badgeCounts.legend}` : '',
+        card.badgeCounts.gold > 0 ? `🥇 ${card.badgeCounts.gold}` : '',
+        card.badgeCounts.bronze > 0 ? `🥉 ${card.badgeCounts.bronze}` : '',
+    ].filter(Boolean).join('   •   ') || `0 / ${ALL_BADGES.length} BADGES`;
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = card.tier === 'legend' ? '#a5f3fc' : 'rgba(255,255,255,0.85)';
+    ctx.font = '800 24px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.fillText(tierSummary, W / 2, 1088);
+
+    ctx.fillStyle = card.tier === 'legend' ? 'rgba(165,243,252,0.55)' : 'rgba(255,255,255,0.42)';
+    ctx.font = '800 18px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.fillText(`BIATHLONPRO  •  COLLECTION (${card.badges.length}/${ALL_BADGES.length})`, W / 2, 1122);
+    ctx.restore();
 
     const link = document.createElement('a');
-    link.download = `${card.firstName.toLowerCase().replace(/[^a-z0-9]/gi, '_')}_carte_biathlon.png`;
+    link.download = `${card.firstName.toLowerCase().replace(/[^a-z0-9]/gi, '_')}_carte_biathlon_recto_verso.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
 }
