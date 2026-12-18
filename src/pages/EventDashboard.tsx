@@ -7,6 +7,7 @@ import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import { getFirstName } from '../utils/formatName';
 import { RaceReplay } from '../components/RaceReplay';
+import { EventSessionStats } from '../components/EventSessionStats';
 import { downloadEventPosterPng } from '../utils/eventPosterPng';
 import { generateEventRecap } from '../utils/eventRecap';
 
@@ -932,6 +933,17 @@ export const EventDashboard = () => {
                     )}
                 </div>
             </div>
+
+            {/* Session Deep-Dive Stats: Top 3 Ski, Top 3 5/5 Prone & Standing Speed, Top 3 per Lap & Insights */}
+            {event.type !== 'relay' && races && competitors && (
+                <EventSessionStats
+                    event={event}
+                    races={races}
+                    competitors={competitors}
+                    renderBibName={renderBibName}
+                    onSelectCompetitor={(cid) => navigate(`/competitors/${cid}`)}
+                />
+            )}
         </div>
     );
 };
