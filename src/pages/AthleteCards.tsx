@@ -11,7 +11,9 @@ import {
     Crown,
     Globe,
     ArrowUpDown,
-    Lock
+    Lock,
+    RotateCw,
+    User
 } from 'lucide-react';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
@@ -121,6 +123,84 @@ const TIER_STYLES: Record<CardTier, {
 
 
 
+type TierStyleConfig = (typeof TIER_STYLES)[CardTier];
+
+const CardSurfaceDecoration = ({ st, isLegend }: { st: TierStyleConfig; isLegend: boolean }) => (
+    <>
+        {/* Ornamental Inner Frame */}
+        <div className={clsx('pointer-events-none absolute inset-2 rounded-[1.55rem] border', st.innerFrame)} />
+
+        {/* Geometric Diamond / Crystal Facets SVG Watermark */}
+        <svg
+            viewBox="0 0 300 220"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute top-0 left-0 w-full h-48 opacity-95"
+        >
+            <polygon
+                points="0,0 135,0 70,95"
+                fill={isLegend ? 'rgba(56,189,248,0.22)' : st.facetFill}
+                stroke={st.facetStroke}
+                strokeWidth={isLegend ? '1.1' : '0.8'}
+            />
+            <polygon
+                points="135,0 300,0 205,110"
+                fill={isLegend ? 'rgba(192,132,252,0.20)' : st.facetFill}
+                stroke={st.facetStroke}
+                strokeWidth={isLegend ? '1.1' : '0.8'}
+            />
+            <polygon
+                points="300,0 300,175 205,110"
+                fill={isLegend ? 'rgba(52,211,153,0.16)' : 'rgba(255,255,255,0.03)'}
+                stroke={st.facetStroke}
+                strokeWidth={isLegend ? '1.0' : '0.8'}
+            />
+            <polygon
+                points="0,95 70,95 140,180 0,165"
+                fill={isLegend ? 'rgba(244,114,182,0.15)' : 'rgba(255,255,255,0.025)'}
+                stroke={st.facetStroke}
+                strokeWidth={isLegend ? '0.9' : '0.6'}
+            />
+            {isLegend && (
+                <polygon
+                    points="70,95 135,0 205,110 140,180"
+                    fill="rgba(255,255,255,0.09)"
+                    stroke="rgba(255,255,255,0.32)"
+                    strokeWidth="1"
+                />
+            )}
+        </svg>
+
+        {/* Ambient Radial Glows (Multi-Color Prism for Diamond Legend) */}
+        <div className={clsx('pointer-events-none absolute -top-12 -right-12 w-48 h-48 rounded-full blur-3xl', st.glowTop)} />
+        <div className={clsx('pointer-events-none absolute -bottom-16 -left-12 w-48 h-48 rounded-full blur-3xl', st.glowBottom)} />
+        {isLegend && (
+            <>
+                <div className="pointer-events-none absolute top-1/3 -right-10 w-36 h-36 rounded-full bg-emerald-400/20 blur-3xl" />
+                <div className="pointer-events-none absolute top-3.5 right-4 text-sm text-white/90 drop-shadow-[0_0_8px_rgba(165,243,252,1)] animate-pulse">✦</div>
+                <div className="pointer-events-none absolute top-28 left-3.5 text-[10px] text-fuchsia-200/85 drop-shadow-[0_0_6px_rgba(232,121,249,0.9)]">✦</div>
+                <div className="pointer-events-none absolute bottom-24 right-4 text-[11px] text-emerald-200/80 drop-shadow-[0_0_6px_rgba(110,231,183,0.9)]">✦</div>
+            </>
+        )}
+
+        {/* Holographic Prism Sheen on Hover (extra radiant for Diamond Legend) */}
+        <div
+            className={clsx(
+                'pointer-events-none absolute inset-0 transition-opacity duration-500',
+                isLegend
+                    ? 'bg-gradient-to-tr from-cyan-400/15 via-fuchsia-400/15 to-emerald-300/15 opacity-75 group-hover:opacity-100'
+                    : 'bg-gradient-to-tr from-transparent via-white/[0.08] to-transparent opacity-0 group-hover:opacity-100'
+            )}
+        />
+    </>
+);
+
+const BADGE_TIER_ORDER: Record<'legend' | 'gold' | 'bronze' | 'locked', number> = {
+    legend: 3,
+    gold: 2,
+    bronze: 1,
+    locked: 0,
+};
+
 export const AthleteCards = () => {
     const navigate = useNavigate();
     const competitors = useLiveQuery(() => db.competitors.toArray());
@@ -133,6 +213,23 @@ export const AthleteCards = () => {
     const [sortBy, setSortBy] = useState<'ovr' | 'SKI' | 'VIT' | 'COU' | 'DEB' | 'TIR' | 'PAL' | 'POL' | 'FOR' | 'badges'>('ovr');
     const [catalogCategory, setCatalogCategory] = useState<'all' | BadgeCategory>('all');
     const [inspectedCatalogBadge, setInspectedCatalogBadge] = useState<BadgeDefinition | null>(null);
+    const [flippedIds, setFlippedIds] = useState<Set<number>>(() => new Set());
+    const [everFlippedIds, setEverFlippedIds] = useState<Set<number>>(() => new Set());
+
+    const toggleFlip = (id: number) => {
+        setFlippedIds(prev => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+        setEverFlippedIds(prev => {
+            if (prev.has(id)) return prev;
+            const next = new Set(prev);
+            next.add(id);
+            return next;
+        });
+    };
 
     const allCards = useMemo(() => {
         if (!competitors || !events || !races) return [];
@@ -269,8 +366,31 @@ export const AthleteCards = () => {
 
                     {/* STAT LEGEND STRIP (8 notes · OVR = moyenne des 6 meilleures notes sur 8) */}
                     <div className="space-y-2">
-                        <div className="text-[11px] text-slate-400 font-semibold flex items-center justify-between px-1">
-                            <span>Note globale <strong className="text-amber-300">OVR</strong> = moyenne des <strong className="text-white">6 meilleures notes sur 8</strong> · Recalcul automatique à chaque nouvelle course</span>
+                        <div className="text-[11px] text-slate-400 font-semibold flex flex-wrap items-center justify-between gap-2 px-1">
+                            <span>Note globale <strong className="text-amber-300">OVR</strong> = moyenne des <strong className="text-white">6 meilleures notes sur 8</strong> · Cliquer sur une carte pour la retourner et voir ses badges</span>
+                            {filteredCards.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const allCurrentlyFlipped = filteredCards.every(c => flippedIds.has(c.id));
+                                        if (allCurrentlyFlipped) {
+                                            setFlippedIds(new Set());
+                                        } else {
+                                            const ids = filteredCards.map(c => c.id);
+                                            setFlippedIds(new Set(ids));
+                                            setEverFlippedIds(prev => new Set([...prev, ...ids]));
+                                        }
+                                    }}
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-bold transition-colors cursor-pointer"
+                                >
+                                    <RotateCw className="w-3 h-3 text-amber-300" />
+                                    <span>
+                                        {filteredCards.every(c => flippedIds.has(c.id))
+                                            ? 'Remettre côté face'
+                                            : 'Retourner toutes les cartes'}
+                                    </span>
+                                </button>
+                            )}
                         </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         {(['SKI', 'VIT', 'PAL', 'POL', 'COU', 'DEB', 'TIR', 'FOR'] as const).map(code => (
@@ -287,200 +407,295 @@ export const AthleteCards = () => {
                     </div>
                     </div>
 
-                    {/* FIFA-STYLE COLLECTOR CARDS GRID */}
+                    {/* FIFA-STYLE COLLECTOR CARDS GRID (3D Flippable Front / Badges Back) */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                         {filteredCards.map(card => {
                             const st = TIER_STYLES[card.tier];
                             const initials = card.firstName.slice(0, 2).toUpperCase();
                             const isLegend = card.tier === 'legend';
+                            const isFlipped = flippedIds.has(card.id);
+                            const shouldRenderBackBadges = everFlippedIds.has(card.id) || isFlipped;
+
+                            const sortedBadges = shouldRenderBackBadges
+                                ? [...card.badges].sort((a, b) => BADGE_TIER_ORDER[b.tier] - BADGE_TIER_ORDER[a.tier])
+                                : [];
+
+                            const backEmblemSize: 'card-lg' | 'card-md' | 'card-sm' | 'card-xs' =
+                                card.badges.length <= 6
+                                    ? 'card-lg'
+                                    : card.badges.length <= 12
+                                        ? 'card-md'
+                                        : card.badges.length <= 18
+                                            ? 'card-sm'
+                                            : 'card-xs';
+
+                            const backGapClass =
+                                card.badges.length <= 6
+                                    ? 'gap-3'
+                                    : card.badges.length <= 12
+                                        ? 'gap-2.5'
+                                        : card.badges.length <= 18
+                                            ? 'gap-2'
+                                            : 'gap-1.5';
 
                             return (
                                 <div
                                     key={card.id}
-                                    onClick={() => navigate(`/competitors/${card.id}`)}
-                                    className={clsx(
-                                        'group relative rounded-[2.1rem] p-[2.5px] bg-gradient-to-br cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:scale-[1.025]',
-                                        st.outerRing
-                                    )}
+                                    onClick={() => toggleFlip(card.id)}
+                                    style={{ perspective: '1200px' }}
+                                    className="group cursor-pointer transition-transform duration-300 hover:-translate-y-2"
                                 >
                                     <div
-                                        className={clsx(
-                                            'relative h-full rounded-[1.95rem] p-5 bg-gradient-to-br overflow-hidden flex flex-col justify-between',
-                                            st.bg
-                                        )}
+                                        className="grid"
+                                        style={{
+                                            transformStyle: 'preserve-3d',
+                                            transition: 'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)',
+                                            transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                                        }}
                                     >
-                                        {/* Ornamental Inner Frame */}
-                                        <div className={clsx('pointer-events-none absolute inset-2 rounded-[1.55rem] border', st.innerFrame)} />
-
-                                        {/* Geometric Diamond / Crystal Facets SVG Watermark */}
-                                        <svg
-                                            viewBox="0 0 300 220"
-                                            preserveAspectRatio="none"
-                                            className="pointer-events-none absolute top-0 left-0 w-full h-48 opacity-95"
-                                        >
-                                            <polygon
-                                                points="0,0 135,0 70,95"
-                                                fill={isLegend ? 'rgba(56,189,248,0.22)' : st.facetFill}
-                                                stroke={st.facetStroke}
-                                                strokeWidth={isLegend ? '1.1' : '0.8'}
-                                            />
-                                            <polygon
-                                                points="135,0 300,0 205,110"
-                                                fill={isLegend ? 'rgba(192,132,252,0.20)' : st.facetFill}
-                                                stroke={st.facetStroke}
-                                                strokeWidth={isLegend ? '1.1' : '0.8'}
-                                            />
-                                            <polygon
-                                                points="300,0 300,175 205,110"
-                                                fill={isLegend ? 'rgba(52,211,153,0.16)' : 'rgba(255,255,255,0.03)'}
-                                                stroke={st.facetStroke}
-                                                strokeWidth={isLegend ? '1.0' : '0.8'}
-                                            />
-                                            <polygon
-                                                points="0,95 70,95 140,180 0,165"
-                                                fill={isLegend ? 'rgba(244,114,182,0.15)' : 'rgba(255,255,255,0.025)'}
-                                                stroke={st.facetStroke}
-                                                strokeWidth={isLegend ? '0.9' : '0.6'}
-                                            />
-                                            {isLegend && (
-                                                <polygon
-                                                    points="70,95 135,0 205,110 140,180"
-                                                    fill="rgba(255,255,255,0.09)"
-                                                    stroke="rgba(255,255,255,0.32)"
-                                                    strokeWidth="1"
-                                                />
-                                            )}
-                                        </svg>
-
-                                        {/* Ambient Radial Glows (Multi-Color Prism for Diamond Legend) */}
-                                        <div className={clsx('pointer-events-none absolute -top-12 -right-12 w-48 h-48 rounded-full blur-3xl', st.glowTop)} />
-                                        <div className={clsx('pointer-events-none absolute -bottom-16 -left-12 w-48 h-48 rounded-full blur-3xl', st.glowBottom)} />
-                                        {isLegend && (
-                                            <>
-                                                <div className="pointer-events-none absolute top-1/3 -right-10 w-36 h-36 rounded-full bg-emerald-400/20 blur-3xl" />
-                                                <div className="pointer-events-none absolute top-3.5 right-4 text-sm text-white/90 drop-shadow-[0_0_8px_rgba(165,243,252,1)] animate-pulse">✦</div>
-                                                <div className="pointer-events-none absolute top-28 left-3.5 text-[10px] text-fuchsia-200/85 drop-shadow-[0_0_6px_rgba(232,121,249,0.9)]">✦</div>
-                                                <div className="pointer-events-none absolute bottom-24 right-4 text-[11px] text-emerald-200/80 drop-shadow-[0_0_6px_rgba(110,231,183,0.9)]">✦</div>
-                                            </>
-                                        )}
-
-                                        {/* Holographic Prism Sheen on Hover (extra radiant for Diamond Legend) */}
+                                        {/* ==================== FRONT FACE ==================== */}
                                         <div
+                                            style={{
+                                                gridArea: '1 / 1',
+                                                transform: 'rotateY(0deg)',
+                                                backfaceVisibility: 'hidden',
+                                                WebkitBackfaceVisibility: 'hidden',
+                                                pointerEvents: isFlipped ? 'none' : 'auto',
+                                            }}
                                             className={clsx(
-                                                'pointer-events-none absolute inset-0 transition-opacity duration-500',
-                                                isLegend
-                                                    ? 'bg-gradient-to-tr from-cyan-400/15 via-fuchsia-400/15 to-emerald-300/15 opacity-75 group-hover:opacity-100'
-                                                    : 'bg-gradient-to-tr from-transparent via-white/[0.08] to-transparent opacity-0 group-hover:opacity-100'
+                                                'relative rounded-[2.1rem] p-[2.5px] bg-gradient-to-br transition-shadow duration-300',
+                                                st.outerRing
                                             )}
-                                        />
-
-                                        {/* Top Row: OVR + Emblem Avatar */}
-                                        <div className="relative flex items-center justify-between gap-2 mb-4 pt-1">
-                                            <div className="text-center min-w-[78px]">
-                                                <div className={clsx('text-5xl font-black font-mono leading-none tracking-tighter drop-shadow', st.ovrText)}>
-                                                    {card.ovr}
-                                                </div>
-                                                <div className="text-[11px] font-black tracking-[0.22em] text-slate-300/90 mt-1">
-                                                    BIA
-                                                </div>
-                                                <span className={clsx('inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-black tracking-wider', st.pill)}>
-                                                    {st.pillPrefix}{card.tierLabel}
-                                                </span>
-                                            </div>
-
-                                            <div className="relative flex flex-col items-center">
-                                                <div className={clsx(
-                                                    'w-24 h-24 rounded-full bg-slate-950/80 border-2 flex flex-col items-center justify-center relative',
-                                                    st.avatarRing
-                                                )}>
-                                                    {isLegend && (
-                                                        <div className="pointer-events-none absolute -inset-1.5 rounded-full border border-cyan-300/30" />
-                                                    )}
-                                                    <span className={clsx('text-3xl font-black font-mono', st.ovrText)}>
-                                                        {initials}
-                                                    </span>
-                                                    <div className="flex gap-1 mt-1.5">
-                                                        {[0, 1, 2, 3, 4].map(i => (
-                                                            <span
-                                                                key={i}
-                                                                className={clsx(
-                                                                    'w-1.5 h-1.5 rounded-full',
-                                                                    i < Math.round(card.shootingPct / 20)
-                                                                        ? isLegend
-                                                                            ? 'bg-cyan-200 shadow-[0_0_5px_rgba(165,243,252,0.9)]'
-                                                                            : 'bg-white'
-                                                                        : 'bg-white/20'
-                                                                )}
-                                                            />
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                                {(card.grosGlobes > 0 || card.petitsGlobes > 0) && (
-                                                    <div className="flex items-center gap-1.5 mt-2 px-2 py-0.5 rounded-full bg-black/40 border border-white/10 text-[10px] font-black">
-                                                        {card.grosGlobes > 0 && (
-                                                            <span className="inline-flex items-center gap-0.5 text-amber-300">
-                                                                <Crown className="w-3 h-3" /> {card.grosGlobes}
-                                                            </span>
-                                                        )}
-                                                        {card.petitsGlobes > 0 && (
-                                                            <span className="inline-flex items-center gap-0.5 text-cyan-300">
-                                                                <Globe className="w-3 h-3" /> {card.petitsGlobes}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        {/* Radiant Top Divider */}
-                                        <div className={clsx('relative h-[1.5px] w-full bg-gradient-to-r', st.divider)} />
-
-                                        {/* Name & Archetype */}
-                                        <div className="relative text-center py-2.5">
-                                            <h3 className="text-xl font-black tracking-wider text-white uppercase truncate drop-shadow-sm">
-                                                {card.firstName}
-                                            </h3>
-                                            <div className="text-[11px] font-semibold text-slate-300/90 mt-0.5 truncate">
-                                                {card.archetypeEmoji} {card.archetype}
-                                            </div>
-                                        </div>
-
-                                        {/* Radiant Bottom Divider */}
-                                        <div className={clsx('relative h-[1.5px] w-full bg-gradient-to-r', st.divider)} />
-
-                                        {/* 2x3 Stats Grid (SKI/VIT/PAL left, COU/DEB/TIR right) with center vertical divider */}
-                                        <div className="relative grid grid-cols-2 gap-x-5 gap-y-1.5 py-3.5 px-2 font-mono">
-                                            <div className={clsx('pointer-events-none absolute top-3 bottom-3 left-1/2 -translate-x-1/2 w-[1px] bg-gradient-to-b', st.divider)} />
-                                            {(['SKI', 'COU', 'VIT', 'DEB', 'PAL', 'TIR', 'POL', 'FOR'] as const).map(k => (
-                                                <div
-                                                    key={k}
-                                                    title={`${CARD_STAT_DESCRIPTIONS[k].name} : ${CARD_STAT_DESCRIPTIONS[k].desc}`}
-                                                    className="flex items-baseline justify-between border-b border-white/[0.06] pb-0.5"
-                                                >
-                                                    <span className={clsx('text-lg font-black', st.statVal)}>{card.stats[k]}</span>
-                                                    <span className="text-xs font-bold text-slate-300/85">{k}</span>
-                                                </div>
-                                            ))}
-                                        </div>
-
-                                        {/* Mini Career Bar & Download PNG */}
-                                        <div className="relative space-y-2.5 pt-2">
-                                            <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-black/35 border border-white/10 text-[11px] text-slate-200/90">
-                                                <span>{card.races} c. · {card.wins} v. · {Math.round(card.shootingPct)}%</span>
-                                                <span className="font-bold text-amber-300">🏅 {card.badges.length}</span>
-                                            </div>
-
-                                            <button
-                                                type="button"
-                                                onClick={(e) => handleDownload(e, card)}
+                                        >
+                                            <div
                                                 className={clsx(
-                                                    'w-full py-2 px-3 rounded-xl border text-xs font-black flex items-center justify-center gap-2 transition-all',
-                                                    st.downloadBtn
+                                                    'relative h-full rounded-[1.95rem] p-5 bg-gradient-to-br overflow-hidden flex flex-col justify-between',
+                                                    st.bg
                                                 )}
                                             >
-                                                <Download className="w-3.5 h-3.5" />
-                                                <span>Télécharger PNG</span>
-                                            </button>
+                                                <CardSurfaceDecoration st={st} isLegend={isLegend} />
+
+                                                {/* Top Row: OVR + Emblem Avatar */}
+                                                <div className="relative flex items-center justify-between gap-2 mb-4 pt-1">
+                                                    <div className="text-center min-w-[78px]">
+                                                        <div className={clsx('text-5xl font-black font-mono leading-none tracking-tighter drop-shadow', st.ovrText)}>
+                                                            {card.ovr}
+                                                        </div>
+                                                        <div className="text-[11px] font-black tracking-[0.22em] text-slate-300/90 mt-1">
+                                                            BIA
+                                                        </div>
+                                                        <span className={clsx('inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-black tracking-wider', st.pill)}>
+                                                            {st.pillPrefix}{card.tierLabel}
+                                                        </span>
+                                                    </div>
+
+                                                    <div className="relative flex flex-col items-center">
+                                                        <div className={clsx(
+                                                            'w-24 h-24 rounded-full bg-slate-950/80 border-2 flex flex-col items-center justify-center relative',
+                                                            st.avatarRing
+                                                        )}>
+                                                            {isLegend && (
+                                                                <div className="pointer-events-none absolute -inset-1.5 rounded-full border border-cyan-300/30" />
+                                                            )}
+                                                            <span className={clsx('text-3xl font-black font-mono', st.ovrText)}>
+                                                                {initials}
+                                                            </span>
+                                                            <div className="flex gap-1 mt-1.5">
+                                                                {[0, 1, 2, 3, 4].map(i => (
+                                                                    <span
+                                                                        key={i}
+                                                                        className={clsx(
+                                                                            'w-1.5 h-1.5 rounded-full',
+                                                                            i < Math.round(card.shootingPct / 20)
+                                                                                ? isLegend
+                                                                                    ? 'bg-cyan-200 shadow-[0_0_5px_rgba(165,243,252,0.9)]'
+                                                                                    : 'bg-white'
+                                                                                : 'bg-white/20'
+                                                                        )}
+                                                                    />
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                        {(card.grosGlobes > 0 || card.petitsGlobes > 0) && (
+                                                            <div className="flex items-center gap-1.5 mt-2 px-2 py-0.5 rounded-full bg-black/40 border border-white/10 text-[10px] font-black">
+                                                                {card.grosGlobes > 0 && (
+                                                                    <span className="inline-flex items-center gap-0.5 text-amber-300">
+                                                                        <Crown className="w-3 h-3" /> {card.grosGlobes}
+                                                                    </span>
+                                                                )}
+                                                                {card.petitsGlobes > 0 && (
+                                                                    <span className="inline-flex items-center gap-0.5 text-cyan-300">
+                                                                        <Globe className="w-3 h-3" /> {card.petitsGlobes}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {/* Radiant Top Divider */}
+                                                <div className={clsx('relative h-[1.5px] w-full bg-gradient-to-r', st.divider)} />
+
+                                                {/* Name (clickable to profile) & Archetype */}
+                                                <div className="relative text-center py-2.5">
+                                                    <h3
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            navigate(`/competitors/${card.id}`);
+                                                        }}
+                                                        title="Ouvrir la fiche de l'athlète"
+                                                        className="inline-block max-w-full text-xl font-black tracking-wider text-white uppercase truncate drop-shadow-sm hover:underline decoration-white/60 underline-offset-4"
+                                                    >
+                                                        {card.firstName}
+                                                    </h3>
+                                                    <div className="text-[11px] font-semibold text-slate-300/90 mt-0.5 truncate">
+                                                        {card.archetypeEmoji} {card.archetype}
+                                                    </div>
+                                                </div>
+
+                                                {/* Radiant Bottom Divider */}
+                                                <div className={clsx('relative h-[1.5px] w-full bg-gradient-to-r', st.divider)} />
+
+                                                {/* 2x4 Stats Grid with center vertical divider */}
+                                                <div className="relative grid grid-cols-2 gap-x-5 gap-y-1.5 py-3.5 px-2 font-mono">
+                                                    <div className={clsx('pointer-events-none absolute top-3 bottom-3 left-1/2 -translate-x-1/2 w-[1px] bg-gradient-to-b', st.divider)} />
+                                                    {(['SKI', 'COU', 'VIT', 'DEB', 'PAL', 'TIR', 'POL', 'FOR'] as const).map(k => (
+                                                        <div
+                                                            key={k}
+                                                            title={`${CARD_STAT_DESCRIPTIONS[k].name} : ${CARD_STAT_DESCRIPTIONS[k].desc}`}
+                                                            className="flex items-baseline justify-between border-b border-white/[0.06] pb-0.5"
+                                                        >
+                                                            <span className={clsx('text-lg font-black', st.statVal)}>{card.stats[k]}</span>
+                                                            <span className="text-xs font-bold text-slate-300/85">{k}</span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+
+                                                {/* Mini Career Bar & Download PNG */}
+                                                <div className="relative space-y-2.5 pt-2">
+                                                    <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-black/35 border border-white/10 text-[11px] text-slate-200/90">
+                                                        <span>{card.races} c. · {card.wins} v. · {Math.round(card.shootingPct)}%</span>
+                                                        <span className="inline-flex items-center gap-1 font-bold text-amber-300" title="Cliquer sur la carte pour voir les badges au dos">
+                                                            🏅 {card.badges.length}
+                                                            <RotateCw className="w-3 h-3 text-white/60 group-hover:text-white transition-colors" />
+                                                        </span>
+                                                    </div>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => handleDownload(e, card)}
+                                                        className={clsx(
+                                                            'w-full py-2 px-3 rounded-xl border text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer',
+                                                            st.downloadBtn
+                                                        )}
+                                                    >
+                                                        <Download className="w-3.5 h-3.5" />
+                                                        <span>Télécharger PNG</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* ==================== BACK FACE (PURE EMBLEM BADGES INTEGRATED ON SAME BACKGROUND) ==================== */}
+                                        <div
+                                            style={{
+                                                gridArea: '1 / 1',
+                                                transform: 'rotateY(180deg)',
+                                                backfaceVisibility: 'hidden',
+                                                WebkitBackfaceVisibility: 'hidden',
+                                                pointerEvents: isFlipped ? 'auto' : 'none',
+                                            }}
+                                            className={clsx(
+                                                'relative h-full rounded-[2.1rem] p-[2.5px] bg-gradient-to-br transition-shadow duration-300',
+                                                st.outerRing
+                                            )}
+                                        >
+                                            <div
+                                                className={clsx(
+                                                    'relative h-full rounded-[1.95rem] p-5 bg-gradient-to-br overflow-hidden flex flex-col justify-between',
+                                                    st.bg
+                                                )}
+                                            >
+                                                <CardSurfaceDecoration st={st} isLegend={isLegend} />
+
+                                                {/* Minimal Back Header */}
+                                                <div className="relative z-10 space-y-2.5">
+                                                    <div className="flex items-center justify-between gap-2 px-1">
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                navigate(`/competitors/${card.id}`);
+                                                            }}
+                                                            title="Ouvrir la fiche de l'athlète"
+                                                            className="text-base font-black tracking-wider text-white uppercase truncate hover:underline decoration-white/60 underline-offset-4 cursor-pointer"
+                                                        >
+                                                            {card.firstName}
+                                                        </button>
+                                                        <span className={clsx('px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider shrink-0 font-mono', st.pill)}>
+                                                            {st.pillPrefix}{card.ovr}
+                                                        </span>
+                                                    </div>
+                                                    <div className={clsx('h-[1.5px] w-full bg-gradient-to-r', st.divider)} />
+                                                </div>
+
+                                                {/* Integrated Pure Shield Emblems (No frames, no labels, floating directly on card background) */}
+                                                <div className="relative z-10 flex-1 flex items-center justify-center py-3 px-0.5">
+                                                    {card.badges.length === 0 ? (
+                                                        <div className="flex flex-col items-center justify-center gap-2 text-center opacity-45">
+                                                            <Award className="w-10 h-10 text-slate-300" />
+                                                            <span className="text-xs font-bold uppercase tracking-widest text-slate-300">
+                                                                Aucun badge
+                                                            </span>
+                                                        </div>
+                                                    ) : (
+                                                        <div className={clsx('flex flex-wrap items-center justify-center content-center', backGapClass)}>
+                                                            {sortedBadges.map(b => (
+                                                                <div
+                                                                    key={b.id}
+                                                                    title={`${b.title} (${BADGE_TIER_STYLE[b.tier].shortLabel}) · ${b.currentLabel}`}
+                                                                    className="transition-transform duration-200 hover:scale-125"
+                                                                >
+                                                                    <BadgeShieldEmblem
+                                                                        badgeId={b.id}
+                                                                        tier={b.tier}
+                                                                        size={backEmblemSize}
+                                                                    />
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {/* Minimal Back Footer */}
+                                                <div className="relative z-10 space-y-2">
+                                                    <div className={clsx('h-[1.5px] w-full bg-gradient-to-r', st.divider)} />
+                                                    <div className="flex items-center justify-between gap-2 pt-0.5 text-[10px] font-bold text-slate-300/90">
+                                                        <div className="flex items-center gap-2 font-mono">
+                                                            {card.badgeCounts.legend > 0 && <span className="text-cyan-200">💎{card.badgeCounts.legend}</span>}
+                                                            {card.badgeCounts.gold > 0 && <span className="text-yellow-300">🥇{card.badgeCounts.gold}</span>}
+                                                            {card.badgeCounts.bronze > 0 && <span className="text-orange-300">🥉{card.badgeCounts.bronze}</span>}
+                                                            {card.badges.length === 0 && <span className="text-slate-400">0 / {ALL_BADGES.length}</span>}
+                                                        </div>
+
+                                                        <div className="flex items-center gap-1.5">
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    navigate(`/competitors/${card.id}?tab=badges`);
+                                                                }}
+                                                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[10px] font-black transition-colors cursor-pointer"
+                                                                title="Voir le détail des badges"
+                                                            >
+                                                                <User className="w-3 h-3" />
+                                                                <span>Profil</span>
+                                                            </button>
+                                                            <RotateCw className="w-3.5 h-3.5 text-white/50 group-hover:text-white transition-colors" />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>

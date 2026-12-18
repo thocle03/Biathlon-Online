@@ -122,7 +122,7 @@ export const BadgeShieldEmblem = ({
 }: {
     badgeId: string;
     tier: BadgeTier;
-    size?: 'xs' | 'sm' | 'md' | 'lg';
+    size?: 'xs' | 'card-xs' | 'card-sm' | 'card-md' | 'card-lg' | 'sm' | 'md' | 'lg';
 }) => {
     const uid = useId().replace(/:/g, '');
     const st = BADGE_TIER_STYLE[tier];
@@ -131,11 +131,19 @@ export const BadgeShieldEmblem = ({
     const dims =
         size === 'xs'
             ? { box: 'w-8 h-9', art: 'w-4 h-4 -mt-1' }
-            : size === 'sm'
-                ? { box: 'w-[68px] h-[78px]', art: 'w-9 h-9 -mt-2' }
-                : size === 'md'
-                    ? { box: 'w-[84px] h-[96px]', art: 'w-11 h-11 -mt-2.5' }
-                    : { box: 'w-[116px] h-[132px]', art: 'w-16 h-16 -mt-3' };
+            : size === 'card-xs'
+                ? { box: 'w-[36px] h-[42px]', art: 'w-[19px] h-[19px] -mt-1' }
+                : size === 'card-sm'
+                    ? { box: 'w-[40px] h-[46px]', art: 'w-[21px] h-[21px] -mt-1' }
+                    : size === 'card-md'
+                        ? { box: 'w-[48px] h-[55px]', art: 'w-[25px] h-[25px] -mt-1.5' }
+                        : size === 'card-lg'
+                            ? { box: 'w-[58px] h-[66px]', art: 'w-[30px] h-[30px] -mt-2' }
+                            : size === 'sm'
+                                ? { box: 'w-[68px] h-[78px]', art: 'w-9 h-9 -mt-2' }
+                                : size === 'md'
+                                    ? { box: 'w-[84px] h-[96px]', art: 'w-11 h-11 -mt-2.5' }
+                                    : { box: 'w-[116px] h-[132px]', art: 'w-16 h-16 -mt-3' };
 
     return (
         <div className={clsx('relative flex items-center justify-center shrink-0 select-none transition-all duration-300', dims.box, st.shieldGlow)}>
