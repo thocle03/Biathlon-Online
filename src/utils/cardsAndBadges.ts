@@ -2,7 +2,7 @@ import type { Competitor, BiathlonEvent, Race } from '../db/db';
 import { getFirstName } from './formatName';
 import { computeAllGlobes } from './globes';
 import { computeBibCarries } from './bibs';
-import { computeDataSignature, getCachedAiAnalysis } from './aiEngine';
+import { computeAiAnalysis, computeDataSignature, getCachedAiAnalysis } from './aiEngine';
 import { loadBadgeShieldImage, getBadgeShadowColor } from './badgeSvgCanvas';
 
 export type CardTier = 'legend' | 'gold' | 'silver' | 'bronze';
@@ -67,6 +67,8 @@ export interface AthleteCardData {
     badges: AthleteBadgeProgress[]; // Unlocked badges sorted Legend -> Gold -> Bronze
     allBadges: AthleteBadgeProgress[]; // All 22 badges (unlocked + locked with live progress)
     badgeCounts: { legend: number; gold: number; bronze: number; locked: number; score: number };
+    seasonLabel?: string; // e.g., 'SAISON 2025' or 'PRIME 2025'
+    ovrDelta?: number | null; // Delta vs previous active season in Season Slider mode
 }
 
 export const CARD_STAT_DESCRIPTIONS: Record<keyof AthleteCardData['stats'], { name: string; desc: string }> = {
@@ -511,7 +513,8 @@ function extractDetailedSplits(race: Race, event: BiathlonEvent) {
 export function computeCardsAndBadges(
     competitors: Competitor[],
     events: BiathlonEvent[],
-    races: Race[]
+    races: Race[],
+    useAiCache = true
 ): AthleteCardData[] {
     const globes = computeAllGlobes(competitors, events, races);
     const bibData = computeBibCarries(events, races);
@@ -527,7 +530,11 @@ export function computeCardsAndBadges(
             set.forEach(cid => leadersByEventId.get(evId)!.add(cid));
         });
     });
-    const aiBundle = races.length > 0 ? getCachedAiAnalysis(competitors, events, races).analysis : null;
+    const aiBundle = races.length > 0
+        ? (useAiCache
+            ? getCachedAiAnalysis(competitors, events, races).analysis
+            : computeAiAnalysis(competitors, events, races))
+        : null;
     const aiMap = new Map(aiBundle?.allProfiles.map(p => [p.id, p]) || []);
 
     const eventMap = new Map(events.map(e => [e.id!, e]));
@@ -1690,4 +1697,76 @@ export function getCachedCardsAndBadges(
         fromCache: false,
         cards,
     };
+}
+
+export interface SeasonalCardsBundle {
+    years: number[];
+    byYear: Map<number, AthleteCardData[]>;
+    primeCards: AthleteCardData[];
+}
+
+/**
+ * Computes season-by-season cards (for the Season Evolution Slider) and each athlete's
+ * peak single-season "PRIME" card, without mutating the global AI cache.
+ */
+export function computeSeasonalAndPrimeCards(
+    competitors: Competitor[],
+    events: BiathlonEvent[],
+    races: Race[]
+): SeasonalCardsBundle {
+    const completedEventIds = new Set(
+        races.filter(r => r.totalTime !== undefined && r.totalTime > 0).map(r => r.eventId)
+    );
+    const yearSet = new Set<number>();
+    events.forEach(e => {
+        if (e.type !== 'relay' && e.id !== undefined && completedEventIds.has(e.id)) {
+            yearSet.add(new Date(e.date).getFullYear());
+        }
+    });
+    const years = Array.from(yearSet).sort((a, b) => a - b);
+    const byYear = new Map<number, AthleteCardData[]>();
+    const prevOvrByComp = new Map<number, number>();
+    const primeByComp = new Map<number, AthleteCardData>();
+
+    for (const yr of years) {
+        const yrEvents = events.filter(e => new Date(e.date).getFullYear() === yr);
+        const yrEvIds = new Set(yrEvents.map(e => e.id!));
+        const yrRaces = races.filter(r => yrEvIds.has(r.eventId));
+        const rawCards = computeCardsAndBadges(competitors, yrEvents, yrRaces, false);
+
+        const enriched = rawCards.map(c => {
+            const prevOvr = prevOvrByComp.get(c.id);
+            const ovrDelta = prevOvr !== undefined ? c.ovr - prevOvr : null;
+            prevOvrByComp.set(c.id, c.ovr);
+
+            const seasonalCard: AthleteCardData = {
+                ...c,
+                seasonLabel: `SAISON ${yr}`,
+                ovrDelta,
+            };
+
+            const existingPrime = primeByComp.get(c.id);
+            if (
+                !existingPrime ||
+                c.ovr > existingPrime.ovr ||
+                (c.ovr === existingPrime.ovr && (c.wins > existingPrime.wins || (c.wins === existingPrime.wins && c.races > existingPrime.races)))
+            ) {
+                primeByComp.set(c.id, {
+                    ...c,
+                    seasonLabel: `⭐ PRIME ${yr}`,
+                    ovrDelta: null,
+                });
+            }
+
+            return seasonalCard;
+        });
+
+        byYear.set(yr, enriched);
+    }
+
+    const primeCards = Array.from(primeByComp.values()).sort(
+        (a, b) => b.ovr - a.ovr || b.wins - a.wins || b.podiums - a.podiums
+    );
+
+    return { years, byYear, primeCards };
 }

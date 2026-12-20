@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { NavLink, Outlet, Link, useLocation as useRouteLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, Timer, Trophy, MapPin, Menu, X, Star, ChevronDown, Globe, Brain, Sparkles, HelpCircle, Crosshair } from 'lucide-react';
+import { LayoutDashboard, Users, Timer, Trophy, MapPin, Menu, X, Star, ChevronDown, Globe, Brain, Sparkles, HelpCircle, Crosshair, Ticket, Clapperboard } from 'lucide-react';
 import clsx from 'clsx';
 import { useLocation } from '../context/LocationContext';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -223,6 +223,12 @@ export const Layout = () => {
                             ai
                             onClick={() => setIsSidebarOpen(false)}
                         />
+                        <NavItem
+                            to="/parions"
+                            icon={Ticket}
+                            label="Parions Biathlon"
+                            onClick={() => setIsSidebarOpen(false)}
+                        />
                     </div>
 
                     {/* Archives */}
@@ -234,6 +240,7 @@ export const Layout = () => {
                             <NavItem to="/hall-of-fame" icon={Star} label="Palmarès & Records" onClick={() => setIsSidebarOpen(false)} />
                             <NavItem to="/globes" icon={Trophy} label="Tableau des Globes" onClick={() => setIsSidebarOpen(false)} />
                             <NavItem to="/cards" icon={Sparkles} label="Cartes & Trophées" onClick={() => setIsSidebarOpen(false)} />
+                            <NavItem to="/wrapped" icon={Clapperboard} label="Biathlon Wrapped" onClick={() => setIsSidebarOpen(false)} />
                             <NavItem to="/quiz" icon={HelpCircle} label="Quiz Biathlon" onClick={() => setIsSidebarOpen(false)} />
                         </div>
                     </div>

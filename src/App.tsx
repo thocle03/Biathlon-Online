@@ -10,6 +10,8 @@ import { HallOfFame } from './pages/HallOfFame';
 import { CrystalGlobes } from './pages/CrystalGlobes';
 import { AthleteCards } from './pages/AthleteCards';
 import { BiathlonQuiz } from './pages/BiathlonQuiz';
+import { BiathlonWrapped } from './pages/BiathlonWrapped';
+import { BettingOdds } from './pages/BettingOdds';
 import { ShootingHub } from './pages/ShootingHub';
 import { ShootingContestView } from './pages/ShootingContestView';
 import { AiPredictions } from './pages/AiPredictions';
@@ -74,6 +76,8 @@ function App() {
             <Route path="crystal-globes" element={<CrystalGlobes />} />
             <Route path="cards" element={<AthleteCards />} />
             <Route path="quiz" element={<BiathlonQuiz />} />
+            <Route path="wrapped" element={<BiathlonWrapped />} />
+            <Route path="parions" element={<BettingOdds />} />
             <Route path="shooting" element={<ShootingHub readOnly />} />
             <Route path="shooting/:id" element={<ShootingContestView readOnly />} />
           </Route>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, Pause, RotateCcw, Film, Flag, Target, Trophy, X } from 'lucide-react';
+import { Play, Pause, RotateCcw, Film, Flag, Target, Trophy, X, Ghost } from 'lucide-react';
 import clsx from 'clsx';
 import type { BiathlonEvent, Race } from '../db/db';
 import { getFirstName } from '../utils/formatName';
@@ -18,6 +18,7 @@ interface ReplaySegment {
 }
 
 interface ReplayRacer {
+    key: string;
     raceId: number;
     competitorId: number;
     firstName: string;
@@ -25,6 +26,8 @@ interface ReplayRacer {
     finalRank: number;
     segments: ReplaySegment[];
     shootErrors: number[];
+    isGhost?: boolean;
+    ghostTag?: string;
 }
 
 function formatClock(ms: number): string {
@@ -39,7 +42,8 @@ function formatClock(ms: number): string {
 function buildReplayRacers(
     event: BiathlonEvent,
     races: Race[],
-    compNameMap: Map<number, string>
+    compNameMap: Map<number, string>,
+    ghostOpts?: { isGhost: boolean; ghostTag: string }
 ): { racers: ReplayRacer[]; maxDuration: number; shootPositions: number[] } {
     const isIndividual = event.type === 'individual';
     const hasPenaltyLoops = Boolean((event as BiathlonEvent & { usePenaltyLoops?: boolean }).usePenaltyLoops);
@@ -174,6 +178,7 @@ function buildReplayRacers(
         }
 
         return {
+            key: ghostOpts?.isGhost ? `ghost-${race.id!}` : `live-${race.id!}`,
             raceId: race.id!,
             competitorId: race.competitorId,
             firstName: getFirstName(compNameMap.get(race.competitorId) || `#${race.competitorId}`),
@@ -181,6 +186,8 @@ function buildReplayRacers(
             finalRank: idx + 1,
             segments,
             shootErrors,
+            isGhost: ghostOpts?.isGhost,
+            ghostTag: ghostOpts?.ghostTag,
         };
     });
 
@@ -192,15 +199,95 @@ interface RaceReplayProps {
     event: BiathlonEvent;
     races: Race[];
     compNameMap: Map<number, string>;
+    allEvents?: BiathlonEvent[];
+    allRaces?: Race[];
     onClose: () => void;
 }
 
-export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayProps) => {
+export const RaceReplay = ({
+    event,
+    races,
+    compNameMap,
+    allEvents = [],
+    allRaces = [],
+    onClose,
+}: RaceReplayProps) => {
     const navigate = useNavigate();
-    const { racers, maxDuration, shootPositions } = useMemo(
-        () => buildReplayRacers(event, races, compNameMap),
-        [event, races, compNameMap]
-    );
+    const [ghostMode, setGhostMode] = useState<'none' | 'site_record' | 'event'>('none');
+    const [ghostEventId, setGhostEventId] = useState<number | ''>('');
+    const [ghostScope, setGhostScope] = useState<'winner' | 'top3' | 'all'>('winner');
+
+    // Find comparable events & all-time site record on the exact same (location, discipline)
+    const { comparableEvents, siteRecord } = useMemo(() => {
+        const loc = event.location || 'Feucherolles';
+        const disc = event.type || 'sprint';
+        const sameSite = allEvents
+            .filter(e => (e.location || 'Feucherolles') === loc && (e.type || 'sprint') === disc && e.type !== 'relay')
+            .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+        const sameSiteMap = new Map(sameSite.map(e => [e.id!, e]));
+        const racesByEv = new Map<number, Race[]>();
+        let bestRace: Race | null = null;
+        let bestEv: BiathlonEvent | null = null;
+
+        for (const r of allRaces) {
+            const ev = sameSiteMap.get(r.eventId);
+            if (!ev || !r.totalTime || r.totalTime <= 0) continue;
+            const list = racesByEv.get(r.eventId) || [];
+            list.push(r);
+            racesByEv.set(r.eventId, list);
+            if (!bestRace || r.totalTime < bestRace.totalTime!) {
+                bestRace = r;
+                bestEv = ev;
+            }
+        }
+
+        const others = sameSite
+            .filter(e => e.id !== event.id && (racesByEv.get(e.id!)?.length || 0) > 0)
+            .map(e => ({
+                event: e,
+                year: new Date(e.date).getFullYear(),
+                races: (racesByEv.get(e.id!) || []).sort((a, b) => (a.totalTime || 0) - (b.totalTime || 0)),
+            }));
+
+        return {
+            comparableEvents: others,
+            siteRecord: bestRace && bestEv ? { race: bestRace, event: bestEv } : null,
+        };
+    }, [event, allEvents, allRaces]);
+
+    const { racers, maxDuration, shootPositions } = useMemo(() => {
+        const base = buildReplayRacers(event, races, compNameMap);
+        let ghostRacers: ReplayRacer[] = [];
+
+        if (ghostMode === 'site_record' && siteRecord) {
+            const recYear = new Date(siteRecord.event.date).getFullYear();
+            const built = buildReplayRacers(siteRecord.event, [siteRecord.race], compNameMap, {
+                isGhost: true,
+                ghostTag: `Record Site (${recYear})`,
+            });
+            ghostRacers = built.racers;
+        } else if (ghostMode === 'event' && ghostEventId !== '') {
+            const found = comparableEvents.find(c => c.event.id === ghostEventId);
+            if (found) {
+                const slice =
+                    ghostScope === 'winner'
+                        ? found.races.slice(0, 1)
+                        : ghostScope === 'top3'
+                            ? found.races.slice(0, 3)
+                            : found.races;
+                const built = buildReplayRacers(found.event, slice, compNameMap, {
+                    isGhost: true,
+                    ghostTag: `${found.event.name} (${found.year})`,
+                });
+                ghostRacers = built.racers;
+            }
+        }
+
+        const combined = [...base.racers, ...ghostRacers];
+        const combinedMax = combined.length > 0 ? Math.max(...combined.map(r => r.totalTime)) : 0;
+        return { racers: combined, maxDuration: combinedMax, shootPositions: base.shootPositions };
+    }, [event, races, compNameMap, ghostMode, ghostEventId, ghostScope, siteRecord, comparableEvents]);
 
     const [currentMs, setCurrentMs] = useState(0);
     const [isPlaying, setIsPlaying] = useState(true);
@@ -324,7 +411,10 @@ export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayPro
             });
     }, [racers, currentMs]);
 
-    const winnerMs = racers[0]?.totalTime || 0;
+    const winnerMs = useMemo(() => {
+        const min = Math.min(...racers.map(r => r.totalTime));
+        return Number.isFinite(min) ? min : 0;
+    }, [racers]);
 
     if (racers.length === 0) return null;
 
@@ -392,6 +482,96 @@ export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayPro
                 </div>
             </div>
 
+            {/* Ghost Mode Bar */}
+            {(siteRecord || comparableEvents.length > 0) && (
+                <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-fuchsia-950/25 border border-fuchsia-500/25">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-fuchsia-300 mr-1">
+                            <Ghost className="w-4 h-4" />
+                            <span>Mode Fantôme :</span>
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() => setGhostMode('none')}
+                            className={clsx(
+                                'px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer',
+                                ghostMode === 'none'
+                                    ? 'bg-white text-slate-950 border-white font-black'
+                                    : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+                            )}
+                        >
+                            Désactivé
+                        </button>
+                        {siteRecord && (
+                            <button
+                                type="button"
+                                onClick={() => setGhostMode('site_record')}
+                                className={clsx(
+                                    'px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer',
+                                    ghostMode === 'site_record'
+                                        ? 'bg-gradient-to-r from-fuchsia-500 to-cyan-500 text-white border-fuchsia-300 font-black shadow-md shadow-fuchsia-500/25'
+                                        : 'bg-fuchsia-500/10 text-fuchsia-200 border-fuchsia-400/30 hover:bg-fuchsia-500/20'
+                                )}
+                            >
+                                👻 Record du Site ({getFirstName(compNameMap.get(siteRecord.race.competitorId))} · {formatClock(siteRecord.race.totalTime || 0)})
+                            </button>
+                        )}
+                        {comparableEvents.length > 0 && (
+                            <select
+                                value={ghostMode === 'event' ? String(ghostEventId) : ''}
+                                onChange={(e) => {
+                                    const val = e.target.value;
+                                    if (!val) {
+                                        setGhostMode('none');
+                                        setGhostEventId('');
+                                    } else {
+                                        setGhostEventId(Number(val));
+                                        setGhostMode('event');
+                                    }
+                                }}
+                                className={clsx(
+                                    'px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer focus:outline-none',
+                                    ghostMode === 'event'
+                                        ? 'bg-fuchsia-500/25 text-white border-fuchsia-400'
+                                        : 'bg-slate-900/90 text-slate-200 border-white/15'
+                                )}
+                            >
+                                <option value="" className="bg-slate-900">Comparer une autre course du site...</option>
+                                {comparableEvents.map(ce => (
+                                    <option key={ce.event.id} value={ce.event.id} className="bg-slate-900">
+                                        👻 {ce.event.name} ({ce.year} · {ce.races.length} c.)
+                                    </option>
+                                ))}
+                            </select>
+                        )}
+                    </div>
+
+                    {ghostMode === 'event' && ghostEventId !== '' && (
+                        <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10 text-[11px]">
+                            {([
+                                { id: 'winner', label: 'Vainqueur' },
+                                { id: 'top3', label: 'Top 3' },
+                                { id: 'all', label: 'Tous' },
+                            ] as const).map(opt => (
+                                <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() => setGhostScope(opt.id)}
+                                    className={clsx(
+                                        'px-2 py-0.5 rounded-lg font-bold transition-all cursor-pointer',
+                                        ghostScope === opt.id
+                                            ? 'bg-fuchsia-500 text-white'
+                                            : 'text-slate-400 hover:text-white'
+                                    )}
+                                >
+                                    {opt.label}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
+
             {/* Scrubber */}
             <div className="flex items-center gap-3">
                 <span className="text-[11px] font-mono text-slate-400">00:00</span>
@@ -418,33 +598,51 @@ export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayPro
 
                     return (
                         <div
-                            key={r.raceId}
+                            key={r.key}
                             className={clsx(
                                 'p-3.5 rounded-2xl border transition-all duration-200',
-                                r.finished && liveIdx === 0
-                                    ? 'border-yellow-500/50 bg-yellow-500/10'
-                                    : r.isPenalized
-                                        ? 'border-rose-500/50 bg-rose-500/10'
-                                        : r.isShooting
-                                            ? 'border-emerald-500/40 bg-emerald-500/10'
-                                            : 'border-white/5 bg-slate-950/55'
+                                r.isGhost
+                                    ? 'border-dashed border-fuchsia-400/55 bg-fuchsia-950/25 opacity-90'
+                                    : r.finished && liveIdx === 0
+                                        ? 'border-yellow-500/50 bg-yellow-500/10'
+                                        : r.isPenalized
+                                            ? 'border-rose-500/50 bg-rose-500/10'
+                                            : r.isShooting
+                                                ? 'border-emerald-500/40 bg-emerald-500/10'
+                                                : 'border-white/5 bg-slate-950/55'
                             )}
                         >
                             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                                 <div className="flex items-center gap-2.5">
                                     <span className={clsx(
                                         'w-7 h-7 rounded-lg flex items-center justify-center font-black font-mono text-xs',
-                                        liveIdx === 0 ? 'bg-yellow-500 text-slate-950' : liveIdx === 1 ? 'bg-slate-300 text-slate-950' : liveIdx === 2 ? 'bg-amber-600 text-white' : 'bg-white/10 text-slate-300'
+                                        r.isGhost
+                                            ? 'bg-fuchsia-500/30 text-fuchsia-200 border border-fuchsia-400/50'
+                                            : liveIdx === 0
+                                                ? 'bg-yellow-500 text-slate-950'
+                                                : liveIdx === 1
+                                                    ? 'bg-slate-300 text-slate-950'
+                                                    : liveIdx === 2
+                                                        ? 'bg-amber-600 text-white'
+                                                        : 'bg-white/10 text-slate-300'
                                     )}>
-                                        {liveIdx + 1}
+                                        {r.isGhost ? '👻' : liveIdx + 1}
                                     </span>
                                     <button
                                         type="button"
                                         onClick={() => navigate(`/competitors/${r.competitorId}`)}
-                                        className="font-bold text-white hover:text-cyan-300 transition-colors text-sm sm:text-base"
+                                        className={clsx(
+                                            'font-bold hover:text-cyan-300 transition-colors text-sm sm:text-base',
+                                            r.isGhost ? 'text-fuchsia-200' : 'text-white'
+                                        )}
                                     >
                                         {r.firstName}
                                     </button>
+                                    {r.isGhost && r.ghostTag && (
+                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-200">
+                                            Fantôme · {r.ghostTag}
+                                        </span>
+                                    )}
                                     <span className={clsx(
                                         'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider',
                                         r.finished
@@ -523,13 +721,15 @@ export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayPro
                                 <div
                                     className={clsx(
                                         'h-full rounded-full transition-[width] duration-75',
-                                        r.finished
-                                            ? 'bg-gradient-to-r from-emerald-500 to-yellow-400'
-                                            : r.isPenalized
-                                                ? 'bg-gradient-to-r from-rose-600 to-red-400'
-                                                : r.isShooting
-                                                    ? 'bg-gradient-to-r from-amber-500 to-orange-400'
-                                                    : 'bg-gradient-to-r from-blue-500 to-cyan-400'
+                                        r.isGhost
+                                            ? 'bg-gradient-to-r from-fuchsia-500/75 via-violet-400/75 to-cyan-300/75'
+                                            : r.finished
+                                                ? 'bg-gradient-to-r from-emerald-500 to-yellow-400'
+                                                : r.isPenalized
+                                                    ? 'bg-gradient-to-r from-rose-600 to-red-400'
+                                                    : r.isShooting
+                                                        ? 'bg-gradient-to-r from-amber-500 to-orange-400'
+                                                        : 'bg-gradient-to-r from-blue-500 to-cyan-400'
                                     )}
                                     style={{ width: `${Math.min(100, Math.max(0, r.progress))}%` }}
                                 />
@@ -539,10 +739,18 @@ export const RaceReplay = ({ event, races, compNameMap, onClose }: RaceReplayPro
                                     style={{ left: `${Math.min(100, Math.max(0, r.progress))}%` }}
                                     className={clsx(
                                         'absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 rounded-full border-2 border-slate-950 flex items-center justify-center text-[10px] shadow-lg z-20',
-                                        r.finished ? 'bg-yellow-400 text-slate-950' : r.isPenalized ? 'bg-rose-500 text-white' : r.isShooting ? 'bg-amber-400 text-slate-950' : 'bg-white text-slate-950'
+                                        r.isGhost
+                                            ? 'bg-fuchsia-400 text-slate-950 shadow-[0_0_12px_rgba(232,121,249,0.85)]'
+                                            : r.finished
+                                                ? 'bg-yellow-400 text-slate-950'
+                                                : r.isPenalized
+                                                    ? 'bg-rose-500 text-white'
+                                                    : r.isShooting
+                                                        ? 'bg-amber-400 text-slate-950'
+                                                        : 'bg-white text-slate-950'
                                     )}
                                 >
-                                    {r.finished ? <Flag className="w-3 h-3" /> : r.isPenalized ? '⏱' : r.isShooting ? '🎯' : '⛷'}
+                                    {r.isGhost ? '👻' : r.finished ? <Flag className="w-3 h-3" /> : r.isPenalized ? '⏱' : r.isShooting ? '🎯' : '⛷'}
                                 </div>
                             </div>
                         </div>

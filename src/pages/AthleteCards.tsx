@@ -13,7 +13,9 @@ import {
     ArrowUpDown,
     Lock,
     RotateCw,
-    User
+    User,
+    Calendar,
+    Flame
 } from 'lucide-react';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
@@ -21,6 +23,7 @@ import {
     ALL_BADGES,
     BADGE_CATEGORY_META,
     CARD_STAT_DESCRIPTIONS,
+    computeSeasonalAndPrimeCards,
     getCachedCardsAndBadges,
     downloadCardAsPng,
     type AthleteCardData,
@@ -215,6 +218,8 @@ export const AthleteCards = () => {
     const [inspectedCatalogBadge, setInspectedCatalogBadge] = useState<BadgeDefinition | null>(null);
     const [flippedIds, setFlippedIds] = useState<Set<number>>(() => new Set());
     const [everFlippedIds, setEverFlippedIds] = useState<Set<number>>(() => new Set());
+    const [cardMode, setCardMode] = useState<'career' | 'season' | 'prime'>('career');
+    const [selectedSeasonYear, setSelectedSeasonYear] = useState<number | null>(null);
 
     const toggleFlip = (id: number) => {
         setFlippedIds(prev => {
@@ -236,16 +241,45 @@ export const AthleteCards = () => {
         return getCachedCardsAndBadges(competitors, events, races).cards;
     }, [competitors, events, races]);
 
+    const seasonalBundle = useMemo(() => {
+        if (!competitors || !events || !races || cardMode === 'career') return null;
+        return computeSeasonalAndPrimeCards(competitors, events, races);
+    }, [competitors, events, races, cardMode]);
+
+    const availableYears = useMemo(() => {
+        if (!events || !races) return [];
+        const completedIds = new Set(races.filter(r => r.totalTime && r.totalTime > 0).map(r => r.eventId));
+        const ys = new Set<number>();
+        events.forEach(e => {
+            if (e.type !== 'relay' && e.id !== undefined && completedIds.has(e.id)) {
+                ys.add(new Date(e.date).getFullYear());
+            }
+        });
+        return Array.from(ys).sort((a, b) => a - b);
+    }, [events, races]);
+
+    const effectiveYear =
+        selectedSeasonYear && availableYears.includes(selectedSeasonYear)
+            ? selectedSeasonYear
+            : (availableYears[availableYears.length - 1] ?? new Date().getFullYear());
+
+    const activeCards = useMemo(() => {
+        if (cardMode === 'career') return allCards;
+        if (!seasonalBundle) return allCards;
+        if (cardMode === 'prime') return seasonalBundle.primeCards;
+        return seasonalBundle.byYear.get(effectiveYear) || [];
+    }, [cardMode, allCards, seasonalBundle, effectiveYear]);
+
     const filteredCards = useMemo(() => {
         const q = search.trim().toLowerCase();
-        return allCards
+        return activeCards
             .filter(c => (tierFilter === 'all' || c.tier === tierFilter) && (!q || c.name.toLowerCase().includes(q)))
             .sort((a, b) => {
                 if (sortBy === 'badges') return b.badges.length - a.badges.length || b.ovr - a.ovr;
                 if (sortBy === 'ovr') return b.ovr - a.ovr || b.wins - a.wins;
                 return b.stats[sortBy] - a.stats[sortBy] || b.ovr - a.ovr;
             });
-    }, [allCards, tierFilter, search, sortBy]);
+    }, [activeCards, tierFilter, search, sortBy]);
 
     const badgeHunters = useMemo(
         () => [...allCards].sort((a, b) => b.badgeCounts.score - a.badgeCounts.score || b.badges.length - a.badges.length || b.ovr - a.ovr),
@@ -313,6 +347,96 @@ export const AthleteCards = () => {
 
             {activeTab === 'cards' ? (
                 <>
+                    {/* TEMPORAL MODE: CAREER vs PRIME vs SEASON EVOLUTION SLIDER */}
+                    {availableYears.length > 0 && (
+                        <div className="glass-panel p-4 rounded-2xl border border-cyan-500/25 bg-gradient-to-r from-slate-900/90 via-indigo-950/35 to-slate-900/90 space-y-3.5">
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setCardMode('career')}
+                                        className={clsx(
+                                            'px-3.5 py-2 rounded-xl text-xs font-black border transition-all inline-flex items-center gap-1.5 cursor-pointer',
+                                            cardMode === 'career'
+                                                ? 'bg-white text-slate-950 border-white shadow-md'
+                                                : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+                                        )}
+                                    >
+                                        <Sparkles className="w-3.5 h-3.5" />
+                                        <span>Carrière (Global)</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setCardMode('prime')}
+                                        className={clsx(
+                                            'px-3.5 py-2 rounded-xl text-xs font-black border transition-all inline-flex items-center gap-1.5 cursor-pointer',
+                                            cardMode === 'prime'
+                                                ? 'bg-gradient-to-r from-amber-400 via-yellow-300 to-orange-400 text-slate-950 border-yellow-200 shadow-lg shadow-amber-500/25'
+                                                : 'bg-amber-500/10 text-amber-200 border-amber-400/35 hover:bg-amber-500/20'
+                                        )}
+                                    >
+                                        <Flame className="w-3.5 h-3.5" />
+                                        <span>⭐ Mode PRIME (Pic de Carrière)</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setCardMode('season')}
+                                        className={clsx(
+                                            'px-3.5 py-2 rounded-xl text-xs font-black border transition-all inline-flex items-center gap-1.5 cursor-pointer',
+                                            cardMode === 'season'
+                                                ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 border-cyan-300 shadow-lg shadow-cyan-500/25'
+                                                : 'bg-cyan-500/10 text-cyan-200 border-cyan-400/35 hover:bg-cyan-500/20'
+                                        )}
+                                    >
+                                        <Calendar className="w-3.5 h-3.5" />
+                                        <span>Évolution par Saison ({availableYears[0]} → {availableYears[availableYears.length - 1]})</span>
+                                    </button>
+                                </div>
+
+                                <div className="text-[11px] text-slate-400 font-semibold">
+                                    {cardMode === 'career' && 'Cartes calculées sur l’ensemble de la carrière'}
+                                    {cardMode === 'prime' && 'Meilleure saison individuelle de chaque biathlète (note OVR pic)'}
+                                    {cardMode === 'season' && `Saison ${effectiveYear} · ${activeCards.length} athlète${activeCards.length > 1 ? 's' : ''} actif${activeCards.length > 1 ? 's' : ''}`}
+                                </div>
+                            </div>
+
+                            {cardMode === 'season' && (
+                                <div className="pt-2 border-t border-white/10 flex flex-col sm:flex-row sm:items-center gap-3">
+                                    <div className="flex items-center gap-2 flex-1">
+                                        <span className="font-mono text-xs font-black text-cyan-300">{availableYears[0]}</span>
+                                        <input
+                                            type="range"
+                                            min={0}
+                                            max={Math.max(0, availableYears.length - 1)}
+                                            step={1}
+                                            value={Math.max(0, availableYears.indexOf(effectiveYear))}
+                                            onChange={(e) => setSelectedSeasonYear(availableYears[Number(e.target.value)])}
+                                            className="flex-1 accent-cyan-400 cursor-pointer"
+                                        />
+                                        <span className="font-mono text-xs font-black text-cyan-300">{availableYears[availableYears.length - 1]}</span>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        {availableYears.map(yr => (
+                                            <button
+                                                key={yr}
+                                                type="button"
+                                                onClick={() => setSelectedSeasonYear(yr)}
+                                                className={clsx(
+                                                    'px-2.5 py-1 rounded-lg font-mono text-xs font-black border transition-all cursor-pointer',
+                                                    effectiveYear === yr
+                                                        ? 'bg-cyan-400 text-slate-950 border-cyan-300'
+                                                        : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+                                                )}
+                                            >
+                                                {yr}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
                     {/* Filter & Sort Controls */}
                     <div className="glass-panel p-4 rounded-2xl border border-white/10 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
                         <div className="relative flex-1">
@@ -474,6 +598,30 @@ export const AthleteCards = () => {
                                                 )}
                                             >
                                                 <CardSurfaceDecoration st={st} isLegend={isLegend} />
+
+                                                {/* Floating Season / Prime Ribbon (zero layout height impact) */}
+                                                {card.seasonLabel && (
+                                                    <div className="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5">
+                                                        <span className={clsx(
+                                                            'px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border backdrop-blur-md shadow',
+                                                            cardMode === 'prime'
+                                                                ? 'bg-amber-400/25 border-amber-300/60 text-amber-100'
+                                                                : 'bg-cyan-500/20 border-cyan-300/50 text-cyan-100'
+                                                        )}>
+                                                            {card.seasonLabel}
+                                                        </span>
+                                                        {cardMode === 'season' && card.ovrDelta !== null && card.ovrDelta !== undefined && card.ovrDelta !== 0 && (
+                                                            <span className={clsx(
+                                                                'px-1.5 py-0.5 rounded-full text-[9px] font-black font-mono border backdrop-blur-md',
+                                                                card.ovrDelta > 0
+                                                                    ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
+                                                                    : 'bg-rose-500/25 border-rose-400/50 text-rose-200'
+                                                            )}>
+                                                                {card.ovrDelta > 0 ? `▲+${card.ovrDelta}` : `▼${card.ovrDelta}`}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                )}
 
                                                 {/* Top Row: Fixed height so globe winners match every other card */}
                                                 <div className="relative h-[112px] flex items-center justify-between gap-2 mb-3">
