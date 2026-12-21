@@ -1642,7 +1642,7 @@ export async function downloadCardAsPng(card: AthleteCardData): Promise<void> {
     link.click();
 }
 
-const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v9';
+const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v10';
 
 export interface CachedCardsResult {
     signature: string;
