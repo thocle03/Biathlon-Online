@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, Pause, RotateCcw, Film, Flag, Target, Trophy, X, Ghost } from 'lucide-react';
+import { Play, Pause, RotateCcw, Film, Flag, Target, Trophy, X, Ghost, Maximize2, Minimize2 } from 'lucide-react';
 import clsx from 'clsx';
 import type { BiathlonEvent, Race } from '../db/db';
 import { getFirstName } from '../utils/formatName';
@@ -216,6 +216,16 @@ export const RaceReplay = ({
     const [ghostMode, setGhostMode] = useState<'none' | 'site_record' | 'event'>('none');
     const [ghostEventId, setGhostEventId] = useState<number | ''>('');
     const [ghostScope, setGhostScope] = useState<'winner' | 'top3' | 'all'>('winner');
+    const [isTvMode, setIsTvMode] = useState(false);
+
+    useEffect(() => {
+        if (!isTvMode) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setIsTvMode(false);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [isTvMode]);
 
     // Find comparable events & all-time site record on the exact same (location, discipline)
     const { comparableEvents, siteRecord } = useMemo(() => {
@@ -419,7 +429,14 @@ export const RaceReplay = ({
     if (racers.length === 0) return null;
 
     return (
-        <section className="rounded-3xl border border-cyan-500/35 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-blue-950/60 p-5 sm:p-6 shadow-2xl space-y-5">
+        <section
+            className={clsx(
+                'border border-cyan-500/35 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-blue-950/60 shadow-2xl space-y-5',
+                isTvMode
+                    ? 'fixed inset-0 z-[180] rounded-none border-0 bg-slate-950/98 backdrop-blur-xl overflow-y-auto p-6 sm:p-10'
+                    : 'rounded-3xl p-5 sm:p-6'
+            )}
+        >
             {/* Top Bar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
                 <div className="flex items-center gap-3">
@@ -473,7 +490,24 @@ export const RaceReplay = ({
                     </div>
                     <button
                         type="button"
-                        onClick={onClose}
+                        onClick={() => setIsTvMode(v => !v)}
+                        title={isTvMode ? 'Quitter le Mode Plein Écran TV (Échap)' : 'Mode Plein Écran TV'}
+                        className={clsx(
+                            'px-3 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 border transition-all cursor-pointer',
+                            isTvMode
+                                ? 'bg-amber-400 text-slate-950 border-amber-300'
+                                : 'bg-white/10 hover:bg-white/20 text-white border-white/10'
+                        )}
+                    >
+                        {isTvMode ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                        <span className="hidden sm:inline">{isTvMode ? 'Quitter TV' : 'Mode TV'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setIsTvMode(false);
+                            onClose();
+                        }}
                         title="Fermer le replay"
                         className="p-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition-all"
                     >

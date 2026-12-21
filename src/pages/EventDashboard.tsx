@@ -8,6 +8,8 @@ import toast from 'react-hot-toast';
 import { getFirstName } from '../utils/formatName';
 import { RaceReplay } from '../components/RaceReplay';
 import { EventSessionStats } from '../components/EventSessionStats';
+import { VisualPodium } from '../components/VisualPodium';
+import { ShootingTargetsMini } from '../components/ShootingTargetsMini';
 import { computeEventRecordBadges, type RecordTag } from '../utils/eventRecords';
 import { downloadEventPosterPng } from '../utils/eventPosterPng';
 import { generateEventRecap } from '../utils/eventRecap';
@@ -719,6 +721,31 @@ export const EventDashboard = () => {
                 </div>
             )}
 
+            {/* 3-Step Visual Olympic Podium */}
+            {eventAnalytics && eventAnalytics.detailedRows.length >= 2 && (
+                <VisualPodium
+                    title={`Podium — ${event.name}`}
+                    subtitle={`${disciplineLabel} · ${event.location || 'Feucherolles'} · ${new Date(event.date).toLocaleDateString('fr-FR')}`}
+                    entries={eventAnalytics.detailedRows.slice(0, 3).map((row) => ({
+                        id: row.race.id!,
+                        rank: row.rank as 1 | 2 | 3,
+                        firstName: getFirstName(row.competitor?.name || compMap.get(row.race.competitorId)?.name),
+                        bibRole: getBibRole(row.race.competitorId),
+                        primaryValue: formatMs(row.race.totalTime),
+                        secondaryValue: row.rank === 1 ? `+${row.points} pts` : `+${(row.gapMs / 1000).toFixed(1)}s · +${row.points} pts`,
+                        extraNode: (
+                            <ShootingTargetsMini
+                                race={row.race}
+                                isIndividual={event.type === 'individual'}
+                                compact
+                                showTotal={false}
+                            />
+                        ),
+                        onClick: () => navigate(`/competitors/${row.race.competitorId}`),
+                    }))}
+                />
+            )}
+
             {/* Main Content */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 {/* Detailed Leaderboard (Primary Focus) */}
@@ -828,15 +855,11 @@ export const EventDashboard = () => {
                                                         </div>
                                                     </td>
                                                     <td className="p-4 text-center">
-                                                        <div className={clsx(
-                                                            'font-bold text-sm',
-                                                            row.errors === 0 ? 'text-emerald-400' : row.errors <= 2 ? 'text-cyan-300' : 'text-rose-400'
-                                                        )}>
-                                                            {row.hits}/{row.totalShots}
-                                                        </div>
-                                                        <div className="text-[11px] text-slate-500 font-mono">
-                                                            C:{row.proneHits} • D:{row.standHits}
-                                                        </div>
+                                                        <ShootingTargetsMini
+                                                            race={row.race}
+                                                            isIndividual={event.type === 'individual'}
+                                                            compact
+                                                        />
                                                     </td>
                                                     <td className="hidden md:table-cell p-4 text-right font-mono">
                                                         {row.bestPersonalLap ? (

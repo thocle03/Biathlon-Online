@@ -37,6 +37,9 @@ import {
     BadgeInspectorModal,
     type BadgeHolderItem
 } from '../components/BadgeMiniCard';
+import { HoloTiltWrapper, HoloGlareOverlay } from '../components/HoloTiltCard';
+import { AnimatedNumber } from '../components/AnimatedNumber';
+import { motion } from 'framer-motion';
 
 const TIER_STYLES: Record<CardTier, {
     outerRing: string;
@@ -315,32 +318,36 @@ export const AthleteCards = () => {
                         </p>
                     </div>
 
-                    {/* Tab Switcher */}
+                    {/* Tab Switcher with smooth sliding indicator */}
                     <div className="flex bg-slate-950/80 p-1.5 rounded-2xl border border-white/10 w-fit shrink-0">
-                        <button
-                            onClick={() => setActiveTab('cards')}
-                            className={clsx(
-                                'px-4 py-2.5 rounded-xl text-sm font-black transition-all flex items-center gap-2',
-                                activeTab === 'cards'
-                                    ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 shadow-lg shadow-amber-500/20'
-                                    : 'text-slate-400 hover:text-white'
-                            )}
-                        >
-                            <Sparkles className="w-4 h-4" />
-                            <span>Cartes Collector ({allCards.length})</span>
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('badges')}
-                            className={clsx(
-                                'px-4 py-2.5 rounded-xl text-sm font-black transition-all flex items-center gap-2',
-                                activeTab === 'badges'
-                                    ? 'bg-gradient-to-r from-violet-600 to-indigo-500 text-white shadow-lg shadow-violet-600/25'
-                                    : 'text-slate-400 hover:text-white'
-                            )}
-                        >
-                            <Award className="w-4 h-4" />
-                            <span>Trophées & Badges ({ALL_BADGES.length})</span>
-                        </button>
+                        {([
+                            { id: 'cards' as const, label: `Cartes Collector (${allCards.length})`, icon: Sparkles, activeBg: 'bg-gradient-to-r from-amber-500 to-yellow-500 shadow-lg shadow-amber-500/20', activeText: 'text-slate-950' },
+                            { id: 'badges' as const, label: `Trophées & Badges (${ALL_BADGES.length})`, icon: Award, activeBg: 'bg-gradient-to-r from-violet-600 to-indigo-500 shadow-lg shadow-violet-600/25', activeText: 'text-white' },
+                        ]).map(t => {
+                            const Icon = t.icon;
+                            const isActive = activeTab === t.id;
+                            return (
+                                <button
+                                    key={t.id}
+                                    type="button"
+                                    onClick={() => setActiveTab(t.id)}
+                                    className={clsx(
+                                        'relative px-4 py-2.5 rounded-xl text-sm font-black transition-colors flex items-center gap-2 cursor-pointer',
+                                        isActive ? t.activeText : 'text-slate-400 hover:text-white'
+                                    )}
+                                >
+                                    {isActive && (
+                                        <motion.span
+                                            layoutId="cards-tab-pill"
+                                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                                            className={clsx('absolute inset-0 rounded-xl', t.activeBg)}
+                                        />
+                                    )}
+                                    <Icon className="relative z-10 w-4 h-4" />
+                                    <span className="relative z-10">{t.label}</span>
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
             </section>
@@ -563,11 +570,10 @@ export const AthleteCards = () => {
                                             : 'gap-1.5';
 
                             return (
-                                <div
+                                <HoloTiltWrapper
                                     key={card.id}
+                                    tier={card.tier}
                                     onClick={() => toggleFlip(card.id)}
-                                    style={{ perspective: '1200px' }}
-                                    className="group h-full cursor-pointer transition-transform duration-300 hover:-translate-y-2"
                                 >
                                     <div
                                         className="grid h-full"
@@ -598,6 +604,7 @@ export const AthleteCards = () => {
                                                 )}
                                             >
                                                 <CardSurfaceDecoration st={st} isLegend={isLegend} />
+                                                <HoloGlareOverlay tier={card.tier} />
 
                                                 {/* Floating Season / Prime Ribbon (zero layout height impact) */}
                                                 {card.seasonLabel && (
@@ -627,7 +634,7 @@ export const AthleteCards = () => {
                                                 <div className="relative h-[112px] flex items-center justify-between gap-2 mb-3">
                                                     <div className="flex flex-col items-center justify-center text-center min-w-[84px]">
                                                         <div className={clsx('text-[44px] font-black font-mono leading-[0.95] tracking-tighter drop-shadow', st.ovrText)}>
-                                                            {card.ovr}
+                                                            <AnimatedNumber value={card.ovr} durationMs={550} />
                                                         </div>
                                                         <div className="text-[10px] font-black tracking-[0.22em] text-slate-300/90 mt-1">
                                                             BIA
@@ -765,6 +772,7 @@ export const AthleteCards = () => {
                                                 )}
                                             >
                                                 <CardSurfaceDecoration st={st} isLegend={isLegend} />
+                                                <HoloGlareOverlay tier={card.tier} />
 
                                                 {/* Minimal Back Header */}
                                                 <div className="relative z-10 space-y-2.5">
@@ -846,7 +854,7 @@ export const AthleteCards = () => {
                                             </div>
                                         </div>
                                     </div>
-                                </div>
+                                </HoloTiltWrapper>
                             );
                         })}
                     </div>
