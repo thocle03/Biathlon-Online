@@ -392,12 +392,12 @@ export const ALL_BADGES: BadgeDefinition[] = [
         id: 'globetrotter',
         title: 'Globe-Trotter',
         emoji: '🌍',
-        description: 'S’aligner sur différents sites et parcours du calendrier.',
+        description: 'S’aligner sur différents sites et parcours du calendrier (min. 2 courses).',
         category: 'parcours',
         tiers: [
-            { tier: 'bronze', threshold: 2, requirement: 'Courir sur 2 sites différents' },
-            { tier: 'gold', threshold: 3, requirement: 'Courir sur 3 sites différents' },
-            { tier: 'legend', threshold: 4, requirement: 'Courir sur 4 sites différents' },
+            { tier: 'bronze', threshold: 1, requirement: 'Courir sur 1 site (min. 2 courses)' },
+            { tier: 'gold', threshold: 2, requirement: 'Courir sur 2 sites différents' },
+            { tier: 'legend', threshold: 3, requirement: 'Courir sur 3 sites différents' },
         ],
     },
     {
@@ -1323,7 +1323,16 @@ export function computeCardsAndBadges(
                 evaluateBadge('blowout', blowoutWins, `${blowoutWins} victoire${blowoutWins > 1 ? 's' : ''} +15s`, blowoutDetailByComp.get(cid)),
                 evaluateBadge('nemesis', maxNemesisWins, nemesisDetail || 'Aucun 3-0+', nemesisDetail),
                 evaluateBadge('veteran', myRaces.length, `${myRaces.length} course${myRaces.length > 1 ? 's' : ''}`),
-                evaluateBadge('globetrotter', sitesVisited.size, `${sitesVisited.size} site${sitesVisited.size > 1 ? 's' : ''}`),
+                evaluateBadge(
+                    'globetrotter',
+                    myRaces.length >= 2 ? sitesVisited.size : 0,
+                    myRaces.length >= 2
+                        ? `${sitesVisited.size} site${sitesVisited.size > 1 ? 's' : ''}`
+                        : `${myRaces.length}/2 courses`,
+                    myRaces.length >= 2
+                        ? Array.from(sitesVisited).join(' · ')
+                        : 'Minimum 2 courses requis pour le rang Bronze'
+                ),
                 evaluateBadge('all_rounder', allRounderMetric, allRounderLabel),
                 evaluateBadge('perfect_stage', perfectStages, `${perfectStages}× 5/5`),
                 evaluateBadge('iron_legs', lapsCompletedByComp.get(cid) || 0, `${lapsCompletedByComp.get(cid) || 0} tours`),
@@ -1835,7 +1844,7 @@ export async function downloadCardAsPng(card: AthleteCardData): Promise<void> {
     link.click();
 }
 
-const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v11';
+const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v12';
 
 export interface CachedCardsResult {
     signature: string;
