@@ -40,6 +40,7 @@ import { computeBibCarries, type BibHistoryBySeason, type CompetitorBibSummary }
 import { ALL_BADGES, BADGE_CATEGORY_META, getCachedCardsAndBadges, downloadCardAsPng, type AthleteBadgeProgress, type AthleteCardData, type BadgeCategory, type BadgeTier } from '../utils/cardsAndBadges';
 import { BadgeMiniCard, BadgeInspectorModal } from '../components/BadgeMiniCard';
 import { CompetitorShootingAnalysis } from '../components/CompetitorShootingAnalysis';
+import { CompetitorClutchCard } from '../components/CompetitorClutchCard';
 
 interface ComputedRaceMetrics {
     race: Race;
@@ -700,18 +701,25 @@ export const CompetitorProfile = () => {
 
             {/* TAB CONTENT */}
             {activeTab === 'profile' ? (
-                <CompetitorOverviewTab
-                    compId={compId}
-                    metrics={filteredMetrics}
-                    aiProfile={aiProfile}
-                    headToHeadRivals={headToHeadRivals}
-                    athleteCard={athleteCard}
-                    showLocationBadge={selectedLocation === 'all'}
-                    scopeLabel={scopeLabel}
-                    navigate={navigate}
-                    onOpenSkiTab={() => setActiveTab('ski')}
-                    onOpenBadgesTab={() => setActiveTab('badges')}
-                />
+                <div className="space-y-8">
+                    <CompetitorOverviewTab
+                        compId={compId}
+                        metrics={filteredMetrics}
+                        aiProfile={aiProfile}
+                        headToHeadRivals={headToHeadRivals}
+                        athleteCard={athleteCard}
+                        showLocationBadge={selectedLocation === 'all'}
+                        scopeLabel={scopeLabel}
+                        navigate={navigate}
+                        onOpenSkiTab={() => setActiveTab('ski')}
+                        onOpenBadgesTab={() => setActiveTab('badges')}
+                    />
+                    <CompetitorClutchCard
+                        compId={compId}
+                        allEvents={allEventsGlobal || []}
+                        allRaces={allRacesInDb || []}
+                    />
+                </div>
             ) : activeTab === 'ski' ? (
                 <SkiAnalysisView
                     compId={compId}

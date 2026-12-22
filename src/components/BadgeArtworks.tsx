@@ -425,6 +425,73 @@ export const BadgeArtwork: React.FC<{ badgeId: string; className?: string }> = (
                 </svg>
             );
 
+        // 27. Main Chaude Saison — Flaming 5-Target Rack + Calendar Crest
+        case 'season_sharpshooter':
+            return (
+                <svg {...common}>
+                    <path
+                        d="M32 8C32 8 44 17 44 27C44 33 39 38 32 38C25 38 20 33 20 27C20 21 24 16 26 14C26 18 29 19 30 19C29 14 31 10 32 8Z"
+                        fill="currentColor"
+                        fillOpacity="0.28"
+                        stroke="currentColor"
+                        strokeWidth="2.8"
+                        strokeLinejoin="round"
+                    />
+                    <rect x="8" y="40" width="48" height="14" rx="4" stroke="currentColor" strokeWidth="2.6" fill="currentColor" fillOpacity="0.14" />
+                    <circle cx="16" cy="47" r="3" fill="currentColor" />
+                    <circle cx="24" cy="47" r="3" fill="currentColor" />
+                    <circle cx="32" cy="47" r="3" fill="currentColor" />
+                    <circle cx="40" cy="47" r="3" fill="currentColor" />
+                    <circle cx="48" cy="47" r="3" fill="currentColor" />
+                </svg>
+            );
+
+        // 28. Foudre d'une Saison — Twin Lightning + Stopwatch Ring
+        case 'season_lap_king':
+            return (
+                <svg {...common}>
+                    <circle cx="32" cy="34" r="21" stroke="currentColor" strokeWidth="2.6" strokeDasharray="5 3" strokeOpacity="0.7" />
+                    <path d="M27 8H37M32 8V13" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+                    <path
+                        d="M36 16L20 36H31L27 52L44 31H33L36 16Z"
+                        fill="currentColor"
+                        fillOpacity="0.32"
+                        stroke="currentColor"
+                        strokeWidth="2.8"
+                        strokeLinejoin="round"
+                    />
+                </svg>
+            );
+
+        // 29. Locomotive d'une Saison — Winged Ski Engine / Forward Chevrons
+        case 'season_ski_king':
+            return (
+                <svg {...common}>
+                    <path d="M10 46H50C54 46 57 42 57 38" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" />
+                    <path d="M12 52H48" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeOpacity="0.55" />
+                    <path d="M14 20L26 30L14 40" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" strokeOpacity="0.65" />
+                    <path d="M26 16L40 28L26 40" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M39 14L53 26L39 38" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+            );
+
+        // 30. Saison de Rêve — Star Crowned Laurel Wreath
+        case 'season_dominator':
+            return (
+                <svg {...common}>
+                    <path
+                        d="M32 10L36.5 21.5L49 22.5L39.5 30.5L42.5 43L32 36.2L21.5 43L24.5 30.5L15 22.5L27.5 21.5L32 10Z"
+                        fill="currentColor"
+                        fillOpacity="0.28"
+                        stroke="currentColor"
+                        strokeWidth="2.8"
+                        strokeLinejoin="round"
+                    />
+                    <path d="M13 38C13 48 21 54 32 54C43 54 51 48 51 38" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                    <path d="M20 51L23 47M44 51L41 47" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                </svg>
+            );
+
         default:
             return (
                 <svg {...common}>

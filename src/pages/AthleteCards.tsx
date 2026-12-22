@@ -15,7 +15,8 @@ import {
     RotateCw,
     User,
     Calendar,
-    Flame
+    Flame,
+    Gift
 } from 'lucide-react';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
@@ -38,6 +39,7 @@ import {
     type BadgeHolderItem
 } from '../components/BadgeMiniCard';
 import { HoloTiltWrapper, HoloGlareOverlay } from '../components/HoloTiltCard';
+import { PackOpeningModal } from '../components/PackOpeningModal';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { motion } from 'framer-motion';
 
@@ -223,6 +225,7 @@ export const AthleteCards = () => {
     const [everFlippedIds, setEverFlippedIds] = useState<Set<number>>(() => new Set());
     const [cardMode, setCardMode] = useState<'career' | 'season' | 'prime'>('career');
     const [selectedSeasonYear, setSelectedSeasonYear] = useState<number | null>(null);
+    const [packModalOpen, setPackModalOpen] = useState(false);
 
     const toggleFlip = (id: number) => {
         setFlippedIds(prev => {
@@ -397,6 +400,14 @@ export const AthleteCards = () => {
                                     >
                                         <Calendar className="w-3.5 h-3.5" />
                                         <span>Évolution par Saison ({availableYears[0]} → {availableYears[availableYears.length - 1]})</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setPackModalOpen(true)}
+                                        className="px-4 py-2 rounded-xl text-xs font-black border border-fuchsia-300/60 bg-gradient-to-r from-amber-400 via-fuchsia-400 to-cyan-400 text-slate-950 shadow-lg shadow-fuchsia-500/25 hover:scale-[1.03] active:scale-[0.98] transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                                    >
+                                        <Gift className="w-3.5 h-3.5" />
+                                        <span>Pack Opening</span>
                                     </button>
                                 </div>
 
@@ -1111,6 +1122,19 @@ export const AthleteCards = () => {
                     )}
                 </div>
             )}
+
+            <PackOpeningModal
+                isOpen={packModalOpen}
+                cards={activeCards}
+                modeLabel={
+                    cardMode === 'career'
+                        ? 'Carrière Globale'
+                        : cardMode === 'prime'
+                            ? 'Mode Prime'
+                            : `Saison ${effectiveYear}`
+                }
+                onClose={() => setPackModalOpen(false)}
+            />
         </div>
     );
 };

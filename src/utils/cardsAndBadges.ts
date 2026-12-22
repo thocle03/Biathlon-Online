@@ -120,24 +120,36 @@ export const ALL_BADGES: BadgeDefinition[] = [
         id: 'prone_master',
         title: 'Maître du Couché',
         emoji: '🧘',
-        description: 'Maintenir une précision chirurgicale en tir couché (min. 20 balles tirées).',
+        description: 'Réussir une saison d’exception au tir couché (min. 3 courses sur la saison).',
         category: 'tir',
         tiers: [
-            { tier: 'bronze', threshold: 70, requirement: 'Atteindre 70% de réussite au couché (min. 20 tirs)' },
-            { tier: 'gold', threshold: 82, requirement: 'Atteindre 82% de réussite au couché (min. 20 tirs)' },
-            { tier: 'legend', threshold: 90, requirement: 'Atteindre 90% de réussite au couché (min. 20 tirs)' },
+            { tier: 'bronze', threshold: 75, requirement: '75%+ au couché sur une saison (min. 3 courses)' },
+            { tier: 'gold', threshold: 85, requirement: '85%+ au couché sur une saison (min. 3 courses)' },
+            { tier: 'legend', threshold: 92, requirement: '92%+ au couché sur une saison (min. 3 courses)' },
         ],
     },
     {
         id: 'stand_master',
         title: 'Roi du Debout',
         emoji: '🗼',
-        description: 'Dominer le tir debout malgré la fatigue et le cardio (min. 20 balles tirées).',
+        description: 'Dominer le tir debout sur une saison complète (min. 3 courses sur la saison).',
         category: 'tir',
         tiers: [
-            { tier: 'bronze', threshold: 65, requirement: 'Atteindre 65% de réussite au debout (min. 20 tirs)' },
-            { tier: 'gold', threshold: 78, requirement: 'Atteindre 78% de réussite au debout (min. 20 tirs)' },
-            { tier: 'legend', threshold: 88, requirement: 'Atteindre 88% de réussite au debout (min. 20 tirs)' },
+            { tier: 'bronze', threshold: 70, requirement: '70%+ au debout sur une saison (min. 3 courses)' },
+            { tier: 'gold', threshold: 82, requirement: '82%+ au debout sur une saison (min. 3 courses)' },
+            { tier: 'legend', threshold: 90, requirement: '90%+ au debout sur une saison (min. 3 courses)' },
+        ],
+    },
+    {
+        id: 'season_sharpshooter',
+        title: 'Main Chaude Saison',
+        emoji: '🔥',
+        description: 'Enchaîner les passages parfaits 5/5 au cours d’une même saison (min. 3 courses).',
+        category: 'tir',
+        tiers: [
+            { tier: 'bronze', threshold: 3, requirement: 'Réussir 3× un 5/5 sur une même saison (min. 3 courses)' },
+            { tier: 'gold', threshold: 6, requirement: 'Réussir 6× un 5/5 sur une même saison (min. 3 courses)' },
+            { tier: 'legend', threshold: 10, requirement: 'Réussir 10× un 5/5 sur une même saison (min. 3 courses)' },
         ],
     },
     {
@@ -202,6 +214,30 @@ export const ALL_BADGES: BadgeDefinition[] = [
             { tier: 'legend', threshold: 94, requirement: 'Atteindre une note Vitesse (VIT) de 94+' },
         ],
     },
+    {
+        id: 'season_lap_king',
+        title: 'Foudre d’une Saison',
+        emoji: '⚡',
+        description: 'Multiplier les meilleurs tours de course au cours d’une même saison (min. 3 courses).',
+        category: 'ski',
+        tiers: [
+            { tier: 'bronze', threshold: 1, requirement: 'Signer 1× le meilleur tour sur une saison (min. 3 courses)' },
+            { tier: 'gold', threshold: 3, requirement: 'Signer 3× le meilleur tour sur une saison (min. 3 courses)' },
+            { tier: 'legend', threshold: 5, requirement: 'Signer 5× le meilleur tour sur une saison (min. 3 courses)' },
+        ],
+    },
+    {
+        id: 'season_ski_king',
+        title: 'Locomotive d’une Saison',
+        emoji: '🚂',
+        description: 'Écraser les temps de ski pur (hors tir) sur une même saison (min. 3 courses).',
+        category: 'ski',
+        tiers: [
+            { tier: 'bronze', threshold: 1, requirement: 'Signer 1× le meilleur temps ski sur une saison (min. 3 courses)' },
+            { tier: 'gold', threshold: 3, requirement: 'Signer 3× le meilleur temps ski sur une saison (min. 3 courses)' },
+            { tier: 'legend', threshold: 5, requirement: 'Signer 5× le meilleur temps ski sur une saison (min. 3 courses)' },
+        ],
+    },
 
     // --- PALMARÈS (5) ---
     {
@@ -262,6 +298,18 @@ export const ALL_BADGES: BadgeDefinition[] = [
             { tier: 'bronze', threshold: 1, requirement: 'Porter le Dossard Jaune sur 1 course' },
             { tier: 'gold', threshold: 5, requirement: 'Porter le Dossard Jaune sur 5 courses' },
             { tier: 'legend', threshold: 12, requirement: 'Porter le Dossard Jaune sur 12 courses' },
+        ],
+    },
+    {
+        id: 'season_dominator',
+        title: 'Saison de Rêve',
+        emoji: '🌟',
+        description: 'Empiler les victoires officielles au cours d’une seule et même saison (min. 3 courses).',
+        category: 'palmares',
+        tiers: [
+            { tier: 'bronze', threshold: 2, requirement: 'Gagner 2 courses sur une même saison (min. 3 courses)' },
+            { tier: 'gold', threshold: 4, requirement: 'Gagner 4 courses sur une même saison (min. 3 courses)' },
+            { tier: 'legend', threshold: 6, requirement: 'Gagner 6 courses sur une même saison (min. 3 courses)' },
         ],
     },
 
@@ -555,6 +603,37 @@ export function computeCardsAndBadges(
     const skiWinsByComp = new Map<number, number>();
     const fastestLapWinsByComp = new Map<number, number>();
     const fastestLastLapByComp = new Map<number, number>();
+    // Per-(competitor, seasonYear) accumulators for strict seasonal badges (min 3 races/season)
+    interface SeasonalCompStats {
+        races: number;
+        wins: number;
+        proneHits: number;
+        proneShots: number;
+        standHits: number;
+        standShots: number;
+        clean5Stages: number;
+        skiWins: number;
+        lapWins: number;
+    }
+    const seasonalStatsByComp = new Map<number, Map<number, SeasonalCompStats>>();
+    const ensureSeasonStat = (cid: number, yr: number): SeasonalCompStats => {
+        if (!seasonalStatsByComp.has(cid)) seasonalStatsByComp.set(cid, new Map());
+        const ym = seasonalStatsByComp.get(cid)!;
+        if (!ym.has(yr)) {
+            ym.set(yr, {
+                races: 0,
+                wins: 0,
+                proneHits: 0,
+                proneShots: 0,
+                standHits: 0,
+                standShots: 0,
+                clean5Stages: 0,
+                skiWins: 0,
+                lapWins: 0,
+            });
+        }
+        return ym.get(yr)!;
+    };
     const closeWinCountByComp = new Map<number, number>();
     const closeWinDetailByComp = new Map<number, string>();
     const blowoutCountByComp = new Map<number, number>();
@@ -684,13 +763,19 @@ export function computeCardsAndBadges(
             }
         });
 
+        const evYear = new Date(ev.date).getFullYear();
+        if (evRaces.length > 0 && !isNaN(evYear)) {
+            ensureSeasonStat(evRaces[0].competitorId, evYear).wins += 1;
+        }
         if (bestSki) {
             const cid = (bestSki as { cid: number; ms: number }).cid;
             skiWinsByComp.set(cid, (skiWinsByComp.get(cid) || 0) + 1);
+            if (!isNaN(evYear)) ensureSeasonStat(cid, evYear).skiWins += 1;
         }
         if (bestLap) {
             const cid = (bestLap as { cid: number; ms: number }).cid;
             fastestLapWinsByComp.set(cid, (fastestLapWinsByComp.get(cid) || 0) + 1);
+            if (!isNaN(evYear)) ensureSeasonStat(cid, evYear).lapWins += 1;
         }
         if (bestLastLap) {
             const cid = (bestLastLap as { cid: number; ms: number }).cid;
@@ -838,16 +923,40 @@ export function computeCardsAndBadges(
                 sitesVisited.add(ev.location || 'Feucherolles');
                 if (ev.type === 'relay') return;
 
+                const yr = new Date(ev.date).getFullYear();
+                const sStat = !isNaN(yr) ? ensureSeasonStat(cid, yr) : null;
+                if (sStat) sStat.races += 1;
+
                 let err = 0;
                 let shots = 0;
+                const recordStage = (sh: { errors: number } | undefined, posture: 'prone' | 'stand') => {
+                    if (!sh) return;
+                    const eCount = sh.errors || 0;
+                    const hitCount = 5 - eCount;
+                    err += eCount;
+                    shots += 5;
+                    if (eCount === 0) {
+                        perfectStages++;
+                        if (sStat) sStat.clean5Stages += 1;
+                    }
+                    if (posture === 'prone') {
+                        proneShots += 5;
+                        proneHits += hitCount;
+                        if (sStat) { sStat.proneShots += 5; sStat.proneHits += hitCount; }
+                    } else {
+                        standShots += 5;
+                        standHits += hitCount;
+                        if (sStat) { sStat.standShots += 5; sStat.standHits += hitCount; }
+                    }
+                };
                 if (ev.type === 'individual') {
-                    if (r.shooting1) { proneShots += 5; proneHits += 5 - r.shooting1.errors; err += r.shooting1.errors; shots += 5; if (r.shooting1.errors === 0) perfectStages++; }
-                    if (r.shooting2) { proneShots += 5; proneHits += 5 - r.shooting2.errors; err += r.shooting2.errors; shots += 5; if (r.shooting2.errors === 0) perfectStages++; }
-                    if (r.shooting3) { standShots += 5; standHits += 5 - r.shooting3.errors; err += r.shooting3.errors; shots += 5; if (r.shooting3.errors === 0) perfectStages++; }
-                    if (r.shooting4) { standShots += 5; standHits += 5 - r.shooting4.errors; err += r.shooting4.errors; shots += 5; if (r.shooting4.errors === 0) perfectStages++; }
+                    recordStage(r.shooting1, 'prone');
+                    recordStage(r.shooting2, 'prone');
+                    recordStage(r.shooting3, 'stand');
+                    recordStage(r.shooting4, 'stand');
                 } else {
-                    if (r.shooting1) { proneShots += 5; proneHits += 5 - r.shooting1.errors; err += r.shooting1.errors; shots += 5; if (r.shooting1.errors === 0) perfectStages++; }
-                    if (r.shooting2) { standShots += 5; standHits += 5 - r.shooting2.errors; err += r.shooting2.errors; shots += 5; if (r.shooting2.errors === 0) perfectStages++; }
+                    recordStage(r.shooting1, 'prone');
+                    recordStage(r.shooting2, 'stand');
                 }
                 if (shots > 0 && err === 0) cleanRaces += 1;
             });
@@ -1030,9 +1139,6 @@ export function computeCardsAndBadges(
                         ? 'Top 3 Général annuel'
                         : 'Aucun Top 3 Général';
 
-            const pronePctRaw = proneShots >= 20 ? (proneHits / proneShots) * 100 : 0;
-            const standPctRaw = standShots >= 20 ? (standHits / standShots) * 100 : 0;
-
             const discsRaced = disciplinesRacedByComp.get(cid)?.size || 0;
             const discsPodium = disciplinesPodiumByComp.get(cid)?.size || 0;
             const allRounderMetric = discsPodium >= 3 ? 4 : discsRaced;
@@ -1099,31 +1205,118 @@ export function computeCardsAndBadges(
             const closeWins = closeWinCountByComp.get(cid) || 0;
             const blowoutWins = blowoutCountByComp.get(cid) || 0;
 
+            // Compute best single-season metrics (strictly requiring >= 3 races in that season)
+            const compSeasonsMap = seasonalStatsByComp.get(cid);
+            const eligibleSeasons = compSeasonsMap
+                ? Array.from(compSeasonsMap.entries())
+                      .filter(([, st]) => st.races >= 3)
+                      .sort((a, b) => b[0] - a[0])
+                : [];
+            const maxRacesInOneSeason = compSeasonsMap
+                ? Math.max(0, ...Array.from(compSeasonsMap.values()).map(st => st.races))
+                : 0;
+
+            let bestSeasonPronePct = 0;
+            let bestSeasonProneYear: number | null = null;
+            let bestSeasonProneFrac = '';
+            let bestSeasonStandPct = 0;
+            let bestSeasonStandYear: number | null = null;
+            let bestSeasonStandFrac = '';
+            let bestSeasonLapWins = 0;
+            let bestSeasonLapYear: number | null = null;
+            let bestSeasonSkiWins = 0;
+            let bestSeasonSkiYear: number | null = null;
+            let bestSeasonClean5 = 0;
+            let bestSeasonClean5Year: number | null = null;
+            let bestSeasonWins = 0;
+            let bestSeasonWinsYear: number | null = null;
+
+            eligibleSeasons.forEach(([yr, st]) => {
+                if (st.proneShots > 0) {
+                    const pct = (st.proneHits / st.proneShots) * 100;
+                    if (pct > bestSeasonPronePct) {
+                        bestSeasonPronePct = pct;
+                        bestSeasonProneYear = yr;
+                        bestSeasonProneFrac = `${st.proneHits}/${st.proneShots} en ${yr}`;
+                    }
+                }
+                if (st.standShots > 0) {
+                    const pct = (st.standHits / st.standShots) * 100;
+                    if (pct > bestSeasonStandPct) {
+                        bestSeasonStandPct = pct;
+                        bestSeasonStandYear = yr;
+                        bestSeasonStandFrac = `${st.standHits}/${st.standShots} en ${yr}`;
+                    }
+                }
+                if (st.lapWins > bestSeasonLapWins) {
+                    bestSeasonLapWins = st.lapWins;
+                    bestSeasonLapYear = yr;
+                }
+                if (st.skiWins > bestSeasonSkiWins) {
+                    bestSeasonSkiWins = st.skiWins;
+                    bestSeasonSkiYear = yr;
+                }
+                if (st.clean5Stages > bestSeasonClean5) {
+                    bestSeasonClean5 = st.clean5Stages;
+                    bestSeasonClean5Year = yr;
+                }
+                if (st.wins > bestSeasonWins) {
+                    bestSeasonWins = st.wins;
+                    bestSeasonWinsYear = yr;
+                }
+            });
+
+            const minSeasonHint = `Min. 3 courses sur une saison (max actuel : ${maxRacesInOneSeason})`;
+
             const allBadges: AthleteBadgeProgress[] = [
                 evaluateBadge('sniper_clean', cleanRaces, `${cleanRaces} sans-faute`),
                 evaluateBadge('centurion', totalHits, `${totalHits} cibles`),
                 evaluateBadge(
                     'prone_master',
-                    pronePctRaw,
-                    proneShots >= 20 ? `${pronePctRaw.toFixed(1)}% couché` : `${proneShots}/20 tirs couchés`,
-                    proneShots >= 20 ? `${proneHits}/${proneShots} cibles` : `Encore ${20 - proneShots} tirs couchés requis`
+                    bestSeasonProneYear !== null ? bestSeasonPronePct : 0,
+                    bestSeasonProneYear !== null ? `${bestSeasonPronePct.toFixed(1)}% (${bestSeasonProneYear})` : `${maxRacesInOneSeason}/3 courses`,
+                    bestSeasonProneYear !== null ? bestSeasonProneFrac : minSeasonHint
                 ),
                 evaluateBadge(
                     'stand_master',
-                    standPctRaw,
-                    standShots >= 20 ? `${standPctRaw.toFixed(1)}% debout` : `${standShots}/20 tirs debout`,
-                    standShots >= 20 ? `${standHits}/${standShots} cibles` : `Encore ${20 - standShots} tirs debout requis`
+                    bestSeasonStandYear !== null ? bestSeasonStandPct : 0,
+                    bestSeasonStandYear !== null ? `${bestSeasonStandPct.toFixed(1)}% (${bestSeasonStandYear})` : `${maxRacesInOneSeason}/3 courses`,
+                    bestSeasonStandYear !== null ? bestSeasonStandFrac : minSeasonHint
+                ),
+                evaluateBadge(
+                    'season_sharpshooter',
+                    bestSeasonClean5,
+                    bestSeasonClean5Year !== null ? `${bestSeasonClean5}× 5/5 (${bestSeasonClean5Year})` : `${maxRacesInOneSeason}/3 courses`,
+                    bestSeasonClean5Year !== null ? `Record sur la saison ${bestSeasonClean5Year}` : minSeasonHint
                 ),
                 evaluateBadge('quick_draw', TIR, `Note TIR ${TIR}`),
                 evaluateBadge('ski_rocket', skiWins, `${skiWins}× 1er ski`),
                 evaluateBadge('fastest_lap', flapWins, `${flapWins}× meilleur tour`),
                 evaluateBadge('finisher', lastLapWins, `${lastLapWins}× meilleur final`),
                 evaluateBadge('speed_demon', VIT, `Note VIT ${VIT}`),
+                evaluateBadge(
+                    'season_lap_king',
+                    bestSeasonLapWins,
+                    bestSeasonLapYear !== null ? `${bestSeasonLapWins}× tour (${bestSeasonLapYear})` : `${maxRacesInOneSeason}/3 courses`,
+                    bestSeasonLapYear !== null ? `Saison ${bestSeasonLapYear}` : minSeasonHint
+                ),
+                evaluateBadge(
+                    'season_ski_king',
+                    bestSeasonSkiWins,
+                    bestSeasonSkiYear !== null ? `${bestSeasonSkiWins}× ski (${bestSeasonSkiYear})` : `${maxRacesInOneSeason}/3 courses`,
+                    bestSeasonSkiYear !== null ? `Saison ${bestSeasonSkiYear}` : minSeasonHint
+                ),
                 evaluateBadge('first_win', wins, `${wins} victoire${wins > 1 ? 's' : ''}`),
                 evaluateBadge('podium_hunter', podiums, `${podiums} podium${podiums > 1 ? 's' : ''}`),
                 evaluateBadge('globe_hunter', totalGlobes, `${totalGlobes} Globe${totalGlobes > 1 ? 's' : ''}`),
                 evaluateBadge('crystal_legend', crystalMetric, crystalLabel),
                 evaluateBadge('yellow_carrier', yellowBibs, `${yellowBibs} course${yellowBibs > 1 ? 's' : ''} en jaune`),
+                evaluateBadge(
+                    'season_dominator',
+                    bestSeasonWins,
+                    bestSeasonWinsYear !== null ? `${bestSeasonWins} vict. (${bestSeasonWinsYear})` : `${maxRacesInOneSeason}/3 courses`,
+                    bestSeasonWinsYear !== null ? `Saison ${bestSeasonWinsYear}` : minSeasonHint
+                ),
                 evaluateBadge('clutch_last_shoot', clutchCount, `${clutchCount}× 5/5 final`, clutchDetailByComp.get(cid)),
                 evaluateBadge('podium_streak', maxPodiumStreak, `${maxPodiumStreak} de suite`),
                 evaluateBadge('photo_finish', closeWins, `${closeWins} victoire${closeWins > 1 ? 's' : ''} <5s`, closeWinDetailByComp.get(cid)),
@@ -1642,7 +1835,7 @@ export async function downloadCardAsPng(card: AthleteCardData): Promise<void> {
     link.click();
 }
 
-const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v10';
+const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v11';
 
 export interface CachedCardsResult {
     signature: string;
