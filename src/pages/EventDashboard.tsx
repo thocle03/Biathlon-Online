@@ -162,6 +162,7 @@ export const EventDashboard = () => {
         if (!event || !allEvents || !allRaces) {
             return {
                 yellowIds: new Set<number>(),
+                violetIds: new Set<number>(),
                 redIds: new Set<number>(),
                 isCurrentYear: false,
                 eventYear: new Date().getFullYear(),
@@ -176,17 +177,22 @@ export const EventDashboard = () => {
         const eventLoc = event.location || 'Feucherolles';
         const eventType = event.type || 'sprint';
 
-        // Yellow Bib: Current #1 mondial (current year) OR Gros Globe winner(s) (past year)
+        // 1. Yellow Bib: Current #1 mondial (current year) OR Gros Globe winner(s) (past year)
         const yellowIds = computeLeaderIds(yearEvents, allRaces, isCurrentYear);
 
-        // Red Bib: Leader of this event's discipline (for this year & location), excluding Yellow Bib holders
+        // 2. Violet Bib: Location Overall leader (all disciplines on eventLoc)
+        const locationEvents = yearEvents.filter(
+            e => (e.location || 'Feucherolles') === eventLoc
+        );
+        const violetIds = computeLeaderIds(locationEvents, allRaces, isCurrentYear);
+
+        // 3. Red Bib: Leader of this event's discipline (for this year & location)
         const disciplineEvents = yearEvents.filter(
             e => (e.location || 'Feucherolles') === eventLoc && (e.type || 'sprint') === eventType
         );
-        const rawRedIds = computeLeaderIds(disciplineEvents, allRaces, isCurrentYear);
-        const redIds = new Set(Array.from(rawRedIds).filter(cid => !yellowIds.has(cid)));
+        const redIds = computeLeaderIds(disciplineEvents, allRaces, isCurrentYear);
 
-        return { yellowIds, redIds, isCurrentYear, eventYear };
+        return { yellowIds, violetIds, redIds, isCurrentYear, eventYear };
     }, [event, allEvents, allRaces]);
 
     const eventAnalytics = useMemo(() => {
@@ -356,6 +362,7 @@ export const EventDashboard = () => {
             fastestSki: eventAnalytics.fastestSki,
             bestShooters: eventAnalytics.bestShooters,
             yellowIds: bibLeaders.yellowIds,
+            violetIds: bibLeaders.violetIds,
             redIds: bibLeaders.redIds,
             compNameMap,
         });
@@ -375,20 +382,30 @@ export const EventDashboard = () => {
     };
 
     // Check if any bib leader actually participated in this event
+    const eventLocation = event.location || 'Feucherolles';
     const participantIds = new Set((races || []).map(r => r.competitorId));
     const hasYellowInEvent = Array.from(bibLeaders.yellowIds).some(cid => participantIds.has(cid));
+    const hasVioletInEvent = Array.from(bibLeaders.violetIds).some(cid => participantIds.has(cid));
     const hasRedInEvent = Array.from(bibLeaders.redIds).some(cid => participantIds.has(cid));
 
-    const getBibRole = (competitorId?: number): 'yellow' | 'red' | null => {
-        if (!competitorId) return null;
-        if (bibLeaders.yellowIds.has(competitorId)) return 'yellow';
-        if (bibLeaders.redIds.has(competitorId)) return 'red';
-        return null;
+    const getBibRoles = (competitorId?: number): ('yellow' | 'violet' | 'red')[] => {
+        if (!competitorId) return [];
+        const roles: ('yellow' | 'violet' | 'red')[] = [];
+        if (bibLeaders.yellowIds.has(competitorId)) roles.push('yellow');
+        if (bibLeaders.violetIds.has(competitorId)) roles.push('violet');
+        if (bibLeaders.redIds.has(competitorId)) roles.push('red');
+        return roles;
+    };
+
+    const getBibRole = (competitorId?: number): 'yellow' | 'violet' | 'red' | null => {
+        const roles = getBibRoles(competitorId);
+        return roles[0] || null;
     };
 
     const renderBibName = (competitorId: number | undefined, fallbackName?: string, extraClass = '') => {
         const name = getFirstName(fallbackName || compMap.get(competitorId || -1)?.name);
-        const role = getBibRole(competitorId);
+        const roles = getBibRoles(competitorId);
+        const role = roles[0] || null;
 
         return (
             <span className={clsx('inline-flex items-center gap-1.5', extraClass)}>
@@ -397,24 +414,36 @@ export const EventDashboard = () => {
                         'font-bold transition-colors',
                         role === 'yellow'
                             ? 'text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.35)]'
-                            : role === 'red'
-                                ? 'text-red-400 drop-shadow-[0_0_8px_rgba(248,113,113,0.35)]'
-                                : 'text-white'
+                            : role === 'violet'
+                                ? 'text-violet-400 drop-shadow-[0_0_8px_rgba(167,139,250,0.35)]'
+                                : role === 'red'
+                                    ? 'text-red-400 drop-shadow-[0_0_8px_rgba(248,113,113,0.35)]'
+                                    : 'text-white'
                     )}
                 >
                     {name || 'Inconnu'}
                 </span>
-                {role === 'yellow' && (
-                    <span
-                        title={bibLeaders.isCurrentYear ? `N°1 Mondial ${bibLeaders.eventYear}` : `Vainqueur Gros Globe ${bibLeaders.eventYear}`}
-                        className="w-2.5 h-2.5 rounded-full bg-yellow-400 ring-2 ring-yellow-400/30 shrink-0"
-                    />
-                )}
-                {role === 'red' && (
-                    <span
-                        title={bibLeaders.isCurrentYear ? `Leader ${disciplineLabel} ${bibLeaders.eventYear}` : `Petit Globe ${disciplineLabel} ${bibLeaders.eventYear}`}
-                        className="w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-red-500/30 shrink-0"
-                    />
+                {roles.length > 0 && (
+                    <span className="inline-flex items-center gap-1 shrink-0">
+                        {roles.includes('yellow') && (
+                            <span
+                                title={bibLeaders.isCurrentYear ? `Dossard Jaune · N°1 Mondial ${bibLeaders.eventYear}` : `Dossard Jaune · Gros Globe ${bibLeaders.eventYear}`}
+                                className="w-2.5 h-2.5 rounded-full bg-yellow-400 ring-2 ring-yellow-400/30 shrink-0"
+                            />
+                        )}
+                        {roles.includes('violet') && (
+                            <span
+                                title={bibLeaders.isCurrentYear ? `Dossard Violet · Leader ${eventLocation} ${bibLeaders.eventYear}` : `Dossard Violet · Petit Globe ${eventLocation} ${bibLeaders.eventYear}`}
+                                className="w-2.5 h-2.5 rounded-full bg-violet-400 ring-2 ring-violet-400/30 shrink-0"
+                            />
+                        )}
+                        {roles.includes('red') && (
+                            <span
+                                title={bibLeaders.isCurrentYear ? `Dossard Rouge · Leader ${disciplineLabel} (${eventLocation}) ${bibLeaders.eventYear}` : `Dossard Rouge · Petit Globe ${disciplineLabel} (${eventLocation}) ${bibLeaders.eventYear}`}
+                                className="w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-red-500/30 shrink-0"
+                            />
+                        )}
+                    </span>
                 )}
             </span>
         );
@@ -505,7 +534,7 @@ export const EventDashboard = () => {
                             <span>📸 Affiche PNG</span>
                         </button>
                     )}
-                    {(hasYellowInEvent || hasRedInEvent) && (
+                    {(hasYellowInEvent || hasVioletInEvent || hasRedInEvent) && (
                     <div className="flex flex-wrap items-center gap-2.5">
                         {hasYellowInEvent && (
                             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-yellow-500/15 border border-yellow-500/40 text-xs font-bold text-yellow-300">
@@ -517,13 +546,23 @@ export const EventDashboard = () => {
                                 </span>
                             </div>
                         )}
+                        {hasVioletInEvent && (
+                            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-violet-500/15 border border-violet-500/40 text-xs font-bold text-violet-300">
+                                <span className="w-2.5 h-2.5 rounded-full bg-violet-400" />
+                                <span>
+                                    {bibLeaders.isCurrentYear
+                                        ? `Dossard Violet • Leader ${eventLocation} ${bibLeaders.eventYear}`
+                                        : `Dossard Violet • Globe ${eventLocation} ${bibLeaders.eventYear}`}
+                                </span>
+                            </div>
+                        )}
                         {hasRedInEvent && (
                             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-500/15 border border-red-500/40 text-xs font-bold text-red-300">
                                 <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
                                 <span>
                                     {bibLeaders.isCurrentYear
-                                        ? `Dossard Rouge • Leader ${disciplineLabel} ${bibLeaders.eventYear}`
-                                        : `Dossard Rouge • Petit Globe ${disciplineLabel} ${bibLeaders.eventYear}`}
+                                        ? `Dossard Rouge • Leader ${disciplineLabel} (${eventLocation}) ${bibLeaders.eventYear}`
+                                        : `Dossard Rouge • Petit Globe ${disciplineLabel} (${eventLocation}) ${bibLeaders.eventYear}`}
                                 </span>
                             </div>
                         )}
@@ -731,6 +770,7 @@ export const EventDashboard = () => {
                         rank: row.rank as 1 | 2 | 3,
                         firstName: getFirstName(row.competitor?.name || compMap.get(row.race.competitorId)?.name),
                         bibRole: getBibRole(row.race.competitorId),
+                        bibRoles: getBibRoles(row.race.competitorId),
                         primaryValue: formatMs(row.race.totalTime),
                         secondaryValue: row.rank === 1 ? `+${row.points} pts` : `+${(row.gapMs / 1000).toFixed(1)}s · +${row.points} pts`,
                         onClick: () => navigate(`/competitors/${row.race.competitorId}`),

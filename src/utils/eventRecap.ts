@@ -18,6 +18,7 @@ interface EventRecapInput {
     bestShooters: EventPosterRow[];
     bibLeaders: {
         yellowIds: Set<number>;
+        violetIds?: Set<number>;
         redIds: Set<number>;
         isCurrentYear: boolean;
         eventYear: number;
@@ -158,8 +159,12 @@ export function generateEventRecap(input: EventRecapInput): EventRecapResult | n
     // Paragraph 3: Bib leaders & closest battle
     const p3Parts: string[] = [];
     const yellowRows = detailedRows.filter(r => bibLeaders.yellowIds.has(r.race.competitorId));
+    const violetSet = bibLeaders.violetIds || new Set<number>();
+    const violetRows = detailedRows.filter(
+        r => !bibLeaders.yellowIds.has(r.race.competitorId) && violetSet.has(r.race.competitorId)
+    );
     const redRows = detailedRows.filter(
-        r => !bibLeaders.yellowIds.has(r.race.competitorId) && bibLeaders.redIds.has(r.race.competitorId)
+        r => !bibLeaders.yellowIds.has(r.race.competitorId) && !violetSet.has(r.race.competitorId) && bibLeaders.redIds.has(r.race.competitorId)
     );
 
     if (yellowRows.length > 0) {
@@ -174,6 +179,15 @@ export function generateEventRecap(input: EventRecapInput): EventRecapResult | n
         } else {
             p3Parts.push(`Journée plus compliquée pour le dossard jaune ${yName} (${bibTitle}), qui doit se contenter de la ${yr.rank}e place (${yr.hits}/${yr.totalShots}).`);
         }
+    }
+
+    if (violetRows.length > 0) {
+        tags.push(`🟣 Leader ${loc}`);
+        const vr = violetRows[0];
+        const vName = getName(vr.race.competitorId, vr.competitor?.name);
+        p3Parts.push(
+            `Porteur du dossard violet sur ${loc}, ${vName} signe la ${vr.rank}${vr.rank === 1 ? 'ère' : 'e'} place en ${fmtTime(vr.race.totalTime)}.`
+        );
     }
 
     if (redRows.length > 0) {

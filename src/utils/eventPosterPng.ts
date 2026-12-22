@@ -22,6 +22,7 @@ export interface EventPosterData {
     fastestSki: { time: number; competitorId: number } | null;
     bestShooters: EventPosterRow[];
     yellowIds: Set<number>;
+    violetIds?: Set<number>;
     redIds: Set<number>;
     compNameMap: Map<number, string>;
 }
@@ -75,7 +76,7 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number):
 }
 
 export function downloadEventPosterPng(data: EventPosterData): void {
-    const { event, detailedRows, fastestLap, fastestSki, bestShooters, yellowIds, redIds, compNameMap } = data;
+    const { event, detailedRows, fastestLap, fastestSki, bestShooters, yellowIds, violetIds = new Set<number>(), redIds, compNameMap } = data;
     const W = 1080;
     const H = 1350;
 
@@ -183,7 +184,8 @@ export function downloadEventPosterPng(data: EventPosterData): void {
         const r = card.row;
         const name = getFirstName(r.competitor?.name || compNameMap.get(r.race.competitorId)) || 'Inconnu';
         const isYellow = yellowIds.has(r.race.competitorId);
-        const isRed = !isYellow && redIds.has(r.race.competitorId);
+        const isViolet = !isYellow && violetIds.has(r.race.competitorId);
+        const isRed = !isYellow && !isViolet && redIds.has(r.race.competitorId);
 
         const cardGrad = ctx.createLinearGradient(card.x, card.y, card.x, card.y + card.h);
         cardGrad.addColorStop(0, card.bg1);
@@ -205,7 +207,7 @@ export function downloadEventPosterPng(data: EventPosterData): void {
 
         // Athlete first name
         ctx.font = r.rank === 1 ? '900 38px system-ui, -apple-system, Segoe UI, sans-serif' : '900 32px system-ui, -apple-system, Segoe UI, sans-serif';
-        ctx.fillStyle = isYellow ? '#facc15' : isRed ? '#f87171' : '#ffffff';
+        ctx.fillStyle = isYellow ? '#facc15' : isViolet ? '#a78bfa' : isRed ? '#f87171' : '#ffffff';
         ctx.fillText(fitText(ctx, name, card.w - 30), cx, card.y + (r.rank === 1 ? 100 : 92));
 
         // Time
@@ -339,7 +341,8 @@ export function downloadEventPosterPng(data: EventPosterData): void {
         const ry = tableY + 72 + idx * rowHeight;
         const name = getFirstName(r.competitor?.name || compNameMap.get(r.race.competitorId)) || 'Inconnu';
         const isYellow = yellowIds.has(r.race.competitorId);
-        const isRed = !isYellow && redIds.has(r.race.competitorId);
+        const isViolet = !isYellow && violetIds.has(r.race.competitorId);
+        const isRed = !isYellow && !isViolet && redIds.has(r.race.competitorId);
 
         if (idx % 2 === 0) {
             drawRoundedRect(ctx, 84, ry - 4, tableW - 32, rowHeight - 4, 10);
@@ -354,8 +357,11 @@ export function downloadEventPosterPng(data: EventPosterData): void {
 
         // Name (+ bib marker)
         ctx.font = '800 22px system-ui, -apple-system, Segoe UI, sans-serif';
-        ctx.fillStyle = isYellow ? '#facc15' : isRed ? '#f87171' : '#ffffff';
-        const bibSuffix = isYellow ? ' 🟡' : isRed ? ' 🔴' : '';
+        ctx.fillStyle = isYellow ? '#facc15' : isViolet ? '#a78bfa' : isRed ? '#f87171' : '#ffffff';
+        const bibSuffix =
+            (yellowIds.has(r.race.competitorId) ? ' 🟡' : '') +
+            (violetIds.has(r.race.competitorId) ? ' 🟣' : '') +
+            (redIds.has(r.race.competitorId) ? ' 🔴' : '');
         ctx.fillText(fitText(ctx, name + bibSuffix, 340), 165, ry + 26);
 
         // Shooting
