@@ -171,7 +171,7 @@ export function generateEventRecap(input: EventRecapInput): EventRecapResult | n
         tags.push('🟡 Dossard Jaune');
         const yr = yellowRows[0];
         const yName = getName(yr.race.competitorId, yr.competitor?.name);
-        const bibTitle = bibLeaders.isCurrentYear ? 'N°1 mondial' : `vainqueur du Gros Globe ${bibLeaders.eventYear}`;
+        const bibTitle = `leader du général ${bibLeaders.eventYear}`;
         if (yr.rank === 1) {
             p3Parts.push(`En dossard jaune (${bibTitle}), ${yName} a parfaitement assumé son statut en ajoutant une nouvelle victoire à sa saison.`);
         } else if (yr.rank <= 3) {
