@@ -32,18 +32,24 @@ interface OddsRow {
     firstName: string;
     winProb: number; // 0..100
     podiumProb: number; // 0..100
+    cleanShootProb: number; // 0..100
     winOdd: number;
-    podiumOdd: number;
+    podiumOdd: number | null; // null when <= 3 starters
     cleanShootOdd: number;
-    shootingAcc: number;
-    skiScore: number;
-    formScore: number;
+    shootingAcc: number; // site+discipline calibrated
+    proneAcc: number;
+    standAcc: number;
+    predictedSkiMs: number;
     predictedTimeMs: number | null;
+    predictedErrors: number;
+    h2hWinRate: number | null;
+    confidence: 'Élevée' | 'Moyenne' | 'Extrapolée';
+    formScore: number;
     trend: string;
 }
 
-function probToOdd(probPct: number, margin = 1.06, minOdd = 1.12, maxOdd = 35): number {
-    const p = Math.max(0.015, Math.min(0.95, probPct / 100));
+function probToOdd(probPct: number, margin = 1.07, minOdd = 1.10, maxOdd = 50): number {
+    const p = Math.max(0.01, Math.min(0.95, probPct / 100));
     const raw = 1 / (p * margin);
     const clamped = Math.max(minOdd, Math.min(maxOdd, raw));
     if (clamped >= 10) return Math.round(clamped * 2) / 2;
@@ -104,12 +110,12 @@ function downloadOddsPosterPng(
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = '700 20px system-ui, -apple-system, Segoe UI, sans-serif';
-    ctx.fillText(`${rows.length} partants  •  Cotes générées sur forme récente, historique site & tir`, W / 2, 206);
+    ctx.fillText(`${rows.length} partants  •  5 000 simulations IA (multi-saisons, site, endurance, tir & H2H)`, W / 2, 206);
 
     // Special 3 Picks Strip
     const picks = [
-        { title: '🎯 FAVORI TIR', name: bestShooter?.firstName || '-', val: bestShooter ? `${bestShooter.shootingAcc.toFixed(0)}%` : '-' },
-        { title: '⚡ FAVORI SKI', name: bestSkier?.firstName || '-', val: bestSkier ? `Indice ${Math.round(bestSkier.skiScore)}` : '-' },
+        { title: '🎯 FAVORI TIR', name: bestShooter?.firstName || '-', val: bestShooter ? `${bestShooter.shootingAcc.toFixed(0)}% (SF ${bestShooter.cleanShootOdd.toFixed(2)})` : '-' },
+        { title: '⚡ FAVORI SKI', name: bestSkier?.firstName || '-', val: bestSkier ? `Ski ${formatMs(bestSkier.predictedSkiMs)}` : '-' },
         { title: '🔥 COUP À TENTER', name: valueBet?.firstName || '-', val: valueBet ? `Cote ${valueBet.winOdd.toFixed(2)}` : '-' },
     ];
     picks.forEach((p, i) => {
@@ -182,7 +188,7 @@ function downloadOddsPosterPng(
         ctx.fill();
         ctx.fillStyle = '#7dd3fc';
         ctx.font = '900 20px ui-monospace, monospace';
-        ctx.fillText(r.podiumOdd.toFixed(2), 740, ry + 38);
+        ctx.fillText(r.podiumOdd !== null ? r.podiumOdd.toFixed(2) : '—', 740, ry + 38);
 
         // Clean Shoot Odd Pill
         roundRect(ctx, 846, ry + 11, 128, 40, 12);
@@ -247,46 +253,55 @@ export const BettingOdds = () => {
         if (!analysis || activeIds.length === 0) return [];
         const preds = predictRaceOutcome(analysis.allProfiles, enrichedRaces, effectiveLoc, discipline, activeIds);
         const profileMap = new Map(analysis.allProfiles.map(p => [p.id, p]));
-        const isIndiv = discipline === 'individual';
+        const hasRealPodiumMarket = preds.length >= 4;
 
         return preds.map(p => {
             const prof = profileMap.get(p.competitorId);
-            const acc = prof?.recentShootingAcc ?? prof?.careerShootingAcc ?? 70;
-            const prone = (prof?.recentProneAcc ?? prof?.careerProneAcc ?? acc) / 100;
-            const stand = (prof?.recentStandAcc ?? prof?.careerStandAcc ?? acc) / 100;
-            const pCleanRaw = isIndiv
-                ? Math.pow(Math.max(0.25, prone), 10) * Math.pow(Math.max(0.25, stand), 10)
-                : Math.pow(Math.max(0.25, prone), 5) * Math.pow(Math.max(0.25, stand), 5);
-            const cleanPct = Math.max(1.5, Math.min(65, pCleanRaw * 100));
-
             return {
                 id: p.competitorId,
                 firstName: p.firstName,
                 winProb: p.winProb,
                 podiumProb: p.podiumProb,
-                winOdd: probToOdd(p.winProb, 1.06, 1.15, 35),
-                podiumOdd: probToOdd(p.podiumProb, 1.05, 1.08, 20),
-                cleanShootOdd: probToOdd(cleanPct, 1.04, 1.4, 45),
-                shootingAcc: acc,
-                skiScore: prof?.recentSkiIndex ?? prof?.careerSkiIndex ?? 100,
-                formScore: prof?.formScore ?? 50,
+                cleanShootProb: p.cleanShootProb,
+                winOdd: probToOdd(p.winProb, 1.07, 1.12, 50),
+                podiumOdd: hasRealPodiumMarket ? probToOdd(p.podiumProb, 1.05, 1.08, 25) : null,
+                cleanShootOdd: probToOdd(p.cleanShootProb, 1.04, 1.30, 60),
+                shootingAcc: p.predictedShootingAcc,
+                proneAcc: p.predictedProneAcc,
+                standAcc: p.predictedStandAcc,
+                predictedSkiMs: p.predictedSkiMs,
                 predictedTimeMs: p.predictedTotalMs || null,
+                predictedErrors: p.predictedErrors,
+                h2hWinRate: p.h2hWinRate,
+                confidence: p.confidence,
+                formScore: prof?.formScore ?? 50,
                 trend: prof?.trendStatus || 'stable',
             };
         });
     }, [analysis, enrichedRaces, effectiveLoc, discipline, activeIds]);
 
     const bestShooter = useMemo(
-        () => [...oddsRows].sort((a, b) => b.shootingAcc - a.shootingAcc)[0] || null,
+        () => [...oddsRows].sort((a, b) => b.shootingAcc - a.shootingAcc || b.cleanShootProb - a.cleanShootProb)[0] || null,
         [oddsRows]
     );
     const bestSkier = useMemo(
-        () => [...oddsRows].sort((a, b) => b.skiScore - a.skiScore)[0] || null,
+        () => [...oddsRows].sort((a, b) => a.predictedSkiMs - b.predictedSkiMs)[0] || null,
         [oddsRows]
     );
     const valueBet = useMemo(() => {
-        const sleepers = oddsRows.filter((r, i) => i >= 2 && r.winOdd >= 3.2);
-        return [...sleepers].sort((a, b) => b.formScore - a.formScore || a.winOdd - b.winOdd)[0] || oddsRows[2] || null;
+        if (oddsRows.length < 3) return null;
+        const fastestSki = Math.min(...oddsRows.map(r => r.predictedSkiMs));
+        const sleepers = oddsRows.filter((r, i) => i >= 2 && r.winProb >= 4.0 && r.winOdd >= 4.0);
+        if (sleepers.length === 0) return oddsRows[2] || null;
+        // High-upside outsider: fast ski ceiling + solid form + shooting upside relative to odd
+        return [...sleepers].sort((a, b) => {
+            const score = (r: OddsRow) => {
+                const skiGapPct = (r.predictedSkiMs - fastestSki) / Math.max(1, fastestSki);
+                const skiCeiling = Math.max(0, 100 - skiGapPct * 400);
+                return skiCeiling * 0.45 + r.formScore * 0.35 + r.cleanShootProb * 0.8 + r.winProb * 0.6;
+            };
+            return score(b) - score(a);
+        })[0];
     }, [oddsRows]);
 
     const toggleAthlete = (id: number) => {
@@ -305,11 +320,11 @@ export const BettingOdds = () => {
             `📍 ${effectiveLoc} · ${discLabel}`,
             ``,
             ...oddsRows.map((r, i) =>
-                `${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`} *${r.firstName}* — Victoire : *${r.winOdd.toFixed(2)}* (${r.winProb.toFixed(0)}%) | Podium : ${r.podiumOdd.toFixed(2)} | Sans-faute : ${r.cleanShootOdd.toFixed(2)}`
+                `${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`} *${r.firstName}* — Victoire : *${r.winOdd.toFixed(2)}* (${r.winProb.toFixed(0)}%)${r.podiumOdd !== null ? ` | Podium : ${r.podiumOdd.toFixed(2)}` : ''} | Sans-faute : ${r.cleanShootOdd.toFixed(2)} | Est. ${formatMs(r.predictedTimeMs)}`
             ),
             ``,
-            bestShooter ? `🎯 Favori Tir : *${bestShooter.firstName}* (${bestShooter.shootingAcc.toFixed(0)}%)` : '',
-            bestSkier ? `⚡ Favori Ski : *${bestSkier.firstName}*` : '',
+            bestShooter ? `🎯 Favori Tir : *${bestShooter.firstName}* (${bestShooter.shootingAcc.toFixed(0)}% · SF ${bestShooter.cleanShootOdd.toFixed(2)})` : '',
+            bestSkier ? `⚡ Favori Ski : *${bestSkier.firstName}* (Ski ${formatMs(bestSkier.predictedSkiMs)})` : '',
             valueBet ? `🔥 Coup à tenter : *${valueBet.firstName}* (cote ${valueBet.winOdd.toFixed(2)})` : '',
         ].filter(Boolean);
 
@@ -490,7 +505,7 @@ export const BettingOdds = () => {
                         </div>
                         <div className="text-2xl font-black text-white mt-2">{bestShooter?.firstName}</div>
                         <div className="text-xs font-mono text-emerald-200 mt-1">
-                            Précision : {bestShooter?.shootingAcc.toFixed(1)}% · Cote sans-faute {bestShooter?.cleanShootOdd.toFixed(2)}
+                            Tir site : {bestShooter?.shootingAcc.toFixed(1)}% (C {bestShooter?.proneAcc.toFixed(0)}% / D {bestShooter?.standAcc.toFixed(0)}%) · SF {bestShooter?.cleanShootOdd.toFixed(2)}
                         </div>
                     </div>
 
@@ -504,7 +519,7 @@ export const BettingOdds = () => {
                         </div>
                         <div className="text-2xl font-black text-white mt-2">{bestSkier?.firstName}</div>
                         <div className="text-xs font-mono text-cyan-200 mt-1">
-                            Indice Ski IA : {Math.round(bestSkier?.skiScore || 0)}/100 · Chrono est. {formatMs(bestSkier?.predictedTimeMs)}
+                            Ski est. : {formatMs(bestSkier?.predictedSkiMs)} · Chrono total est. {formatMs(bestSkier?.predictedTimeMs)}
                         </div>
                     </div>
 
@@ -518,7 +533,9 @@ export const BettingOdds = () => {
                         </div>
                         <div className="text-2xl font-black text-white mt-2">{valueBet?.firstName || '-'}</div>
                         <div className="text-xs font-mono text-amber-200 mt-1">
-                            {valueBet ? `Cote Victoire ${valueBet.winOdd.toFixed(2)} · Podium ${valueBet.podiumOdd.toFixed(2)}` : 'Sélectionnez ≥ 3 coureurs'}
+                            {valueBet
+                                ? `Cote Victoire ${valueBet.winOdd.toFixed(2)}${valueBet.podiumOdd !== null ? ` · Podium ${valueBet.podiumOdd.toFixed(2)}` : ''} · Ski ${formatMs(valueBet.predictedSkiMs)}`
+                                : 'Sélectionnez ≥ 3 coureurs'}
                         </div>
                     </div>
                 </div>
@@ -565,9 +582,22 @@ export const BettingOdds = () => {
                                             {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : idx + 1}
                                         </td>
                                         <td className="p-4">
-                                            <div className="font-black text-white text-base">{r.firstName}</div>
-                                            <div className="text-[11px] text-slate-400 font-mono">
-                                                Tir {r.shootingAcc.toFixed(0)}% · Forme {Math.round(r.formScore)}/100
+                                            <div className="flex items-center gap-2">
+                                                <span className="font-black text-white text-base">{r.firstName}</span>
+                                                <span className={clsx(
+                                                    'text-[10px] px-1.5 py-0.5 rounded-md font-bold border',
+                                                    r.confidence === 'Élevée'
+                                                        ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                                                        : r.confidence === 'Moyenne'
+                                                            ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                                                            : 'bg-slate-500/10 text-slate-400 border-slate-500/25'
+                                                )}>
+                                                    {r.confidence}
+                                                </span>
+                                            </div>
+                                            <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+                                                Ski {formatMs(r.predictedSkiMs)} · Tir C{r.proneAcc.toFixed(0)}%/D{r.standAcc.toFixed(0)}% ({r.predictedErrors} f.)
+                                                {r.h2hWinRate !== null ? ` · H2H ${r.h2hWinRate}%` : ''}
                                             </div>
                                         </td>
                                         <td className="p-4 text-center">
@@ -592,14 +622,28 @@ export const BettingOdds = () => {
                                             </span>
                                         </td>
                                         <td className="p-4 text-center">
-                                            <span className="inline-block min-w-[66px] px-2.5 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 font-mono font-black text-sm">
-                                                {r.podiumOdd.toFixed(2)}
-                                            </span>
+                                            {r.podiumOdd !== null ? (
+                                                <span className="inline-block min-w-[66px] px-2.5 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 font-mono font-black text-sm">
+                                                    {r.podiumOdd.toFixed(2)}
+                                                </span>
+                                            ) : (
+                                                <span
+                                                    title="≥ 4 partants requis pour une cote Podium"
+                                                    className="inline-block min-w-[66px] px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/10 text-slate-500 font-mono font-bold text-xs"
+                                                >
+                                                    —
+                                                </span>
+                                            )}
                                         </td>
                                         <td className="p-4 text-center">
-                                            <span className="inline-block min-w-[66px] px-2.5 py-1.5 rounded-xl bg-fuchsia-500/15 border border-fuchsia-400/35 text-fuchsia-200 font-mono font-black text-sm">
-                                                {r.cleanShootOdd.toFixed(2)}
-                                            </span>
+                                            <div className="inline-flex flex-col items-center">
+                                                <span className="inline-block min-w-[66px] px-2.5 py-1.5 rounded-xl bg-fuchsia-500/15 border border-fuchsia-400/35 text-fuchsia-200 font-mono font-black text-sm">
+                                                    {r.cleanShootOdd.toFixed(2)}
+                                                </span>
+                                                <span className="text-[10px] font-mono text-fuchsia-300/70 mt-0.5">
+                                                    {r.cleanShootProb.toFixed(1)}%
+                                                </span>
+                                            </div>
                                         </td>
                                         <td className="hidden md:table-cell p-4 text-right font-mono font-bold text-slate-300">
                                             {formatMs(r.predictedTimeMs)}

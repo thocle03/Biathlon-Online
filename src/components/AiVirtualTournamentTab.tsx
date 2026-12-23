@@ -19,6 +19,8 @@ import confetti from 'canvas-confetti';
 import toast from 'react-hot-toast';
 import {
     predictRaceOutcome,
+    drawStageHitProb,
+    RACE_WIND_SIGMA,
     type AthleteAiProfile,
     type EnrichedRace,
 } from '../utils/aiEngine';
@@ -172,42 +174,55 @@ export const AiVirtualTournamentTab = ({
         });
     };
 
-    const simulateAthleteRun = (player: { id: number; firstName: string; seed: number }): SimPlayerPerf => {
-        const prof = profileMap.get(player.id);
+    const simulateAthleteRun = (
+        player: { id: number; firstName: string; seed: number },
+        windShock: number
+    ): SimPlayerPerf => {
         const pred = basePredMap.get(player.id);
         const isIndiv = discipline === 'individual';
 
-        const baseTotalMs = pred?.predictedTotalMs || (isIndiv ? 420000 : 250000);
-        const expectedMisses = pred?.predictedErrors ?? 2.2;
-        const baseCleanRunMs = Math.max(60000, baseTotalMs - expectedMisses * penaltyPerMissMs);
+        const effPenaltyMs = pred?.penaltyPerMissMs ?? penaltyPerMissMs;
+        const baseSkiMs = pred?.predictedSkiMs || (isIndiv ? 380000 : 225000);
+        const baseRangeMs = pred?.predictedCleanRangeMs || (isIndiv ? 78000 : 39000);
+        const baseTotalMs = pred?.predictedTotalMs || (baseSkiMs + baseRangeMs + (isIndiv ? 4 : 2) * effPenaltyMs);
 
-        const consistency = prof?.consistencyScore ?? 65;
-        const sigmaPct = 0.024 + ((100 - consistency) / 100) * 0.022;
-        const skiFactor = 1 + Math.max(-0.08, Math.min(0.09, gaussianRandom() * sigmaPct));
-        const skiAndRangeMs = Math.round(baseCleanRunMs * skiFactor);
+        // Unified calibrated ski & range variance matching predictRaceOutcome
+        const skiStdPct = pred?.skiStdPct ?? 0.044;
+        const skiDraw = Math.max(
+            baseSkiMs * 0.78,
+            baseSkiMs + gaussianRandom() * baseSkiMs * skiStdPct
+        );
+        const shootCount = isIndiv ? 4 : 2;
+        const perVisitMs = baseRangeMs / shootCount;
+        const rangeDraw = Math.max(
+            baseRangeMs * 0.68,
+            baseRangeMs + gaussianRandom() * perVisitMs * 0.10 * Math.sqrt(shootCount)
+        );
+        const skiAndRangeMs = Math.round(skiDraw + rangeDraw);
 
-        const proneP = Math.max(0.25, Math.min(0.97, ((prof?.recentProneAcc ?? 72) + gaussianRandom() * 4) / 100));
-        const standP = Math.max(0.20, Math.min(0.96, ((prof?.recentStandAcc ?? 64) + gaussianRandom() * 5) / 100));
+        const proneBase = Math.max(0.20, Math.min(0.96, (pred?.predictedProneAcc ?? 75) / 100));
+        const standBase = Math.max(0.18, Math.min(0.95, (pred?.predictedStandAcc ?? 67) / 100));
 
         const stageConfigs: { label: string; posture: 'prone' | 'stand'; prob: number }[] = isIndiv
             ? [
-                  { label: 'C1', posture: 'prone', prob: proneP },
-                  { label: 'C2', posture: 'prone', prob: proneP },
-                  { label: 'D1', posture: 'stand', prob: standP },
-                  { label: 'D2', posture: 'stand', prob: standP },
+                  { label: 'C1', posture: 'prone', prob: proneBase },
+                  { label: 'C2', posture: 'prone', prob: proneBase },
+                  { label: 'D1', posture: 'stand', prob: standBase },
+                  { label: 'D2', posture: 'stand', prob: standBase },
               ]
             : [
-                  { label: 'Couché', posture: 'prone', prob: proneP },
-                  { label: 'Debout', posture: 'stand', prob: standP },
+                  { label: 'Couché', posture: 'prone', prob: proneBase },
+                  { label: 'Debout', posture: 'stand', prob: standBase },
               ];
 
         let totalHits = 0;
         let totalMisses = 0;
         const stages = stageConfigs.map(cfg => {
+            const pStage = drawStageHitProb(cfg.prob, Math.random, windShock);
             const targets: boolean[] = [];
             let hits = 0;
             for (let i = 0; i < 5; i++) {
-                const hit = Math.random() < cfg.prob;
+                const hit = Math.random() < pStage;
                 targets.push(hit);
                 if (hit) hits++;
                 else totalMisses++;
@@ -216,7 +231,7 @@ export const AiVirtualTournamentTab = ({
             return { label: cfg.label, posture: cfg.posture, targets, hits };
         });
 
-        const penaltyMs = Math.round(totalMisses * penaltyPerMissMs);
+        const penaltyMs = Math.round(totalMisses * effPenaltyMs);
         const totalMs = skiAndRangeMs + penaltyMs;
 
         return {
@@ -284,8 +299,9 @@ export const AiVirtualTournamentTab = ({
 
     const resolveSingleMatch = (m: SimMatch): SimMatch => {
         if (!m.playerA || !m.playerB || m.winnerId !== undefined) return m;
-        const perfA = simulateAthleteRun(m.playerA);
-        let perfB = simulateAthleteRun(m.playerB);
+        const sharedWindShock = gaussianRandom() * RACE_WIND_SIGMA;
+        const perfA = simulateAthleteRun(m.playerA, sharedWindShock);
+        let perfB = simulateAthleteRun(m.playerB, sharedWindShock);
         if (perfA.totalMs === perfB.totalMs) {
             perfB = { ...perfB, totalMs: perfB.totalMs + 100 };
         }
