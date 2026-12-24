@@ -1,4 +1,4 @@
-import { HashRouter, Routes, Route } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { Layout } from './components/Layout';
 import { AiCacheSync } from './components/AiCacheSync';
@@ -20,12 +20,6 @@ import { PursuitEvents } from './pages/PursuitEvents';
 import { RelayEvents } from './pages/RelayEvents';
 import { IndividualEvents } from './pages/IndividualEvents';
 import { EventDashboard } from './pages/EventDashboard';
-import { Stats } from './pages/Stats';
-import { GeneralStats } from './pages/GeneralStats';
-import { SprintStats } from './pages/SprintStats';
-import { PursuitStats } from './pages/PursuitStats';
-import { RelayStats } from './pages/RelayStats';
-import { IndividualStats } from './pages/IndividualStats';
 
 
 import { LocationProvider } from './context/LocationContext';
@@ -62,12 +56,7 @@ function App() {
             <Route path="events/relay" element={<RelayEvents />} />
             <Route path="events/individual" element={<IndividualEvents />} />
             <Route path="events/:id" element={<EventDashboard />} />
-            <Route path="stats" element={<Stats />} />
-            <Route path="stats/general" element={<GeneralStats />} />
-            <Route path="stats/sprint" element={<SprintStats />} />
-            <Route path="stats/pursuit" element={<PursuitStats />} />
-            <Route path="stats/relay" element={<RelayStats />} />
-            <Route path="stats/individual" element={<IndividualStats />} />
+            <Route path="stats/*" element={<Navigate to="/global-rankings" replace />} />
             <Route path="global-rankings" element={<GlobalRankings />} />
             <Route path="ai-predictions" element={<AiPredictions />} />
             <Route path="hall-of-fame" element={<HallOfFame />} />
