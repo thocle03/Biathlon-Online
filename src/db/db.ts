@@ -127,6 +127,7 @@ export interface ShootingMatchParticipant {
     rank?: number; // 1 = winner, 2 = 2nd, 3 = 3rd
     timeMs?: number; // Optional duration
     legsWon?: number;
+    weaponNumber?: 1 | 2 | 3; // Carabine / Pistolet numéroté 1 à 3
 }
 
 export interface ShootingMatchLeg {
