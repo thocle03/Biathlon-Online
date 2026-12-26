@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "date": "2026-12-26T12:10:54.675Z",
+  "date": "2026-12-26T16:52:57.302Z",
   "competitors": [
     {
       "name": "Thomas Clerc",
@@ -493,6 +493,15 @@
       "type": "sprint",
       "location": "Meribel",
       "id": 61
+    },
+    {
+      "name": "Individuel court Meribel 2026",
+      "date": "2026-12-26T00:00:00.000Z",
+      "level": 2,
+      "status": "active",
+      "type": "short_individual",
+      "location": "Meribel",
+      "id": 62
     }
   ],
   "races": [
@@ -5703,6 +5712,306 @@
       "penaltyCount": 6,
       "id": 346,
       "totalTime": 611286
+    },
+    {
+      "eventId": 62,
+      "competitorId": 1,
+      "mode": "short_individual",
+      "splits": {
+        "start": 1798296021617,
+        "lap1": 1798296106717,
+        "shoot1": 1798296143917,
+        "lap2": 1798296237217,
+        "shoot2": 1798296260317,
+        "lap3": 1798296362917,
+        "shoot3": 1798296397817,
+        "lap4": 1798296500117,
+        "shoot4": 1798296528917,
+        "finish": 1798296620617
+      },
+      "shooting1": {
+        "errors": 2,
+        "targets": [
+          false,
+          false,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting2": {
+        "errors": 1,
+        "targets": [
+          true,
+          true,
+          false,
+          true,
+          true
+        ]
+      },
+      "shooting3": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting4": {
+        "errors": 1,
+        "targets": [
+          false,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "penaltyCount": 4,
+      "id": 347,
+      "totalTime": 659000
+    },
+    {
+      "eventId": 62,
+      "competitorId": 2,
+      "mode": "short_individual",
+      "splits": {
+        "start": 1798297424393,
+        "lap1": 1798297510954,
+        "shoot1": 1798297535839,
+        "lap2": 1798297627397,
+        "shoot2": 1798297653747,
+        "lap3": 1798297742042,
+        "shoot3": 1798297762046,
+        "lap4": 1798297853759,
+        "shoot4": 1798297877630,
+        "finish": 1798297960067
+      },
+      "shooting1": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting2": {
+        "errors": 2,
+        "targets": [
+          true,
+          true,
+          false,
+          false,
+          true
+        ]
+      },
+      "shooting3": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting4": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "penaltyCount": 2,
+      "id": 348,
+      "totalTime": 565674
+    },
+    {
+      "eventId": 62,
+      "competitorId": 3,
+      "mode": "short_individual",
+      "splits": {
+        "start": 1798298202527,
+        "lap1": 1798298279486,
+        "shoot1": 1798298304556,
+        "lap2": 1798298386020,
+        "shoot2": 1798298411156,
+        "lap3": 1798298500221,
+        "shoot3": 1798298523523,
+        "lap4": 1798298611870,
+        "shoot4": 1798298637826,
+        "finish": 1798298724704
+      },
+      "shooting1": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting2": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting3": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting4": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "penaltyCount": 0,
+      "id": 349,
+      "totalTime": 522177
+    },
+    {
+      "eventId": 62,
+      "competitorId": 5,
+      "mode": "short_individual",
+      "splits": {
+        "start": 1798295186182,
+        "lap1": 1798295268482,
+        "shoot1": 1798295295482,
+        "lap2": 1798295383982,
+        "shoot2": 1798295415682,
+        "lap3": 1798295503682,
+        "shoot3": 1798295530282,
+        "lap4": 1798295623382,
+        "shoot4": 1798295647782,
+        "finish": 1798295733182
+      },
+      "shooting1": {
+        "errors": 1,
+        "targets": [
+          false,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting2": {
+        "errors": 2,
+        "targets": [
+          true,
+          false,
+          true,
+          true,
+          false
+        ]
+      },
+      "shooting3": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting4": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "penaltyCount": 3,
+      "id": 350,
+      "totalTime": 592000
+    },
+    {
+      "eventId": 62,
+      "competitorId": 6,
+      "mode": "short_individual",
+      "splits": {
+        "start": 1798296759466,
+        "lap1": 1798296849244,
+        "shoot1": 1798296875348,
+        "lap2": 1798296966046,
+        "shoot2": 1798296994851,
+        "lap3": 1798297084364,
+        "shoot3": 1798297116619,
+        "lap4": 1798297214801,
+        "shoot4": 1798297245590,
+        "finish": 1798297334405
+      },
+      "shooting1": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting2": {
+        "errors": 1,
+        "targets": [
+          true,
+          true,
+          true,
+          false,
+          true
+        ]
+      },
+      "shooting3": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting4": {
+        "errors": 1,
+        "targets": [
+          true,
+          true,
+          true,
+          false,
+          true
+        ]
+      },
+      "penaltyCount": 2,
+      "id": 351,
+      "totalTime": 604939
     }
   ],
   "shootingContests": [
