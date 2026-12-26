@@ -14,6 +14,8 @@ import { computeEventRecordBadges, type RecordTag } from '../utils/eventRecords'
 import { downloadEventPosterPng } from '../utils/eventPosterPng';
 import { generateEventRecap } from '../utils/eventRecap';
 import { getEventBibWearers } from '../utils/bibs';
+import { isIndividualLike, isStandingOnlyEvent } from '../utils/raceRules';
+import { goBack } from '../utils/navigation';
 
 const POINTS_SYSTEM: Record<number, number[]> = {
     0: [5, 3, 1],
@@ -28,6 +30,7 @@ const DISCIPLINE_LABELS: Record<string, string> = {
     sprint: 'Sprint',
     pursuit: 'Poursuite',
     individual: 'Individuel',
+    short_individual: 'Individuel Court',
     relay: 'Relais',
 };
 
@@ -41,7 +44,7 @@ function getRacePoints(event: BiathlonEvent, rank: number): number {
     }
     const scale = POINTS_SYSTEM[event.level] || [];
     let p = scale[rank - 1] || 0;
-    if (event.type === 'individual') {
+    if (isIndividualLike(event.type)) {
         p = Math.ceil(p * 1.5);
     }
     return p;
@@ -99,7 +102,7 @@ export const EventDashboard = () => {
     const eventAnalytics = useMemo(() => {
         if (!event || !races || !competitors || event.type === 'relay') return null;
 
-        const isIndividual = event.type === 'individual';
+        const isIndividual = isIndividualLike(event.type);
         const totalShots = isIndividual ? 20 : 10;
         const compMap = new Map(competitors.map(c => [c.id!, c]));
 
@@ -379,7 +382,7 @@ export const EventDashboard = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                     <button
-                        onClick={() => navigate(`/events/${eventType}`)}
+                        onClick={() => goBack(navigate, `/events/${eventType}`)}
                         className="p-2.5 hover:bg-white/10 rounded-xl transition-colors border border-white/5"
                     >
                         <ArrowLeft className="w-5 h-5" />
@@ -778,7 +781,8 @@ export const EventDashboard = () => {
                                                     <td className="p-4 text-center">
                                                         <ShootingTargetsMini
                                                             race={row.race}
-                                                            isIndividual={event.type === 'individual'}
+                                                            isIndividual={isIndividualLike(event.type)}
+                                                            standingOnly={isStandingOnlyEvent(event)}
                                                             compact
                                                         />
                                                     </td>

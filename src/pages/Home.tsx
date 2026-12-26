@@ -29,6 +29,7 @@ import { useLocation } from '../context/LocationContext';
 import { getEventPoints } from '../utils/globes';
 import { getFirstName } from '../utils/formatName';
 import { getCachedAiAnalysis } from '../utils/aiEngine';
+import { isIndividualLike, isMeribelLocation } from '../utils/raceRules';
 
 const formatDuration = (ms?: number) => {
     if (!ms || ms <= 0 || !isFinite(ms)) return '--:--';
@@ -80,6 +81,16 @@ const DISCIPLINE_META: Record<string, {
         accentBorder: 'border-amber-500/30',
         badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
         gradient: 'from-amber-500/20 via-orange-500/10 to-transparent',
+    },
+    short_individual: {
+        label: 'Individuel Court',
+        shortDesc: 'Piste courte Méribel · 4 tirs debout (20 balles)',
+        icon: Target,
+        accentText: 'text-cyan-400',
+        accentBg: 'bg-cyan-500/15',
+        accentBorder: 'border-cyan-500/30',
+        badgeCls: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
+        gradient: 'from-cyan-500/20 via-sky-500/10 to-transparent',
     },
     relay: {
         label: 'Relais',
@@ -142,7 +153,7 @@ export const Home = () => {
         const sitePointsAll = new Map<number, { points: number; wins: number; podiums: number; races: number }>();
         const sitePointsSeason = new Map<number, { points: number; wins: number; podiums: number; races: number }>();
         const discPointsLatest = new Map<string, Map<number, number>>();
-        const discRaceCounts: Record<string, number> = { sprint: 0, pursuit: 0, individual: 0, relay: 0 };
+        const discRaceCounts: Record<string, number> = { sprint: 0, pursuit: 0, individual: 0, short_individual: 0, relay: 0 };
 
         // Recent events with winner info
         const sortedLocationEvents = [...locationEvents].sort(
@@ -210,11 +221,12 @@ export const Home = () => {
 
                 // Shooting stats (non-relay)
                 if (disc !== 'relay') {
-                    const shotsCount = disc === 'individual' ? 20 : 10;
+                    const isInd = isIndividualLike(disc);
+                    const shotsCount = isInd ? 20 : 10;
                     const err1 = r.shooting1?.errors ?? 0;
                     const err2 = r.shooting2?.errors ?? 0;
-                    const err3 = disc === 'individual' ? (r.shooting3?.errors ?? 0) : 0;
-                    const err4 = disc === 'individual' ? (r.shooting4?.errors ?? 0) : 0;
+                    const err3 = isInd ? (r.shooting3?.errors ?? 0) : 0;
+                    const err4 = isInd ? (r.shooting4?.errors ?? 0) : 0;
                     const errors = err1 + err2 + err3 + err4;
                     const hits = Math.max(0, shotsCount - errors);
 
@@ -322,6 +334,7 @@ export const Home = () => {
                 sprint: locationEvents.filter(e => !e.type || e.type === 'sprint').length,
                 pursuit: locationEvents.filter(e => e.type === 'pursuit').length,
                 individual: locationEvents.filter(e => e.type === 'individual').length,
+                short_individual: locationEvents.filter(e => e.type === 'short_individual').length,
                 relay: locationEvents.filter(e => e.type === 'relay').length,
             },
         };
@@ -335,9 +348,14 @@ export const Home = () => {
     const siteAiPrediction = aiData?.analysis.sitePredictions.find(s => s.location === location) || null;
 
     const hasRelays = (dashboardStats?.counts.relay ?? 0) > 0;
-    const disciplinesToShow: Array<'sprint' | 'pursuit' | 'individual' | 'relay'> = hasRelays
-        ? ['sprint', 'pursuit', 'individual', 'relay']
-        : ['sprint', 'pursuit', 'individual'];
+    const isMeribel = isMeribelLocation(location);
+    const disciplinesToShow: Array<'sprint' | 'pursuit' | 'individual' | 'short_individual' | 'relay'> = [
+        'sprint',
+        'pursuit',
+        'individual',
+        ...(isMeribel ? (['short_individual'] as const) : []),
+        ...(hasRelays ? (['relay'] as const) : []),
+    ];
 
     return (
         <div className="space-y-8 pb-8">

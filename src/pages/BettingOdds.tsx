@@ -20,11 +20,13 @@ import toast from 'react-hot-toast';
 import { db } from '../db/db';
 import { getFirstName } from '../utils/formatName';
 import { getCachedAiAnalysis, predictRaceOutcome } from '../utils/aiEngine';
+import { isMeribelLocation, isStandingOnlyEvent } from '../utils/raceRules';
 
 const DISCIPLINES = [
     { id: 'sprint', label: 'Sprint (10 tirs)' },
     { id: 'pursuit', label: 'Poursuite (10 tirs)' },
     { id: 'individual', label: 'Individuel (20 tirs)' },
+    { id: 'short_individual', label: 'Individuel Court (20 tirs debout)' },
 ] as const;
 
 interface OddsRow {
@@ -217,7 +219,7 @@ export const BettingOdds = () => {
     const allRaces = useLiveQuery(() => db.races.toArray());
 
     const [selectedLoc, setSelectedLoc] = useState<string>('');
-    const [discipline, setDiscipline] = useState<'sprint' | 'pursuit' | 'individual'>('sprint');
+    const [discipline, setDiscipline] = useState<'sprint' | 'pursuit' | 'individual' | 'short_individual'>('sprint');
     const [selectedIds, setSelectedIds] = useState<number[] | null>(null);
     const [copied, setCopied] = useState(false);
 
@@ -235,23 +237,34 @@ export const BettingOdds = () => {
     }, [analysis]);
 
     const effectiveLoc = selectedLoc || locations[0] || 'Feucherolles';
+    const locIsMeribel = isMeribelLocation(effectiveLoc);
+    const effectiveDiscipline = discipline === 'short_individual' && !locIsMeribel ? 'sprint' : discipline;
+    const standingOnly = isStandingOnlyEvent({ location: effectiveLoc, type: effectiveDiscipline });
+    const visibleDisciplines = locIsMeribel ? DISCIPLINES : DISCIPLINES.filter(d => d.id !== 'short_individual');
 
     const allRoster = useMemo(() => {
         if (!analysis) return [];
-        return [...analysis.allProfiles].sort((a, b) => b.formScore - a.formScore || b.totalRaces - a.totalRaces);
-    }, [analysis]);
+        return [...analysis.allProfiles].sort((a, b) =>
+            locIsMeribel
+                ? (b.meribelIndex ?? -1) - (a.meribelIndex ?? -1) || b.formScore - a.formScore
+                : b.formScore - a.formScore || b.totalRaces - a.totalRaces
+        );
+    }, [analysis, locIsMeribel]);
 
     const defaultIds = useMemo(() => {
         if (!analysis) return [];
+        if (locIsMeribel && analysis.meribelRanking.length >= 2) {
+            return analysis.meribelRanking.slice(0, 8).map(p => p.id);
+        }
         const base = analysis.inFormRanking.length > 0 ? analysis.inFormRanking : analysis.allProfiles;
         return base.slice(0, 8).map(p => p.id);
-    }, [analysis]);
+    }, [analysis, locIsMeribel]);
 
     const activeIds = selectedIds ?? defaultIds;
 
     const oddsRows = useMemo<OddsRow[]>(() => {
         if (!analysis || activeIds.length === 0) return [];
-        const preds = predictRaceOutcome(analysis.allProfiles, enrichedRaces, effectiveLoc, discipline, activeIds);
+        const preds = predictRaceOutcome(analysis.allProfiles, enrichedRaces, effectiveLoc, effectiveDiscipline, activeIds);
         const profileMap = new Map(analysis.allProfiles.map(p => [p.id, p]));
         const hasRealPodiumMarket = preds.length >= 4;
 
@@ -278,7 +291,7 @@ export const BettingOdds = () => {
                 trend: prof?.trendStatus || 'stable',
             };
         });
-    }, [analysis, enrichedRaces, effectiveLoc, discipline, activeIds]);
+    }, [analysis, enrichedRaces, effectiveLoc, effectiveDiscipline, activeIds]);
 
     const bestShooter = useMemo(
         () => [...oddsRows].sort((a, b) => b.shootingAcc - a.shootingAcc || b.cleanShootProb - a.cleanShootProb)[0] || null,
@@ -311,7 +324,7 @@ export const BettingOdds = () => {
         setSelectedIds(Array.from(cur));
     };
 
-    const discLabel = DISCIPLINES.find(d => d.id === discipline)?.label || discipline;
+    const discLabel = DISCIPLINES.find(d => d.id === effectiveDiscipline)?.label || effectiveDiscipline;
 
     const handleCopyWhatsApp = async () => {
         if (oddsRows.length === 0) return;
@@ -418,14 +431,14 @@ export const BettingOdds = () => {
                             <span>Discipline</span>
                         </label>
                         <div className="flex flex-wrap gap-2">
-                            {DISCIPLINES.map(d => (
+                            {visibleDisciplines.map(d => (
                                 <button
                                     key={d.id}
                                     type="button"
                                     onClick={() => setDiscipline(d.id)}
                                     className={clsx(
                                         'px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer',
-                                        discipline === d.id
+                                        effectiveDiscipline === d.id
                                             ? 'bg-yellow-400 text-slate-950 border-yellow-300 font-black'
                                             : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
                                     )}
@@ -434,6 +447,11 @@ export const BettingOdds = () => {
                                 </button>
                             ))}
                         </div>
+                        {locIsMeribel && (
+                            <div className="text-[11px] font-bold text-cyan-300">
+                                🏔️ Modèle exclusif Méribel (multi-saisons · 100% Tir Debout{effectiveDiscipline === 'short_individual' ? ' · Piste Individuel Court' : ''})
+                            </div>
+                        )}
                     </div>
                 </div>
 
@@ -505,7 +523,7 @@ export const BettingOdds = () => {
                         </div>
                         <div className="text-2xl font-black text-white mt-2">{bestShooter?.firstName}</div>
                         <div className="text-xs font-mono text-emerald-200 mt-1">
-                            Tir site : {bestShooter?.shootingAcc.toFixed(1)}% (C {bestShooter?.proneAcc.toFixed(0)}% / D {bestShooter?.standAcc.toFixed(0)}%) · SF {bestShooter?.cleanShootOdd.toFixed(2)}
+                            Tir site : {bestShooter?.shootingAcc.toFixed(1)}% ({standingOnly ? `100% Debout` : `C ${bestShooter?.proneAcc.toFixed(0)}% / D ${bestShooter?.standAcc.toFixed(0)}%`}) · SF {bestShooter?.cleanShootOdd.toFixed(2)}
                         </div>
                     </div>
 
@@ -596,7 +614,7 @@ export const BettingOdds = () => {
                                                 </span>
                                             </div>
                                             <div className="text-[11px] text-slate-400 font-mono mt-0.5">
-                                                Ski {formatMs(r.predictedSkiMs)} · Tir C{r.proneAcc.toFixed(0)}%/D{r.standAcc.toFixed(0)}% ({r.predictedErrors} f.)
+                                                Ski {formatMs(r.predictedSkiMs)} · {standingOnly ? `Tir Debout ${r.standAcc.toFixed(0)}%` : `Tir C${r.proneAcc.toFixed(0)}%/D${r.standAcc.toFixed(0)}%`} ({r.predictedErrors} f.)
                                                 {r.h2hWinRate !== null ? ` · H2H ${r.h2hWinRate}%` : ''}
                                             </div>
                                         </td>

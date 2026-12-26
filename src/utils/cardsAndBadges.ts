@@ -4,6 +4,7 @@ import { computeAllGlobes } from './globes';
 import { computeBibCarries } from './bibs';
 import { computeAiAnalysis, computeDataSignature, getCachedAiAnalysis } from './aiEngine';
 import { loadBadgeShieldImage, getBadgeShadowColor } from './badgeSvgCanvas';
+import { getShootingPosture, isIndividualLike, isMeribelLocation } from './raceRules';
 
 export type CardTier = 'legend' | 'gold' | 'silver' | 'bronze';
 export type BadgeTier = 'locked' | 'bronze' | 'gold' | 'legend';
@@ -484,7 +485,7 @@ function extractDetailedSplits(race: Race, event: BiathlonEvent) {
         };
     }
 
-    const isInd = event.type === 'individual';
+    const isInd = isIndividualLike(event.type);
     const classicInd = isInd && !(event as BiathlonEvent & { usePenaltyLoops?: boolean }).usePenaltyLoops;
     const expected = isInd ? 5 : 3;
     const startVal = s.start || 0;
@@ -670,8 +671,9 @@ export function computeCardsAndBadges(
         if (ev.type === 'relay') return;
 
         const loc = ev.location || 'Feucherolles';
+        const lapSiteKey = ev.type === 'short_individual' ? `${loc}___short_individual` : loc;
         const stKey = `${loc}___${ev.type || 'sprint'}`;
-        if (!siteLaps.has(loc)) siteLaps.set(loc, []);
+        if (!siteLaps.has(lapSiteKey)) siteLaps.set(lapSiteKey, []);
         if (!siteTypeSkiTotals.has(stKey)) siteTypeSkiTotals.set(stKey, []);
 
         const leaderIds = leadersByEventId.get(ev.id!) || new Set<number>();
@@ -684,7 +686,7 @@ export function computeCardsAndBadges(
 
         evRaces.forEach((r, idx) => {
             const disc = ev.type || 'sprint';
-            const lapsForRace = disc === 'individual' ? 5 : 3;
+            const lapsForRace = isIndividualLike(disc) ? 5 : 3;
             lapsCompletedByComp.set(r.competitorId, (lapsCompletedByComp.get(r.competitorId) || 0) + lapsForRace);
             const beatenHere = Math.max(0, evRaces.length - 1 - idx);
             if (beatenHere > 0) {
@@ -699,7 +701,7 @@ export function computeCardsAndBadges(
             if (idx < 3) {
                 if (!disciplinesPodiumByComp.has(r.competitorId)) disciplinesPodiumByComp.set(r.competitorId, new Set());
                 disciplinesPodiumByComp.get(r.competitorId)!.add(disc);
-                const lastShootErr = ev.type === 'individual' ? r.shooting4?.errors : r.shooting2?.errors;
+                const lastShootErr = isIndividualLike(ev.type) ? r.shooting4?.errors : r.shooting2?.errors;
                 if (lastShootErr === 0) {
                     clutchTop3CountByComp.set(r.competitorId, (clutchTop3CountByComp.get(r.competitorId) || 0) + 1);
                     if (!clutchDetailByComp.has(r.competitorId)) {
@@ -749,7 +751,7 @@ export function computeCardsAndBadges(
         evRaces.forEach(r => {
             const sp = extractDetailedSplits(r, ev);
             if (sp.skiTime) siteTypeSkiTotals.get(stKey)!.push(sp.skiTime);
-            sp.laps.forEach(l => siteLaps.get(loc)!.push(l));
+            sp.laps.forEach(l => siteLaps.get(lapSiteKey)!.push(l));
 
             if (sp.skiTime && (!bestSki || sp.skiTime < bestSki.ms)) {
                 bestSki = { cid: r.competitorId, ms: sp.skiTime };
@@ -794,12 +796,23 @@ export function computeCardsAndBadges(
     });
 
     // Pass 2: Collect per-athlete PURE SKI rank percentiles, pure ski indices, peak lap ratios, and range speed
+    // Separated into non-Méribel (primary for Collector Card ratings) and Méribel (fallback ONLY for Méribel-only athletes)
     const compSkiPctRanks = new Map<number, number[]>();
     const compSkiPaceIdx = new Map<number, number[]>();
     const compLapVsRec = new Map<number, number[]>();
     const compTrueCleanShoots = new Map<number, number[]>();
     const compEstCleanShoots = new Map<number, number[]>();
     const compRawShoots = new Map<number, number[]>();
+
+    const compMeribelSkiPctRanks = new Map<number, number[]>();
+    const compMeribelSkiPaceIdx = new Map<number, number[]>();
+    const compMeribelLapVsRec = new Map<number, number[]>();
+    const compMeribelTrueCleanShoots = new Map<number, number[]>();
+    const compMeribelEstCleanShoots = new Map<number, number[]>();
+    const compMeribelRawShoots = new Map<number, number[]>();
+
+    const nonMeribelSkiWinsByComp = new Map<number, number>();
+    const nonMeribelFlapWinsByComp = new Map<number, number>();
     type RegionKey = 'feucherolles' | 'meribel' | 'le_home';
     interface RegionPerf {
         races: number;
@@ -834,29 +847,49 @@ export function computeCardsAndBadges(
         if (evRaces.length === 0) return;
 
         const loc = ev.location || 'Feucherolles';
+        const isMerEv = isMeribelLocation(loc);
+        const lapSiteKey = ev.type === 'short_individual' ? `${loc}___short_individual` : loc;
         const stKey = `${loc}___${ev.type || 'sprint'}`;
         const medSki = siteTypeMedianSki.get(stKey) || 220000;
-        const recLap = siteBestLap.get(loc) || 60000;
+        const recLap = siteBestLap.get(lapSiteKey) || 60000;
 
         // Compute pure ski ranking for this event (excluding shooting & penalty loops)
         const splitsByRaceId = new Map<number, ReturnType<typeof extractDetailedSplits>>();
         const skiRanking: { cid: number; skiMs: number }[] = [];
+        let evBestLap: { cid: number; ms: number } | null = null;
         evRaces.forEach(r => {
             const sp = extractDetailedSplits(r, ev);
             splitsByRaceId.set(r.id!, sp);
             if (sp.skiTime && sp.skiTime > 0) {
                 skiRanking.push({ cid: r.competitorId, skiMs: sp.skiTime });
             }
+            sp.laps.forEach(l => {
+                if (!evBestLap || l < evBestLap.ms) evBestLap = { cid: r.competitorId, ms: l };
+            });
         });
         skiRanking.sort((a, b) => a.skiMs - b.skiMs);
+        if (!isMerEv && skiRanking.length > 0) {
+            nonMeribelSkiWinsByComp.set(skiRanking[0].cid, (nonMeribelSkiWinsByComp.get(skiRanking[0].cid) || 0) + 1);
+        }
+        if (!isMerEv && evBestLap) {
+            const blCid = (evBestLap as { cid: number; ms: number }).cid;
+            nonMeribelFlapWinsByComp.set(blCid, (nonMeribelFlapWinsByComp.get(blCid) || 0) + 1);
+        }
         const regionKey = normalizeRegion(loc);
+        const targetSkiPct = isMerEv ? compMeribelSkiPctRanks : compSkiPctRanks;
+        const targetSkiPace = isMerEv ? compMeribelSkiPaceIdx : compSkiPaceIdx;
+        const targetLapRec = isMerEv ? compMeribelLapVsRec : compLapVsRec;
+        const targetTrueClean = isMerEv ? compMeribelTrueCleanShoots : compTrueCleanShoots;
+        const targetEstClean = isMerEv ? compMeribelEstCleanShoots : compEstCleanShoots;
+        const targetRawShoots = isMerEv ? compMeribelRawShoots : compRawShoots;
+
         skiRanking.forEach((item, sIdx) => {
             const skiRank = sIdx + 1;
             const skiPct = skiRanking.length > 1 ? ((skiRanking.length - skiRank + 0.5) / skiRanking.length) * 100 : 60;
-            if (!compSkiPctRanks.has(item.cid)) compSkiPctRanks.set(item.cid, []);
-            compSkiPctRanks.get(item.cid)!.push(skiPct);
-            if (!compSkiPaceIdx.has(item.cid)) compSkiPaceIdx.set(item.cid, []);
-            compSkiPaceIdx.get(item.cid)!.push((medSki / item.skiMs) * 100);
+            if (!targetSkiPct.has(item.cid)) targetSkiPct.set(item.cid, []);
+            targetSkiPct.get(item.cid)!.push(skiPct);
+            if (!targetSkiPace.has(item.cid)) targetSkiPace.set(item.cid, []);
+            targetSkiPace.get(item.cid)!.push((medSki / item.skiMs) * 100);
 
             if (regionKey) {
                 const rp = ensureRegionPerf(item.cid, regionKey);
@@ -881,20 +914,20 @@ export function computeCardsAndBadges(
             const cid = r.competitorId;
             const sp = splitsByRaceId.get(r.id!)!;
             if (sp.laps.length > 0) {
-                if (!compLapVsRec.has(cid)) compLapVsRec.set(cid, []);
-                sp.laps.forEach(l => compLapVsRec.get(cid)!.push((recLap / l) * 100));
+                if (!targetLapRec.has(cid)) targetLapRec.set(cid, []);
+                sp.laps.forEach(l => targetLapRec.get(cid)!.push((recLap / l) * 100));
             }
             if (sp.trueCleanShootsSec.length > 0) {
-                if (!compTrueCleanShoots.has(cid)) compTrueCleanShoots.set(cid, []);
-                compTrueCleanShoots.get(cid)!.push(...sp.trueCleanShootsSec);
+                if (!targetTrueClean.has(cid)) targetTrueClean.set(cid, []);
+                targetTrueClean.get(cid)!.push(...sp.trueCleanShootsSec);
             }
             if (sp.estCleanShootsSec.length > 0) {
-                if (!compEstCleanShoots.has(cid)) compEstCleanShoots.set(cid, []);
-                compEstCleanShoots.get(cid)!.push(...sp.estCleanShootsSec);
+                if (!targetEstClean.has(cid)) targetEstClean.set(cid, []);
+                targetEstClean.get(cid)!.push(...sp.estCleanShootsSec);
             }
             if (sp.rawShootsSec.length > 0) {
-                if (!compRawShoots.has(cid)) compRawShoots.set(cid, []);
-                compRawShoots.get(cid)!.push(...sp.rawShootsSec);
+                if (!targetRawShoots.has(cid)) targetRawShoots.set(cid, []);
+                targetRawShoots.get(cid)!.push(...sp.rawShootsSec);
             }
         });
     });
@@ -914,6 +947,9 @@ export function computeCardsAndBadges(
 
             let proneHits = 0, proneShots = 0;
             let standHits = 0, standShots = 0;
+            let nmProneHits = 0, nmProneShots = 0;
+            let nmStandHits = 0, nmStandShots = 0;
+            let nonMeribelRacesCount = 0;
             let cleanRaces = 0;
             let perfectStages = 0;
             const sitesVisited = new Set<string>();
@@ -923,14 +959,18 @@ export function computeCardsAndBadges(
                 sitesVisited.add(ev.location || 'Feucherolles');
                 if (ev.type === 'relay') return;
 
+                const isMerEv = isMeribelLocation(ev.location);
+                if (!isMerEv) nonMeribelRacesCount += 1;
+
                 const yr = new Date(ev.date).getFullYear();
                 const sStat = !isNaN(yr) ? ensureSeasonStat(cid, yr) : null;
                 if (sStat) sStat.races += 1;
 
                 let err = 0;
                 let shots = 0;
-                const recordStage = (sh: { errors: number } | undefined, posture: 'prone' | 'stand') => {
+                const recordStage = (sh: { errors: number } | undefined, stageIdx: 1 | 2 | 3 | 4) => {
                     if (!sh) return;
+                    const posture = getShootingPosture(ev, stageIdx);
                     const eCount = sh.errors || 0;
                     const hitCount = 5 - eCount;
                     err += eCount;
@@ -942,21 +982,23 @@ export function computeCardsAndBadges(
                     if (posture === 'prone') {
                         proneShots += 5;
                         proneHits += hitCount;
+                        if (!isMerEv) { nmProneShots += 5; nmProneHits += hitCount; }
                         if (sStat) { sStat.proneShots += 5; sStat.proneHits += hitCount; }
                     } else {
                         standShots += 5;
                         standHits += hitCount;
+                        if (!isMerEv) { nmStandShots += 5; nmStandHits += hitCount; }
                         if (sStat) { sStat.standShots += 5; sStat.standHits += hitCount; }
                     }
                 };
-                if (ev.type === 'individual') {
-                    recordStage(r.shooting1, 'prone');
-                    recordStage(r.shooting2, 'prone');
-                    recordStage(r.shooting3, 'stand');
-                    recordStage(r.shooting4, 'stand');
+                if (isIndividualLike(ev.type)) {
+                    recordStage(r.shooting1, 1);
+                    recordStage(r.shooting2, 2);
+                    recordStage(r.shooting3, 3);
+                    recordStage(r.shooting4, 4);
                 } else {
-                    recordStage(r.shooting1, 'prone');
-                    recordStage(r.shooting2, 'stand');
+                    recordStage(r.shooting1, 1);
+                    recordStage(r.shooting2, 2);
                 }
                 if (shots > 0 && err === 0) cleanRaces += 1;
             });
@@ -980,9 +1022,14 @@ export function computeCardsAndBadges(
                 return sortedDesc.slice(0, keepN);
             };
 
+            // Card ratings (SKI, VIT, COU, DEB, TIR) ignore Méribel when the athlete has non-Méribel races,
+            // and fall back to Méribel peer-relative stats ONLY when an athlete has raced exclusively at Méribel.
+            const useMeribelFallback = nonMeribelRacesCount === 0;
+            const ratingRacesCount = useMeribelFallback ? myRaces.length : nonMeribelRacesCount;
+
             // 1. SKI: Temps de Ski Pur (somme des tours hors tir/pénalités + classement ski, hors 20% pires courses)
-            const skiPctRaw = compSkiPctRanks.get(cid) || [];
-            const skiPaceRaw = compSkiPaceIdx.get(cid) || [];
+            const skiPctRaw = useMeribelFallback ? (compMeribelSkiPctRanks.get(cid) || []) : (compSkiPctRanks.get(cid) || []);
+            const skiPaceRaw = useMeribelFallback ? (compMeribelSkiPaceIdx.get(cid) || []) : (compSkiPaceIdx.get(cid) || []);
             let SKI = 52;
             if (skiPctRaw.length > 0 && skiPaceRaw.length > 0) {
                 const bestSkiPct = keepBest(skiPctRaw, 0.8, 5);
@@ -994,30 +1041,37 @@ export function computeCardsAndBadges(
             }
 
             // 2. VIT: Vitesse (top 20% fastest laps vs site record, completely ignoring worst/sick races + record bonuses)
-            const lapRatios = compLapVsRec.get(cid) || [];
+            const lapRatios = useMeribelFallback ? (compMeribelLapVsRec.get(cid) || []) : (compLapVsRec.get(cid) || []);
             let VIT = 52;
             if (lapRatios.length > 0) {
                 const sortedRec = [...lapRatios].sort((a, b) => b - a);
-                // When athlete has many laps (>= 12, i.e. >= 4 races), focus strictly on their top 20% fastest laps (ignoring off-days)
                 const ratio = sortedRec.length >= 12 ? 0.20 : 0.30;
                 const topK = sortedRec.slice(0, Math.max(1, Math.ceil(sortedRec.length * ratio)));
                 const peakVsRec = topK.reduce((a, b) => a + b, 0) / topK.length;
                 const bestSingleRec = sortedRec[0];
-                const recBonus = Math.min(7, (fastestLapWinsByComp.get(cid) || 0) * 2 + (skiWinsByComp.get(cid) || 0) * 1.5);
+                const flapCountForVit = useMeribelFallback ? (fastestLapWinsByComp.get(cid) || 0) : (nonMeribelFlapWinsByComp.get(cid) || 0);
+                const skiWinForVit = useMeribelFallback ? (skiWinsByComp.get(cid) || 0) : (nonMeribelSkiWinsByComp.get(cid) || 0);
+                const recBonus = Math.min(7, flapCountForVit * 2 + skiWinForVit * 1.5);
                 const rawVit = 32 + (peakVsRec - 62) * 1.45 + Math.max(0, bestSingleRec - 90) * 0.6 + recBonus;
-                VIT = clamp(myRaces.length === 1 ? Math.min(89, rawVit * 0.94) : rawVit, 38, 99);
+                VIT = clamp(ratingRacesCount === 1 ? Math.min(89, rawVit * 0.94) : rawVit, 38, 99);
             }
 
-            // 3. COU & 4. DEB: Bayesian-smoothed shooting % (prevents 1-race 5/5 from immediately hitting 99)
-            const proneSmooth = ((proneHits + 2.75) / (proneShots + 5)) * 100;
-            const standSmooth = ((standHits + 2.5) / (standShots + 5)) * 100;
+            // 3. COU & 4. DEB: Bayesian-smoothed shooting % (non-Méribel when available; Méribel standing fallback if Méribel-only)
+            const effProneHits = useMeribelFallback ? proneHits : nmProneHits;
+            const effProneShots = useMeribelFallback ? proneShots : nmProneShots;
+            const effStandHits = useMeribelFallback ? standHits : nmStandHits;
+            const effStandShots = useMeribelFallback ? standShots : nmStandShots;
+            const standSmooth = ((effStandHits + 2.5) / (effStandShots + 5)) * 100;
+            const proneSmooth = effProneShots > 0
+                ? ((effProneHits + 2.75) / (effProneShots + 5)) * 100
+                : Math.min(92, standSmooth + 4);
             const COU = clamp(36 + proneSmooth * 0.62, 38, 99);
             const DEB = clamp(36 + standSmooth * 0.62, 38, 99);
 
             // 5. TIR: Rapidité au Pas de Tir (calibrated on real 16s..45s range window)
-            const trueClean = compTrueCleanShoots.get(cid) || [];
-            const estClean = compEstCleanShoots.get(cid) || [];
-            const rawShoots = compRawShoots.get(cid) || [];
+            const trueClean = useMeribelFallback ? (compMeribelTrueCleanShoots.get(cid) || []) : (compTrueCleanShoots.get(cid) || []);
+            const estClean = useMeribelFallback ? (compMeribelEstCleanShoots.get(cid) || []) : (compEstCleanShoots.get(cid) || []);
+            const rawShoots = useMeribelFallback ? (compMeribelRawShoots.get(cid) || []) : (compRawShoots.get(cid) || []);
             const cleanPool = trueClean.length >= 2 ? trueClean : [...trueClean, ...estClean];
             const cleanSec = cleanPool.length > 0 ? median(cleanPool) : 34;
             const rawSec = rawShoots.length > 0 ? median(rawShoots) : 45;
@@ -1844,7 +1898,7 @@ export async function downloadCardAsPng(card: AthleteCardData): Promise<void> {
     link.click();
 }
 
-const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v13';
+const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v14';
 
 export interface CachedCardsResult {
     signature: string;

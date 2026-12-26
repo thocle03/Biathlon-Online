@@ -18,15 +18,17 @@ import {
 import clsx from 'clsx';
 import type { BiathlonEvent, Competitor, Race } from '../db/db';
 import { getFirstName } from '../utils/formatName';
+import { getShootingPosture, getShootingStageLabel, isIndividualLike } from '../utils/raceRules';
 
 const DISCIPLINE_LABELS: Record<string, string> = {
     sprint: 'Sprint',
     pursuit: 'Poursuite',
     individual: 'Individuel',
+    short_individual: 'Individuel Court',
     relay: 'Relais',
 };
 
-const DISCIPLINE_ORDER = ['sprint', 'pursuit', 'individual'];
+const DISCIPLINE_ORDER = ['sprint', 'pursuit', 'individual', 'short_individual'];
 
 function getDuration(end: number | undefined, start: number): number | null {
     if (end === undefined) return null;
@@ -144,16 +146,17 @@ export const SeasonRecordsTab = ({
         const validRaces = allRaces.filter(r => eventIds.has(r.eventId) && r.totalTime && r.totalTime > 0);
 
         // First pass: compute global All-Time minimums to highlight seasonal records that are also All-Time records
-        const allTimeMinTotal = new Map<string, number>();
-        const allTimeMinSki = new Map<string, number>();
-        const allTimeMinLapByPair = new Map<string, number>();
-        const allTimeMinLapByLoc = new Map<string, number>();
+        const allTimeMinTotal = new Map<string, number>(); // loc___disc -> minMs
+        const allTimeMinSki = new Map<string, number>(); // loc___disc -> minMs
+        const allTimeMinLapByPair = new Map<string, number>(); // loc___disc -> minMs
+        const allTimeMinLapByLoc = new Map<string, number>(); // loc -> minMs
         let allTimeMinProneShoot = Infinity;
         let allTimeMinStandShoot = Infinity;
 
+        // Helper to extract laps & clean shoots from a race
         const extractRaceDetails = (r: Race, ev: BiathlonEvent) => {
             const disc = ev.type || 'sprint';
-            const isIndiv = disc === 'individual';
+            const isIndiv = isIndividualLike(disc);
             const s = r.splits || {};
             const startVal = s.start || 0;
             const finishVal = s.finish || r.totalTime || 0;
@@ -194,14 +197,24 @@ export const SeasonRecordsTab = ({
             const skiTime = laps.length === expectedLaps ? laps.reduce((acc, l) => acc + l.time, 0) : null;
 
             const stages: { errors: number; label: string; posture: 'prone' | 'stand'; start?: number; end?: number }[] = [];
+            const addStage = (n: 1 | 2 | 3 | 4, score?: { errors: number }, start?: number, end?: number) => {
+                if (!score) return;
+                stages.push({
+                    errors: score.errors || 0,
+                    label: getShootingStageLabel(ev, n),
+                    posture: getShootingPosture(ev, n),
+                    start,
+                    end,
+                });
+            };
             if (isIndiv) {
-                if (r.shooting1) stages.push({ errors: r.shooting1.errors || 0, label: 'Tir 1 (C)', posture: 'prone', start: s.lap1, end: s.shoot1 });
-                if (r.shooting2) stages.push({ errors: r.shooting2.errors || 0, label: 'Tir 2 (C)', posture: 'prone', start: s.lap2, end: s.shoot2 });
-                if (r.shooting3) stages.push({ errors: r.shooting3.errors || 0, label: 'Tir 3 (D)', posture: 'stand', start: s.lap3, end: s.shoot3 });
-                if (r.shooting4) stages.push({ errors: r.shooting4.errors || 0, label: 'Tir 4 (D)', posture: 'stand', start: s.lap4, end: s.shoot4 });
+                addStage(1, r.shooting1, s.lap1, s.shoot1);
+                addStage(2, r.shooting2, s.lap2, s.shoot2);
+                addStage(3, r.shooting3, s.lap3, s.shoot3);
+                addStage(4, r.shooting4, s.lap4, s.shoot4);
             } else {
-                if (r.shooting1) stages.push({ errors: r.shooting1.errors || 0, label: 'Couché', posture: 'prone', start: s.lap1, end: s.shoot1 });
-                if (r.shooting2) stages.push({ errors: r.shooting2.errors || 0, label: 'Debout', posture: 'stand', start: s.lap2, end: s.shoot2 });
+                addStage(1, r.shooting1, s.lap1, s.shoot1);
+                addStage(2, r.shooting2, s.lap2, s.shoot2);
             }
 
             return { laps, skiTime, stages, expectedLaps };
@@ -269,6 +282,7 @@ export const SeasonRecordsTab = ({
             const fastestProne: ShootSpeedEntry[] = [];
             const fastestStand: ShootSpeedEntry[] = [];
 
+            // Per-competitor season accuracy, wins, perfect races
             const compAccMap = new Map<
                 number,
                 {
@@ -296,6 +310,7 @@ export const SeasonRecordsTab = ({
             let largestEvent: SeasonRecordBundle['largestEvent'] = null;
             const locationsInYear = new Set<string>();
 
+            // Wins & event margins
             for (const ev of yearEvents) {
                 const evRaces = yearRaces
                     .filter(r => r.eventId === ev.id)
@@ -331,6 +346,7 @@ export const SeasonRecordsTab = ({
                 }
             }
 
+            // Race-level chronos, ski, laps, shooting
             for (const r of yearRaces) {
                 const ev = eventMap.get(r.eventId);
                 const comp = compMap.get(r.competitorId);
@@ -480,6 +496,7 @@ export const SeasonRecordsTab = ({
             fastestProne.sort((a, b) => a.durationMs - b.durationMs);
             fastestStand.sort((a, b) => a.durationMs - b.durationMs);
 
+            // Accuracy rankings (min 10 shots total, min 5 shots per posture, prefer >= 15/10 when pool allows)
             const allAccEntries = Array.from(compAccMap.entries()).map(([cid, a]) => ({
                 competitorId: cid,
                 firstName: getFirstName(compMap.get(cid)?.name),
@@ -540,6 +557,7 @@ export const SeasonRecordsTab = ({
                 .filter(x => x.perfectRaces > 0)
                 .sort((a, b) => b.perfectRaces - a.perfectRaces || b.totalHits - a.totalHits)[0];
 
+            // Count how many absolute all-time records were set in this season
             let allTimeRecordsBrokenCount = 0;
             courseBuckets.forEach(b => {
                 if (b.bestTotals[0]?.isAllTimeRecord) allTimeRecordsBrokenCount += 1;

@@ -4,6 +4,7 @@ import { Play, Pause, RotateCcw, Film, Flag, Target, Trophy, X, Ghost, Maximize2
 import clsx from 'clsx';
 import type { BiathlonEvent, Race } from '../db/db';
 import { getFirstName } from '../utils/formatName';
+import { isIndividualLike, isStandingOnlyEvent } from '../utils/raceRules';
 
 interface ReplaySegment {
     kind: 'ski' | 'shoot' | 'penalty';
@@ -45,7 +46,8 @@ function buildReplayRacers(
     compNameMap: Map<number, string>,
     ghostOpts?: { isGhost: boolean; ghostTag: string }
 ): { racers: ReplayRacer[]; maxDuration: number; shootPositions: number[] } {
-    const isIndividual = event.type === 'individual';
+    const isIndividual = isIndividualLike(event.type);
+    const standingOnly = isStandingOnlyEvent(event);
     const hasPenaltyLoops = Boolean((event as BiathlonEvent & { usePenaltyLoops?: boolean }).usePenaltyLoops);
     const completed = races
         .filter(r => r.totalTime !== undefined && r.totalTime > 0)
@@ -98,8 +100,8 @@ function buildReplayRacers(
             const rawSh4 = rel(s.shoot4) ?? Math.min(baseFinish - 1000, Math.max(rawL4 + 12000, Math.round(baseFinish * 0.83)));
 
             const rawCheckpoints = [
-                { lapEnd: rawL1, shootEnd: rawSh1, pos: 18, shootLabel: 'Tir 1 (C)', lapLabel: 'Tour 1', shootIdx: 0 },
-                { lapEnd: rawL2, shootEnd: rawSh2, pos: 38, shootLabel: 'Tir 2 (C)', lapLabel: 'Tour 2', shootIdx: 1 },
+                { lapEnd: rawL1, shootEnd: rawSh1, pos: 18, shootLabel: standingOnly ? 'Tir 1 (D)' : 'Tir 1 (C)', lapLabel: 'Tour 1', shootIdx: 0 },
+                { lapEnd: rawL2, shootEnd: rawSh2, pos: 38, shootLabel: standingOnly ? 'Tir 2 (D)' : 'Tir 2 (C)', lapLabel: 'Tour 2', shootIdx: 1 },
                 { lapEnd: rawL3, shootEnd: rawSh3, pos: 58, shootLabel: 'Tir 3 (D)', lapLabel: 'Tour 3', shootIdx: 2 },
                 { lapEnd: rawL4, shootEnd: rawSh4, pos: 78, shootLabel: 'Tir 4 (D)', lapLabel: 'Tour 4', shootIdx: 3 },
             ];
@@ -170,7 +172,7 @@ function buildReplayRacers(
 
             segments.push(
                 { kind: 'ski', label: 'Tour 1', tStart: 0, tEnd: l1, posStart: 0, posEnd: 30 },
-                { kind: 'shoot', label: 'Tir 1 (C)', tStart: l1, tEnd: sh1, posStart: 30, posEnd: 30, shootIndex: 0, errors: shootErrors[0] },
+                { kind: 'shoot', label: standingOnly ? 'Tir 1 (D)' : 'Tir 1 (C)', tStart: l1, tEnd: sh1, posStart: 30, posEnd: 30, shootIndex: 0, errors: shootErrors[0] },
                 { kind: 'ski', label: 'Tour 2', tStart: sh1, tEnd: l2, posStart: 30, posEnd: 64 },
                 { kind: 'shoot', label: 'Tir 2 (D)', tStart: l2, tEnd: sh2, posStart: 64, posEnd: 64, shootIndex: 1, errors: shootErrors[1] },
                 { kind: 'ski', label: 'Dernier tour', tStart: sh2, tEnd: total, posStart: 64, posEnd: 100 }

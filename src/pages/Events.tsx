@@ -16,11 +16,13 @@ import clsx from 'clsx';
 import { db } from '../db/db';
 import { useLocation } from '../context/LocationContext';
 import { getFirstName } from '../utils/formatName';
+import { isIndividualLike } from '../utils/raceRules';
 
 const DISC_META: Record<string, { label: string; badge: string }> = {
     sprint: { label: 'Sprint', badge: 'bg-blue-500/20 text-blue-300 border-blue-500/35' },
     pursuit: { label: 'Poursuite', badge: 'bg-purple-500/20 text-purple-300 border-purple-500/35' },
     individual: { label: 'Individuel', badge: 'bg-amber-500/20 text-amber-300 border-amber-500/35' },
+    short_individual: { label: 'Individuel Court', badge: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/35' },
     relay: { label: 'Relais', badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/35' },
 };
 
@@ -76,7 +78,7 @@ export const Events = () => {
             .map(ev => {
                 const disc = ev.type || 'sprint';
                 const isRelay = disc === 'relay';
-                const isInd = disc === 'individual';
+                const isInd = isIndividualLike(disc);
                 const totalShots = isInd ? 20 : 10;
 
                 const evRaces = allRaces.filter(r => r.eventId === ev.id);

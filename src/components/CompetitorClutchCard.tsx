@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Snowflake, Flame, Target, Shield, Zap, Trophy } from 'lucide-react';
 import clsx from 'clsx';
 import type { BiathlonEvent, Race } from '../db/db';
+import { isIndividualLike } from '../utils/raceRules';
 
 interface CompetitorClutchCardProps {
     compId: number;
@@ -16,6 +17,7 @@ export const CompetitorClutchCard = ({ compId, allEvents, allRaces }: Competitor
             if (e.id !== undefined && e.type !== 'relay') eventMap.set(e.id, e);
         });
 
+        // Group completed races by event to know ranks & margins
         const racesByEvent = new Map<number, Race[]>();
         allRaces.forEach(r => {
             if (eventMap.has(r.eventId) && r.totalTime && r.totalTime > 0) {
@@ -26,10 +28,16 @@ export const CompetitorClutchCard = ({ compId, allEvents, allRaces }: Competitor
         });
 
         let totalRaces = 0;
+
+        // 1. Final decisive shooting vs earlier shootings
         let finalHits = 0, finalShots = 0, finalClean5 = 0, finalClean5Podium = 0;
         let earlierHits = 0, earlierShots = 0;
+
+        // 2. High-stakes events (Level >= 3 OR Pursuit) vs standard events
         let highHits = 0, highShots = 0, highRaces = 0, highPodiums = 0;
         let stdHits = 0, stdShots = 0, stdRaces = 0, stdPodiums = 0;
+
+        // 3. Close finishes (<= 5s gap to winner or next rival)
         let closeWins = 0;
         let closeTop3 = 0;
         let closeLosses = 0;
@@ -44,7 +52,7 @@ export const CompetitorClutchCard = ({ compId, allEvents, allRaces }: Competitor
             const rank = myIdx + 1;
             totalRaces += 1;
 
-            const isInd = ev.type === 'individual';
+            const isInd = isIndividualLike(ev.type);
             const stages = isInd
                 ? [myRace.shooting1, myRace.shooting2, myRace.shooting3, myRace.shooting4].filter(Boolean)
                 : [myRace.shooting1, myRace.shooting2].filter(Boolean);
@@ -112,8 +120,10 @@ export const CompetitorClutchCard = ({ compId, allEvents, allRaces }: Competitor
         const stdPct = stdShots > 0 ? (stdHits / stdShots) * 100 : null;
         const highDelta = highPct !== null && stdPct !== null ? highPct - stdPct : 0;
 
+        // Composite Clutch Score (0–100)
+        // Base from final shooting accuracy (0..50) + delta under final shoot (-15..+15) + big-race delta (-10..+12) + clutch 5/5 & tight wins bonus (0..22)
         const baseFinal = finalPct * 0.55;
-        const deltaBoost = Math.max(-12, Math.min(18, (finalDelta + 10) * 0.75));
+        const deltaBoost = Math.max(-12, Math.min(18, (finalDelta + 10) * 0.75)); // Note: stand is usually ~10% harder than prone
         const stakesBoost = Math.max(-10, Math.min(12, highDelta * 0.6));
         const clutchBonus = Math.min(20, finalClean5Podium * 4 + closeWins * 5 + Math.min(4, closeTop3) * 1.5);
 
@@ -173,6 +183,7 @@ export const CompetitorClutchCard = ({ compId, allEvents, allRaces }: Competitor
                     </div>
                 </div>
 
+                {/* Big Clutch Gauge Score */}
                 <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-black/35 border border-white/10 self-start sm:self-auto shrink-0">
                     <div className="text-right">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Score Clutch</div>
@@ -184,6 +195,7 @@ export const CompetitorClutchCard = ({ compId, allEvents, allRaces }: Competitor
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* 1. Decisive Final Shoot */}
                 <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-black uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
@@ -214,6 +226,7 @@ export const CompetitorClutchCard = ({ compId, allEvents, allRaces }: Competitor
                     </div>
                 </div>
 
+                {/* 2. Big Races vs Standard */}
                 <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
@@ -249,6 +262,7 @@ export const CompetitorClutchCard = ({ compId, allEvents, allRaces }: Competitor
                     )}
                 </div>
 
+                {/* 3. Tight Finishes & Clutch Podiums */}
                 <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-black uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">

@@ -6,6 +6,7 @@ import { useLocation } from '../context/LocationContext';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { SiteAtmosphere, useAtmosphereEnabled } from './SiteAtmosphere';
+import { isMeribelLocation } from '../utils/raceRules';
 
 const NavItem = ({
     to,
@@ -196,6 +197,9 @@ export const Layout = () => {
                                 <NavItem to="/events/pursuit" icon={Timer} label="Poursuite" onClick={() => setIsSidebarOpen(false)} />
                                 {hasRelays && <NavItem to="/events/relay" icon={Timer} label="Relais" onClick={() => setIsSidebarOpen(false)} />}
                                 <NavItem to="/events/individual" icon={Timer} label="Individuel" onClick={() => setIsSidebarOpen(false)} />
+                                {isMeribelLocation(location) && (
+                                    <NavItem to="/events/short_individual" icon={Timer} label="Individuel Court" onClick={() => setIsSidebarOpen(false)} />
+                                )}
                             </div>
                         )}
                     </div>

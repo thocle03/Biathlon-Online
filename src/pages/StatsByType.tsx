@@ -8,6 +8,7 @@ import { useLocation } from '../context/LocationContext';
 import { getFirstName } from '../utils/formatName';
 import { computeBibCarries, computeSeasonProgression } from '../utils/bibs';
 import { SeasonProgressionChart } from '../components/SeasonProgressionChart';
+import { isIndividualLike } from '../utils/raceRules';
 
 interface StatsByTypeProps {
     type: RaceMode;
@@ -41,6 +42,13 @@ const MODE_THEME: Record<RaceMode, {
         heroGlow: 'bg-amber-500/20',
         pillActive: 'bg-amber-500 text-slate-950 border-amber-400 font-black',
         badge: 'bg-amber-500/20 text-amber-300 border-amber-400/35',
+    },
+    short_individual: {
+        icon: Target,
+        heroBg: 'from-slate-900/95 via-cyan-950/50 to-slate-900/90',
+        heroGlow: 'bg-cyan-500/20',
+        pillActive: 'bg-cyan-500 text-slate-950 border-cyan-400 font-black',
+        badge: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/35',
     },
     relay: {
         icon: Users,
@@ -100,7 +108,7 @@ export const StatsByType = ({ type, title }: StatsByTypeProps) => {
             } else {
                 const scale = POINTS_SYSTEM[event.level as keyof typeof POINTS_SYSTEM] || [];
                 points = scale[rank - 1] || 0;
-                if (event.type === 'individual') points = Math.ceil(points * 1.5);
+                if (isIndividualLike(event.type)) points = Math.ceil(points * 1.5);
             }
             return { competitorId: race.competitorId, rank, points };
         });
