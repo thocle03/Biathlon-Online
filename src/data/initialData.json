@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "date": "2026-12-18T16:39:37.457Z",
+  "date": "2026-12-26T12:10:54.675Z",
   "competitors": [
     {
       "name": "Thomas Clerc",
@@ -484,6 +484,15 @@
       "type": "sprint",
       "location": "Feucherolles",
       "id": 60
+    },
+    {
+      "name": "Sprint 1 2026",
+      "date": "2026-12-26T00:00:00.000Z",
+      "level": 1,
+      "status": "active",
+      "type": "sprint",
+      "location": "Meribel",
+      "id": 61
     }
   ],
   "races": [
@@ -5510,8 +5519,4378 @@
       "penaltyCount": 1,
       "id": 341,
       "totalTime": 256673
+    },
+    {
+      "eventId": 61,
+      "competitorId": 2,
+      "opponentId": 3,
+      "mode": "sprint",
+      "splits": {
+        "start": 1798278991827,
+        "lap1": 1798279123457,
+        "shoot1": 1798279172161,
+        "lap2": 1798279309002,
+        "shoot2": 1798279373460,
+        "finish": 1798279508585
+      },
+      "shooting1": {
+        "errors": 1,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          false
+        ]
+      },
+      "shooting2": {
+        "errors": 3,
+        "targets": [
+          false,
+          false,
+          true,
+          false,
+          true
+        ]
+      },
+      "penaltyCount": 4,
+      "id": 342,
+      "totalTime": 516758
+    },
+    {
+      "eventId": 61,
+      "competitorId": 3,
+      "opponentId": 2,
+      "mode": "sprint",
+      "splits": {
+        "start": 1798278991827,
+        "lap1": 1798279125019,
+        "shoot1": 1798279163293,
+        "lap2": 1798279295780,
+        "shoot2": 1798279344404,
+        "finish": 1798279478510
+      },
+      "shooting1": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "shooting2": {
+        "errors": 1,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          false
+        ]
+      },
+      "penaltyCount": 1,
+      "id": 343,
+      "totalTime": 486683
+    },
+    {
+      "eventId": 61,
+      "competitorId": 5,
+      "opponentId": 6,
+      "mode": "sprint",
+      "splits": {
+        "start": 1798279908041,
+        "lap1": 1798280051845,
+        "shoot1": 1798280103388,
+        "lap2": 1798280249528,
+        "shoot2": 1798280310086,
+        "finish": 1798280454010
+      },
+      "shooting1": {
+        "errors": 1,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          false
+        ]
+      },
+      "shooting2": {
+        "errors": 2,
+        "targets": [
+          true,
+          true,
+          true,
+          false,
+          false
+        ]
+      },
+      "penaltyCount": 3,
+      "id": 344,
+      "totalTime": 545969
+    },
+    {
+      "eventId": 61,
+      "competitorId": 6,
+      "opponentId": 5,
+      "mode": "sprint",
+      "splits": {
+        "start": 1798279908041,
+        "lap1": 1798280063848,
+        "shoot1": 1798280172196,
+        "lap2": 1798280337826,
+        "shoot2": 1798280382014,
+        "finish": 1798280546624
+      },
+      "shooting1": {
+        "errors": 4,
+        "targets": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "shooting2": {
+        "errors": 0,
+        "targets": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "penaltyCount": 4,
+      "id": 345,
+      "totalTime": 638583
+    },
+    {
+      "eventId": 61,
+      "competitorId": 1,
+      "mode": "sprint",
+      "splits": {
+        "start": 1798280850886,
+        "lap1": 1798280988642,
+        "shoot1": 1798281060438,
+        "lap2": 1798281222839,
+        "shoot2": 1798281299183,
+        "finish": 1798281462172
+      },
+      "shooting1": {
+        "errors": 3,
+        "targets": [
+          false,
+          true,
+          false,
+          true,
+          false
+        ]
+      },
+      "shooting2": {
+        "errors": 3,
+        "targets": [
+          false,
+          true,
+          true,
+          false,
+          false
+        ]
+      },
+      "penaltyCount": 6,
+      "id": 346,
+      "totalTime": 611286
     }
   ],
-  "shootingContests": [],
-  "shootingMatches": []
+  "shootingContests": [
+    {
+      "name": "Poules + KO Carabine • Feucherolles",
+      "date": "2026-12-24T11:00:00.000Z",
+      "weapon": "rifle",
+      "format": "poules_ko",
+      "shotsPerMatch": 10,
+      "playersPerMatch": 2,
+      "prestige": 3,
+      "status": "finished",
+      "participantIds": [
+        3,
+        2,
+        10,
+        1,
+        7,
+        8
+      ],
+      "location": "Feucherolles",
+      "poolAssignments": {
+        "Poule A": [
+          10,
+          3,
+          2
+        ],
+        "Poule B": [
+          7,
+          1,
+          8
+        ]
+      },
+      "seedingMode": "random",
+      "id": 3,
+      "doubleRoundRobin": true,
+      "knockoutWinsRequired": 2,
+      "handicapsEnabled": false
+    },
+    {
+      "name": "Tableau KO Carabine • Feucherolles",
+      "date": "2026-12-24T11:00:00.000Z",
+      "weapon": "rifle",
+      "format": "bracket",
+      "shotsPerMatch": 20,
+      "playersPerMatch": 2,
+      "prestige": 2,
+      "status": "finished",
+      "participantIds": [
+        3,
+        2,
+        1,
+        7,
+        10
+      ],
+      "location": "Feucherolles",
+      "seedingMode": "seeded",
+      "doubleRoundRobin": false,
+      "knockoutWinsRequired": 2,
+      "handicapsEnabled": false,
+      "id": 4
+    },
+    {
+      "name": "Duels Libres Carabine • Feucherolles",
+      "date": "2026-12-24T11:00:00.000Z",
+      "weapon": "rifle",
+      "format": "duels",
+      "shotsPerMatch": 10,
+      "playersPerMatch": 2,
+      "prestige": 1,
+      "status": "finished",
+      "participantIds": [
+        3,
+        2,
+        1,
+        10
+      ],
+      "location": "Feucherolles",
+      "seedingMode": "seeded",
+      "doubleRoundRobin": false,
+      "knockoutWinsRequired": 1,
+      "handicapsEnabled": false,
+      "id": 5
+    },
+    {
+      "name": "Duels Libres Carabine • Meribel",
+      "date": "2026-12-25T11:00:00.000Z",
+      "weapon": "rifle",
+      "format": "duels",
+      "shotsPerMatch": 20,
+      "playersPerMatch": 2,
+      "prestige": 3,
+      "status": "finished",
+      "participantIds": [
+        3,
+        2,
+        1,
+        5,
+        6
+      ],
+      "location": "Meribel",
+      "seedingMode": "seeded",
+      "doubleRoundRobin": false,
+      "knockoutWinsRequired": 1,
+      "handicapsEnabled": false,
+      "id": 6
+    },
+    {
+      "name": "Tableau KO Carabine • Feucherolles",
+      "date": "2026-12-25T11:00:00.000Z",
+      "weapon": "rifle",
+      "format": "bracket",
+      "shotsPerMatch": 20,
+      "playersPerMatch": 2,
+      "prestige": 3,
+      "status": "finished",
+      "participantIds": [
+        2,
+        5,
+        3,
+        6,
+        1
+      ],
+      "location": "Feucherolles",
+      "seedingMode": "seeded",
+      "doubleRoundRobin": false,
+      "knockoutWinsRequired": 2,
+      "handicapsEnabled": false,
+      "id": 7
+    }
+  ],
+  "shootingMatches": [
+    {
+      "contestId": 3,
+      "stage": "pool",
+      "roundNumber": 1,
+      "groupName": "Poule A",
+      "label": "Poule A • Aller 1",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 8,
+          "totalSpares": 2,
+          "rank": 1
+        },
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            }
+          ],
+          "totalHits": 8,
+          "totalSpares": 1,
+          "rank": 2
+        }
+      ],
+      "id": 50,
+      "bestOfWinsRequired": 1,
+      "winnerId": 3
+    },
+    {
+      "contestId": 3,
+      "stage": "pool",
+      "roundNumber": 2,
+      "groupName": "Poule A",
+      "label": "Poule A • Aller 2",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 10,
+          "series": [
+            {
+              "hits": 2,
+              "spares": 3
+            },
+            {
+              "hits": 0,
+              "spares": 0
+            }
+          ],
+          "totalHits": 2,
+          "totalSpares": 3,
+          "rank": 2
+        },
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 10,
+          "totalSpares": 0,
+          "rank": 1
+        }
+      ],
+      "id": 51,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
+    },
+    {
+      "contestId": 3,
+      "stage": "pool",
+      "roundNumber": 3,
+      "groupName": "Poule A",
+      "label": "Poule A • Aller 3",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 10,
+          "series": [
+            {
+              "hits": 3,
+              "spares": 3
+            },
+            {
+              "hits": 0,
+              "spares": 0
+            }
+          ],
+          "totalHits": 3,
+          "totalSpares": 3,
+          "rank": 2
+        },
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 8,
+          "totalSpares": 2,
+          "rank": 1
+        }
+      ],
+      "id": 52,
+      "bestOfWinsRequired": 1,
+      "winnerId": 3
+    },
+    {
+      "contestId": 3,
+      "stage": "pool",
+      "roundNumber": 4,
+      "groupName": "Poule A",
+      "label": "Poule A • Retour 4",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 2
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 9,
+          "totalSpares": 2,
+          "rank": 1
+        },
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 3,
+              "spares": 2
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 7,
+          "totalSpares": 3,
+          "rank": 2
+        }
+      ],
+      "id": 53,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
+    },
+    {
+      "contestId": 3,
+      "stage": "pool",
+      "roundNumber": 5,
+      "groupName": "Poule A",
+      "label": "Poule A • Retour 5",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 9,
+          "totalSpares": 1,
+          "rank": 1
+        },
+        {
+          "competitorId": 10,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 3,
+              "spares": 2
+            }
+          ],
+          "totalHits": 7,
+          "totalSpares": 3,
+          "rank": 2
+        }
+      ],
+      "id": 54,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
+    },
+    {
+      "contestId": 3,
+      "stage": "pool",
+      "roundNumber": 6,
+      "groupName": "Poule A",
+      "label": "Poule A • Retour 6",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 9,
+          "totalSpares": 1,
+          "rank": 1
+        },
+        {
+          "competitorId": 10,
+          "series": [
+            {
+              "hits": 3,
+              "spares": 2
+            },
+            {
+              "hits": 0,
+              "spares": 0
+            }
+          ],
+          "totalHits": 3,
+          "totalSpares": 2,
+          "rank": 2
+        }
+      ],
+      "id": 55,
+      "bestOfWinsRequired": 1,
+      "winnerId": 3
+    },
+    {
+      "contestId": 3,
+      "stage": "pool",
+      "roundNumber": 7,
+      "groupName": "Poule B",
+      "label": "Poule B • Aller 1",
+      "status": "pending",
+      "participants": [
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 10,
+          "totalSpares": 0
+        },
+        {
+          "competitorId": 8,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 10,
+          "totalSpares": 0
+        }
+      ],
+      "id": 56
+    },
+    {
+      "contestId": 3,
+      "stage": "pool",
+      "roundNumber": 8,
+      "groupName": "Poule B",
+      "label": "Poule B • Aller 2",
+      "status": "pending",
+      "participants": [
+        {
+          "competitorId": 7,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 10,
+          "totalSpares": 0
+        },
+        {
+          "competitorId": 8,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 10,
+          "totalSpares": 0
+        }
+      ],
+      "id": 57
+    },
+    {
+      "contestId": 3,
+      "stage": "pool",
+      "roundNumber": 9,
+      "groupName": "Poule B",
+      "label": "Poule B • Aller 3",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 7,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 9,
+          "totalSpares": 1,
+          "rank": 1
+        },
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 3,
+              "spares": 4
+            },
+            {
+              "hits": 0,
+              "spares": 0
+            }
+          ],
+          "totalHits": 3,
+          "totalSpares": 4,
+          "rank": 2
+        }
+      ],
+      "id": 58,
+      "bestOfWinsRequired": 1,
+      "winnerId": 7
+    },
+    {
+      "contestId": 3,
+      "stage": "pool",
+      "roundNumber": 10,
+      "groupName": "Poule B",
+      "label": "Poule B • Retour 4",
+      "status": "pending",
+      "participants": [
+        {
+          "competitorId": 8,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 10,
+          "totalSpares": 0
+        },
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 10,
+          "totalSpares": 0
+        }
+      ],
+      "id": 59
+    },
+    {
+      "contestId": 3,
+      "stage": "pool",
+      "roundNumber": 11,
+      "groupName": "Poule B",
+      "label": "Poule B • Retour 5",
+      "status": "pending",
+      "participants": [
+        {
+          "competitorId": 8,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 10,
+          "totalSpares": 0
+        },
+        {
+          "competitorId": 7,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 10,
+          "totalSpares": 0
+        }
+      ],
+      "id": 60
+    },
+    {
+      "contestId": 3,
+      "stage": "pool",
+      "roundNumber": 12,
+      "groupName": "Poule B",
+      "label": "Poule B • Retour 6",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 2
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 8,
+          "totalSpares": 3,
+          "rank": 1
+        },
+        {
+          "competitorId": 7,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 9,
+          "totalSpares": 1,
+          "rank": 2
+        }
+      ],
+      "id": 61,
+      "bestOfWinsRequired": 1,
+      "winnerId": 1
+    },
+    {
+      "contestId": 3,
+      "stage": "semi",
+      "roundNumber": 13,
+      "label": "Demi-finale 1",
+      "status": "finished",
+      "bestOfWinsRequired": 2,
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 3,
+              "spares": 2
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 2
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 14,
+          "totalSpares": 5,
+          "rank": 2,
+          "legsWon": 0
+        },
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 3,
+              "spares": 2
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 16,
+          "totalSpares": 4,
+          "rank": 1,
+          "legsWon": 2
+        }
+      ],
+      "id": 62,
+      "legs": [
+        {
+          "legNumber": 1,
+          "winnerId": 1,
+          "participants": [
+            {
+              "competitorId": 2,
+              "series": [
+                {
+                  "hits": 3,
+                  "spares": 2
+                },
+                {
+                  "hits": 3,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 6,
+              "totalSpares": 2,
+              "rank": 2
+            },
+            {
+              "competitorId": 1,
+              "series": [
+                {
+                  "hits": 3,
+                  "spares": 2
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 8,
+              "totalSpares": 2,
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "legNumber": 2,
+          "winnerId": 1,
+          "participants": [
+            {
+              "competitorId": 2,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 2
+                },
+                {
+                  "hits": 4,
+                  "spares": 1
+                }
+              ],
+              "totalHits": 8,
+              "totalSpares": 3,
+              "rank": 2,
+              "legsWon": 0
+            },
+            {
+              "competitorId": 1,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 1
+                },
+                {
+                  "hits": 4,
+                  "spares": 1
+                }
+              ],
+              "totalHits": 8,
+              "totalSpares": 2,
+              "rank": 1,
+              "legsWon": 1
+            }
+          ]
+        }
+      ],
+      "winnerId": 1
+    },
+    {
+      "contestId": 3,
+      "stage": "semi",
+      "roundNumber": 14,
+      "label": "Demi-finale 2",
+      "status": "finished",
+      "bestOfWinsRequired": 2,
+      "participants": [
+        {
+          "competitorId": 7,
+          "series": [
+            {
+              "hits": 3,
+              "spares": 3
+            },
+            {
+              "hits": 0,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 21,
+          "totalSpares": 5,
+          "rank": 2,
+          "legsWon": 1
+        },
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 2,
+              "spares": 3
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 3,
+              "spares": 3
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 23,
+          "totalSpares": 8,
+          "rank": 1,
+          "legsWon": 2
+        }
+      ],
+      "id": 63,
+      "legs": [
+        {
+          "legNumber": 1,
+          "winnerId": 3,
+          "participants": [
+            {
+              "competitorId": 7,
+              "series": [
+                {
+                  "hits": 3,
+                  "spares": 3
+                },
+                {
+                  "hits": 0,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 3,
+              "totalSpares": 3,
+              "rank": 2
+            },
+            {
+              "competitorId": 3,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 1
+                },
+                {
+                  "hits": 2,
+                  "spares": 3
+                }
+              ],
+              "totalHits": 6,
+              "totalSpares": 4,
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "legNumber": 2,
+          "winnerId": 7,
+          "participants": [
+            {
+              "competitorId": 7,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 1
+                },
+                {
+                  "hits": 4,
+                  "spares": 1
+                }
+              ],
+              "totalHits": 8,
+              "totalSpares": 2,
+              "rank": 1,
+              "legsWon": 0
+            },
+            {
+              "competitorId": 3,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 1
+                },
+                {
+                  "hits": 3,
+                  "spares": 3
+                }
+              ],
+              "totalHits": 7,
+              "totalSpares": 4,
+              "rank": 2,
+              "legsWon": 1
+            }
+          ]
+        },
+        {
+          "legNumber": 3,
+          "winnerId": 3,
+          "participants": [
+            {
+              "competitorId": 7,
+              "series": [
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 10,
+              "totalSpares": 0,
+              "rank": 2,
+              "legsWon": 1
+            },
+            {
+              "competitorId": 3,
+              "series": [
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 10,
+              "totalSpares": 0,
+              "rank": 1,
+              "legsWon": 1
+            }
+          ]
+        }
+      ],
+      "winnerId": 3
+    },
+    {
+      "contestId": 3,
+      "stage": "third_place",
+      "roundNumber": 15,
+      "label": "Petite Finale (3e place)",
+      "status": "finished",
+      "bestOfWinsRequired": 2,
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 1,
+          "legsWon": 2
+        },
+        {
+          "competitorId": 7,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 2,
+          "legsWon": 0
+        }
+      ],
+      "id": 64,
+      "legs": [
+        {
+          "legNumber": 1,
+          "winnerId": 2,
+          "participants": [
+            {
+              "competitorId": 2,
+              "series": [
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 10,
+              "totalSpares": 0,
+              "rank": 1
+            },
+            {
+              "competitorId": 7,
+              "series": [
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 10,
+              "totalSpares": 0,
+              "rank": 2
+            }
+          ]
+        },
+        {
+          "legNumber": 2,
+          "winnerId": 2,
+          "participants": [
+            {
+              "competitorId": 2,
+              "series": [
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 10,
+              "totalSpares": 0,
+              "rank": 1,
+              "legsWon": 1
+            },
+            {
+              "competitorId": 7,
+              "series": [
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 10,
+              "totalSpares": 0,
+              "rank": 2,
+              "legsWon": 0
+            }
+          ]
+        }
+      ],
+      "winnerId": 2
+    },
+    {
+      "contestId": 3,
+      "stage": "final",
+      "roundNumber": 16,
+      "label": "GRANDE FINALE",
+      "status": "finished",
+      "bestOfWinsRequired": 2,
+      "participants": [
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 16,
+          "totalSpares": 4,
+          "rank": 2,
+          "legsWon": 0
+        },
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 3,
+              "spares": 1
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 15,
+          "totalSpares": 4,
+          "rank": 1,
+          "legsWon": 2
+        }
+      ],
+      "id": 65,
+      "legs": [
+        {
+          "legNumber": 1,
+          "winnerId": 3,
+          "participants": [
+            {
+              "competitorId": 1,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 1
+                },
+                {
+                  "hits": 4,
+                  "spares": 1
+                }
+              ],
+              "totalHits": 8,
+              "totalSpares": 2,
+              "rank": 2
+            },
+            {
+              "competitorId": 3,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 1
+                },
+                {
+                  "hits": 4,
+                  "spares": 1
+                }
+              ],
+              "totalHits": 8,
+              "totalSpares": 2,
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "legNumber": 2,
+          "winnerId": 3,
+          "participants": [
+            {
+              "competitorId": 1,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 1
+                },
+                {
+                  "hits": 4,
+                  "spares": 1
+                }
+              ],
+              "totalHits": 8,
+              "totalSpares": 2,
+              "rank": 2,
+              "legsWon": 0
+            },
+            {
+              "competitorId": 3,
+              "series": [
+                {
+                  "hits": 3,
+                  "spares": 1
+                },
+                {
+                  "hits": 4,
+                  "spares": 1
+                }
+              ],
+              "totalHits": 7,
+              "totalSpares": 2,
+              "rank": 1,
+              "legsWon": 1
+            }
+          ]
+        }
+      ],
+      "winnerId": 3
+    },
+    {
+      "contestId": 4,
+      "stage": "quarter",
+      "roundNumber": 1,
+      "label": "Quart de finale 1 (Exempt)",
+      "status": "finished",
+      "winnerId": 3,
+      "bestOfWinsRequired": 2,
+      "participants": [
+        {
+          "competitorId": 3,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "rank": 1
+        }
+      ],
+      "id": 66
+    },
+    {
+      "contestId": 4,
+      "stage": "quarter",
+      "roundNumber": 2,
+      "label": "Quart de finale 2",
+      "status": "finished",
+      "bestOfWinsRequired": 2,
+      "participants": [
+        {
+          "competitorId": 7,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 32,
+          "totalSpares": 0,
+          "rank": 1,
+          "legsWon": 2
+        },
+        {
+          "competitorId": 10,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 2,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            }
+          ],
+          "totalHits": 28,
+          "totalSpares": 0,
+          "rank": 2,
+          "legsWon": 0
+        }
+      ],
+      "id": 67,
+      "legs": [
+        {
+          "legNumber": 1,
+          "winnerId": 7,
+          "participants": [
+            {
+              "competitorId": 7,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 17,
+              "totalSpares": 0,
+              "rank": 1
+            },
+            {
+              "competitorId": 10,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 3,
+                  "spares": 0
+                },
+                {
+                  "hits": 3,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 14,
+              "totalSpares": 0,
+              "rank": 2
+            }
+          ]
+        },
+        {
+          "legNumber": 2,
+          "winnerId": 7,
+          "participants": [
+            {
+              "competitorId": 7,
+              "series": [
+                {
+                  "hits": 3,
+                  "spares": 0
+                },
+                {
+                  "hits": 3,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 15,
+              "totalSpares": 0,
+              "rank": 1,
+              "legsWon": 1
+            },
+            {
+              "competitorId": 10,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 2,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 14,
+              "totalSpares": 0,
+              "rank": 2,
+              "legsWon": 0
+            }
+          ]
+        }
+      ],
+      "winnerId": 7
+    },
+    {
+      "contestId": 4,
+      "stage": "quarter",
+      "roundNumber": 3,
+      "label": "Quart de finale 3 (Exempt)",
+      "status": "finished",
+      "winnerId": 2,
+      "bestOfWinsRequired": 2,
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "rank": 1
+        }
+      ],
+      "id": 68
+    },
+    {
+      "contestId": 4,
+      "stage": "quarter",
+      "roundNumber": 4,
+      "label": "Quart de finale 4 (Exempt)",
+      "status": "finished",
+      "winnerId": 1,
+      "bestOfWinsRequired": 2,
+      "participants": [
+        {
+          "competitorId": 1,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "rank": 1
+        }
+      ],
+      "id": 69
+    },
+    {
+      "contestId": 4,
+      "stage": "semi",
+      "roundNumber": 5,
+      "label": "Demi-finale 1",
+      "status": "finished",
+      "bestOfWinsRequired": 2,
+      "participants": [
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 51,
+          "totalSpares": 0,
+          "rank": 1,
+          "legsWon": 2
+        },
+        {
+          "competitorId": 7,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 51,
+          "totalSpares": 0,
+          "rank": 2,
+          "legsWon": 1
+        }
+      ],
+      "id": 70,
+      "legs": [
+        {
+          "legNumber": 1,
+          "winnerId": 7,
+          "participants": [
+            {
+              "competitorId": 3,
+              "series": [
+                {
+                  "hits": 3,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 16,
+              "totalSpares": 0,
+              "rank": 2
+            },
+            {
+              "competitorId": 7,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 17,
+              "totalSpares": 0,
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "legNumber": 2,
+          "winnerId": 3,
+          "participants": [
+            {
+              "competitorId": 3,
+              "series": [
+                {
+                  "hits": 3,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 17,
+              "totalSpares": 0,
+              "rank": 1,
+              "legsWon": 0
+            },
+            {
+              "competitorId": 7,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 3,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 17,
+              "totalSpares": 0,
+              "rank": 2,
+              "legsWon": 1
+            }
+          ]
+        },
+        {
+          "legNumber": 3,
+          "winnerId": 3,
+          "participants": [
+            {
+              "competitorId": 3,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 18,
+              "totalSpares": 0,
+              "rank": 1,
+              "legsWon": 1
+            },
+            {
+              "competitorId": 7,
+              "series": [
+                {
+                  "hits": 3,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 17,
+              "totalSpares": 0,
+              "rank": 2,
+              "legsWon": 1
+            }
+          ]
+        }
+      ],
+      "winnerId": 3
+    },
+    {
+      "contestId": 4,
+      "stage": "semi",
+      "roundNumber": 6,
+      "label": "Demi-finale 2",
+      "status": "finished",
+      "bestOfWinsRequired": 2,
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 40,
+          "totalSpares": 0,
+          "legsWon": 2,
+          "rank": 2
+        },
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 40,
+          "totalSpares": 0,
+          "legsWon": 0,
+          "rank": 1
+        }
+      ],
+      "id": 71,
+      "legs": [
+        {
+          "legNumber": 1,
+          "winnerId": 2,
+          "participants": [
+            {
+              "competitorId": 2,
+              "series": [
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 20,
+              "totalSpares": 0,
+              "legsWon": 0,
+              "rank": 1
+            },
+            {
+              "competitorId": 1,
+              "series": [
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 20,
+              "totalSpares": 0,
+              "legsWon": 0,
+              "rank": 2
+            }
+          ]
+        },
+        {
+          "legNumber": 2,
+          "winnerId": 2,
+          "participants": [
+            {
+              "competitorId": 2,
+              "series": [
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 20,
+              "totalSpares": 0,
+              "legsWon": 1,
+              "rank": 1
+            },
+            {
+              "competitorId": 1,
+              "series": [
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 20,
+              "totalSpares": 0,
+              "legsWon": 0,
+              "rank": 2
+            }
+          ]
+        }
+      ],
+      "winnerId": 1
+    },
+    {
+      "contestId": 4,
+      "stage": "third_place",
+      "roundNumber": 7,
+      "label": "Petite Finale (3e place)",
+      "status": "pending",
+      "bestOfWinsRequired": 2,
+      "participants": [
+        {
+          "competitorId": 7,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0
+        },
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0
+        }
+      ],
+      "id": 72
+    },
+    {
+      "contestId": 4,
+      "stage": "final",
+      "roundNumber": 8,
+      "label": "GRANDE FINALE",
+      "status": "finished",
+      "bestOfWinsRequired": 2,
+      "participants": [
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            }
+          ],
+          "totalHits": 49,
+          "totalSpares": 0,
+          "rank": 1,
+          "legsWon": 2
+        },
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            }
+          ],
+          "totalHits": 52,
+          "totalSpares": 0,
+          "rank": 2,
+          "legsWon": 1
+        }
+      ],
+      "id": 73,
+      "legs": [
+        {
+          "legNumber": 1,
+          "winnerId": 3,
+          "participants": [
+            {
+              "competitorId": 3,
+              "series": [
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 3,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 17,
+              "totalSpares": 0,
+              "rank": 1
+            },
+            {
+              "competitorId": 1,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 17,
+              "totalSpares": 0,
+              "rank": 2
+            }
+          ]
+        },
+        {
+          "legNumber": 2,
+          "winnerId": 1,
+          "participants": [
+            {
+              "competitorId": 3,
+              "series": [
+                {
+                  "hits": 3,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 3,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 14,
+              "totalSpares": 0,
+              "rank": 2,
+              "legsWon": 1
+            },
+            {
+              "competitorId": 1,
+              "series": [
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 19,
+              "totalSpares": 0,
+              "rank": 1,
+              "legsWon": 0
+            }
+          ]
+        },
+        {
+          "legNumber": 3,
+          "winnerId": 3,
+          "participants": [
+            {
+              "competitorId": 3,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 18,
+              "totalSpares": 0,
+              "rank": 1,
+              "legsWon": 1
+            },
+            {
+              "competitorId": 1,
+              "series": [
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 4,
+                  "spares": 0
+                },
+                {
+                  "hits": 5,
+                  "spares": 0
+                },
+                {
+                  "hits": 3,
+                  "spares": 0
+                }
+              ],
+              "totalHits": 16,
+              "totalSpares": 0,
+              "rank": 2,
+              "legsWon": 1
+            }
+          ]
+        }
+      ],
+      "winnerId": 3
+    },
+    {
+      "contestId": 5,
+      "stage": "duel",
+      "roundNumber": 1,
+      "label": "Le match",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 3,
+              "spares": 1
+            }
+          ],
+          "totalHits": 7,
+          "totalSpares": 2,
+          "rank": 2
+        },
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 9,
+          "totalSpares": 1,
+          "rank": 1
+        }
+      ],
+      "id": 74,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
+    },
+    {
+      "contestId": 5,
+      "stage": "duel",
+      "roundNumber": 2,
+      "label": "Duel #2",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 9,
+          "totalSpares": 1,
+          "rank": 1
+        },
+        {
+          "competitorId": 10,
+          "series": [
+            {
+              "hits": 2,
+              "spares": 3
+            },
+            {
+              "hits": 3,
+              "spares": 1
+            }
+          ],
+          "totalHits": 5,
+          "totalSpares": 4,
+          "rank": 2
+        }
+      ],
+      "id": 75,
+      "bestOfWinsRequired": 1,
+      "winnerId": 1
+    },
+    {
+      "contestId": 5,
+      "stage": "duel",
+      "roundNumber": 3,
+      "label": "revanche",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 8,
+          "totalSpares": 2,
+          "rank": 1
+        },
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 8,
+          "totalSpares": 2,
+          "rank": 2
+        }
+      ],
+      "id": 76,
+      "bestOfWinsRequired": 1,
+      "winnerId": 3
+    },
+    {
+      "contestId": 5,
+      "stage": "duel",
+      "roundNumber": 4,
+      "label": "revanche revanche",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 2
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            }
+          ],
+          "totalHits": 8,
+          "totalSpares": 2,
+          "rank": 2
+        },
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 9,
+          "totalSpares": 1,
+          "rank": 1
+        }
+      ],
+      "id": 77,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 4,
+      "label": "Duel #4",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 5,
+          "series": [
+            {
+              "hits": 3,
+              "spares": 2
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 16,
+          "totalSpares": 4,
+          "rank": 2
+        },
+        {
+          "competitorId": 6,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 3,
+              "spares": 3
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 16,
+          "totalSpares": 5,
+          "rank": 1
+        }
+      ],
+      "id": 82,
+      "bestOfWinsRequired": 1,
+      "winnerId": 6
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 5,
+      "label": "Duel #5",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 6,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 19,
+          "totalSpares": 1,
+          "rank": 1
+        },
+        {
+          "competitorId": 5,
+          "series": [
+            {
+              "hits": 3,
+              "spares": 2
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 17,
+          "totalSpares": 3,
+          "rank": 2
+        }
+      ],
+      "id": 83,
+      "bestOfWinsRequired": 1,
+      "winnerId": 6
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 3,
+      "label": "Duel #3",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 3,
+              "spares": 2
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 17,
+          "totalSpares": 2,
+          "rank": 2
+        },
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 19,
+          "totalSpares": 1,
+          "rank": 1
+        }
+      ],
+      "id": 84,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 4,
+      "label": "Duel #4",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 19,
+          "totalSpares": 1,
+          "rank": 1
+        },
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 2
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 18,
+          "totalSpares": 2,
+          "rank": 2
+        }
+      ],
+      "id": 85,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 5,
+      "label": "Duel #5",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            }
+          ],
+          "totalHits": 16,
+          "totalSpares": 0,
+          "rank": 2
+        },
+        {
+          "competitorId": 5,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 2,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 17,
+          "totalSpares": 0,
+          "rank": 1
+        }
+      ],
+      "id": 86,
+      "bestOfWinsRequired": 1,
+      "winnerId": 5
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 6,
+      "label": "Duel #6",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 19,
+          "totalSpares": 0,
+          "rank": 1
+        },
+        {
+          "competitorId": 5,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            }
+          ],
+          "totalHits": 16,
+          "totalSpares": 0,
+          "rank": 2
+        }
+      ],
+      "id": 87,
+      "bestOfWinsRequired": 1,
+      "winnerId": 1
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 7,
+      "label": "Duel #7",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 1
+        },
+        {
+          "competitorId": 6,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 18,
+          "totalSpares": 2,
+          "rank": 2
+        }
+      ],
+      "id": 88,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 8,
+      "label": "Duel #8",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 6,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 17,
+          "totalSpares": 3,
+          "rank": 2
+        },
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 19,
+          "totalSpares": 1,
+          "rank": 1
+        }
+      ],
+      "id": 89,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 9,
+      "label": "Duel #9",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            }
+          ],
+          "totalHits": 16,
+          "totalSpares": 0,
+          "rank": 2
+        },
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 19,
+          "totalSpares": 0,
+          "rank": 1
+        }
+      ],
+      "id": 90,
+      "bestOfWinsRequired": 1,
+      "winnerId": 3
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 10,
+      "label": "Duel #10",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            }
+          ],
+          "totalHits": 17,
+          "totalSpares": 0,
+          "rank": 2
+        },
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 1
+        }
+      ],
+      "id": 91,
+      "bestOfWinsRequired": 1,
+      "winnerId": 3
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 11,
+      "label": "Duel #11",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 5,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 19,
+          "totalSpares": 1,
+          "rank": 1
+        },
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 19,
+          "totalSpares": 1,
+          "rank": 2
+        }
+      ],
+      "id": 92,
+      "bestOfWinsRequired": 1,
+      "winnerId": 5
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 12,
+      "label": "Duel #12",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 5,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 2
+        },
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 1
+        }
+      ],
+      "id": 93,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 13,
+      "label": "Duel #13",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 1
+        },
+        {
+          "competitorId": 6,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            }
+          ],
+          "totalHits": 19,
+          "totalSpares": 0,
+          "rank": 2
+        }
+      ],
+      "id": 94,
+      "bestOfWinsRequired": 1,
+      "winnerId": 3
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 14,
+      "label": "Duel #14",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 6,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 2
+        },
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 1
+        }
+      ],
+      "id": 95,
+      "bestOfWinsRequired": 1,
+      "winnerId": 3
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 15,
+      "label": "Duel #15",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 2
+        },
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 1
+        }
+      ],
+      "id": 96,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 16,
+      "label": "Duel #16",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 1
+        },
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 2
+        }
+      ],
+      "id": 97,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 17,
+      "label": "Duel #17",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 5,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 1
+        },
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 2
+        }
+      ],
+      "id": 98,
+      "bestOfWinsRequired": 1,
+      "winnerId": 5
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 18,
+      "label": "Duel #18",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 3,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 20,
+          "totalSpares": 0,
+          "rank": 2
+        },
+        {
+          "competitorId": 5,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 1
+            }
+          ],
+          "totalHits": 19,
+          "totalSpares": 1,
+          "rank": 1
+        }
+      ],
+      "id": 99,
+      "bestOfWinsRequired": 1,
+      "winnerId": 5
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 19,
+      "label": "Duel #19",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 19,
+          "totalSpares": 0,
+          "rank": 1
+        },
+        {
+          "competitorId": 6,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 18,
+          "totalSpares": 0,
+          "rank": 2
+        }
+      ],
+      "id": 100,
+      "bestOfWinsRequired": 1,
+      "winnerId": 1
+    },
+    {
+      "contestId": 6,
+      "stage": "duel",
+      "roundNumber": 20,
+      "label": "Duel #20",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 6,
+          "series": [
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 2,
+              "spares": 0
+            }
+          ],
+          "totalHits": 15,
+          "totalSpares": 0,
+          "rank": 1
+        },
+        {
+          "competitorId": 1,
+          "series": [
+            {
+              "hits": 4,
+              "spares": 0
+            },
+            {
+              "hits": 3,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            },
+            {
+              "hits": 5,
+              "spares": 0
+            }
+          ],
+          "totalHits": 17,
+          "totalSpares": 0,
+          "rank": 2
+        }
+      ],
+      "id": 101,
+      "bestOfWinsRequired": 1,
+      "winnerId": 6
+    },
+    {
+      "contestId": 7,
+      "stage": "quarter",
+      "roundNumber": 1,
+      "label": "Quart de finale (4e vs 5e)",
+      "status": "finished",
+      "bestOfWinsRequired": 2,
+      "nextSlot": 0,
+      "participants": [
+        {
+          "competitorId": 6,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 2,
+          "rank": 1,
+          "legsWon": 2
+        },
+        {
+          "competitorId": 1,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 1,
+          "rank": 2,
+          "legsWon": 0
+        }
+      ],
+      "id": 102,
+      "legs": [
+        {
+          "legNumber": 1,
+          "winnerId": 6,
+          "participants": [
+            {
+              "competitorId": 6,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 1,
+              "rank": 1
+            },
+            {
+              "competitorId": 1,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 2,
+              "rank": 2
+            }
+          ]
+        },
+        {
+          "legNumber": 2,
+          "winnerId": 6,
+          "participants": [
+            {
+              "competitorId": 6,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 2,
+              "rank": 1,
+              "legsWon": 1
+            },
+            {
+              "competitorId": 1,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 1,
+              "rank": 2,
+              "legsWon": 0
+            }
+          ]
+        }
+      ],
+      "winnerId": 6
+    },
+    {
+      "contestId": 7,
+      "stage": "semi",
+      "roundNumber": 2,
+      "label": "Demi-finale 1",
+      "status": "finished",
+      "bestOfWinsRequired": 2,
+      "nextSlot": 0,
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 1,
+          "rank": 1,
+          "legsWon": 2
+        },
+        {
+          "competitorId": 6,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 2,
+          "rank": 2,
+          "legsWon": 0
+        }
+      ],
+      "id": 103,
+      "legs": [
+        {
+          "legNumber": 1,
+          "winnerId": 2,
+          "participants": [
+            {
+              "competitorId": 2,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 2,
+              "rank": 1
+            },
+            {
+              "competitorId": 6,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 1,
+              "rank": 2
+            }
+          ]
+        },
+        {
+          "legNumber": 2,
+          "winnerId": 2,
+          "participants": [
+            {
+              "competitorId": 2,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 1,
+              "rank": 1,
+              "legsWon": 1
+            },
+            {
+              "competitorId": 6,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 2,
+              "rank": 2,
+              "legsWon": 0
+            }
+          ]
+        }
+      ],
+      "winnerId": 2
+    },
+    {
+      "contestId": 7,
+      "stage": "semi",
+      "roundNumber": 3,
+      "label": "Demi-finale 2",
+      "status": "finished",
+      "bestOfWinsRequired": 2,
+      "nextSlot": 0,
+      "participants": [
+        {
+          "competitorId": 5,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 2,
+          "rank": 2,
+          "legsWon": 1
+        },
+        {
+          "competitorId": 3,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 1,
+          "rank": 1,
+          "legsWon": 2
+        }
+      ],
+      "id": 104,
+      "legs": [
+        {
+          "legNumber": 1,
+          "winnerId": 5,
+          "participants": [
+            {
+              "competitorId": 5,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 1,
+              "rank": 1
+            },
+            {
+              "competitorId": 3,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 2,
+              "rank": 2
+            }
+          ]
+        },
+        {
+          "legNumber": 2,
+          "winnerId": 3,
+          "participants": [
+            {
+              "competitorId": 5,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 2,
+              "rank": 2,
+              "legsWon": 1
+            },
+            {
+              "competitorId": 3,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 1,
+              "rank": 1,
+              "legsWon": 0
+            }
+          ]
+        },
+        {
+          "legNumber": 3,
+          "winnerId": 3,
+          "participants": [
+            {
+              "competitorId": 5,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 2,
+              "rank": 2,
+              "legsWon": 1
+            },
+            {
+              "competitorId": 3,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 1,
+              "rank": 1,
+              "legsWon": 1
+            }
+          ]
+        }
+      ],
+      "winnerId": 3
+    },
+    {
+      "contestId": 7,
+      "stage": "third_place",
+      "roundNumber": 4,
+      "label": "Petite Finale (3e place)",
+      "status": "finished",
+      "bestOfWinsRequired": 2,
+      "participants": [
+        {
+          "competitorId": 6,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 1,
+          "rank": 2,
+          "legsWon": 0
+        },
+        {
+          "competitorId": 5,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 2,
+          "rank": 1,
+          "legsWon": 2
+        }
+      ],
+      "id": 105,
+      "legs": [
+        {
+          "legNumber": 1,
+          "winnerId": 5,
+          "participants": [
+            {
+              "competitorId": 6,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 2,
+              "rank": 2
+            },
+            {
+              "competitorId": 5,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 1,
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "legNumber": 2,
+          "winnerId": 5,
+          "participants": [
+            {
+              "competitorId": 6,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 1,
+              "rank": 2,
+              "legsWon": 0
+            },
+            {
+              "competitorId": 5,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 2,
+              "rank": 1,
+              "legsWon": 1
+            }
+          ]
+        }
+      ],
+      "winnerId": 5
+    },
+    {
+      "contestId": 7,
+      "stage": "final",
+      "roundNumber": 5,
+      "label": "GRANDE FINALE",
+      "status": "finished",
+      "bestOfWinsRequired": 2,
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 2,
+          "rank": 1,
+          "legsWon": 2
+        },
+        {
+          "competitorId": 3,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 1,
+          "rank": 2,
+          "legsWon": 0
+        }
+      ],
+      "id": 106,
+      "legs": [
+        {
+          "legNumber": 1,
+          "winnerId": 2,
+          "participants": [
+            {
+              "competitorId": 2,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 1,
+              "rank": 1
+            },
+            {
+              "competitorId": 3,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 2,
+              "rank": 2
+            }
+          ]
+        },
+        {
+          "legNumber": 2,
+          "winnerId": 2,
+          "participants": [
+            {
+              "competitorId": 2,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 2,
+              "rank": 1,
+              "legsWon": 1
+            },
+            {
+              "competitorId": 3,
+              "series": [],
+              "totalHits": 0,
+              "totalSpares": 0,
+              "weaponNumber": 1,
+              "rank": 2,
+              "legsWon": 0
+            }
+          ]
+        }
+      ],
+      "winnerId": 2
+    }
+  ]
 }
