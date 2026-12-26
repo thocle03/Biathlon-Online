@@ -84,7 +84,7 @@ const DISCIPLINE_META: Record<string, {
     },
     short_individual: {
         label: 'Individuel Court',
-        shortDesc: 'Piste courte Méribel · 4 tirs debout (20 balles)',
+        shortDesc: 'Piste courte Méribel · C-D-C-D · +15s / faute',
         icon: Target,
         accentText: 'text-cyan-400',
         accentBg: 'bg-cyan-500/15',

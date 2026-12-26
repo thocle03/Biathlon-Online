@@ -62,7 +62,7 @@ function App() {
                 <EventsByType
                   type="short_individual"
                   title="Individuel Court"
-                  description="Format exclusif Méribel : piste courte, 4 tirs debout (20 balles) et records séparés."
+                  description="Format exclusif Méribel : piste courte, Couché–Debout–Couché–Debout (+15s / balle manquée)."
                 />
               }
             />

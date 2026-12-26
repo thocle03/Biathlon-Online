@@ -4,7 +4,7 @@ import { Play, Pause, RotateCcw, Film, Flag, Target, Trophy, X, Ghost, Maximize2
 import clsx from 'clsx';
 import type { BiathlonEvent, Race } from '../db/db';
 import { getFirstName } from '../utils/formatName';
-import { isIndividualLike, isStandingOnlyEvent } from '../utils/raceRules';
+import { isIndividualLike, isShortIndividual, isStandingOnlyEvent } from '../utils/raceRules';
 
 interface ReplaySegment {
     kind: 'ski' | 'shoot' | 'penalty';
@@ -47,8 +47,9 @@ function buildReplayRacers(
     ghostOpts?: { isGhost: boolean; ghostTag: string }
 ): { racers: ReplayRacer[]; maxDuration: number; shootPositions: number[] } {
     const isIndividual = isIndividualLike(event.type);
+    const isShortInd = isShortIndividual(event.type);
     const standingOnly = isStandingOnlyEvent(event);
-    const hasPenaltyLoops = Boolean((event as BiathlonEvent & { usePenaltyLoops?: boolean }).usePenaltyLoops);
+    const hasPenaltyLoops = !isShortInd && Boolean((event as BiathlonEvent & { usePenaltyLoops?: boolean }).usePenaltyLoops);
     const completed = races
         .filter(r => r.totalTime !== undefined && r.totalTime > 0)
         .sort((a, b) => (a.totalTime || 0) - (b.totalTime || 0));
@@ -101,8 +102,8 @@ function buildReplayRacers(
 
             const rawCheckpoints = [
                 { lapEnd: rawL1, shootEnd: rawSh1, pos: 18, shootLabel: standingOnly ? 'Tir 1 (D)' : 'Tir 1 (C)', lapLabel: 'Tour 1', shootIdx: 0 },
-                { lapEnd: rawL2, shootEnd: rawSh2, pos: 38, shootLabel: standingOnly ? 'Tir 2 (D)' : 'Tir 2 (C)', lapLabel: 'Tour 2', shootIdx: 1 },
-                { lapEnd: rawL3, shootEnd: rawSh3, pos: 58, shootLabel: 'Tir 3 (D)', lapLabel: 'Tour 3', shootIdx: 2 },
+                { lapEnd: rawL2, shootEnd: rawSh2, pos: 38, shootLabel: standingOnly || isShortInd ? 'Tir 2 (D)' : 'Tir 2 (C)', lapLabel: 'Tour 2', shootIdx: 1 },
+                { lapEnd: rawL3, shootEnd: rawSh3, pos: 58, shootLabel: isShortInd ? 'Tir 3 (C)' : 'Tir 3 (D)', lapLabel: 'Tour 3', shootIdx: 2 },
                 { lapEnd: rawL4, shootEnd: rawSh4, pos: 78, shootLabel: 'Tir 4 (D)', lapLabel: 'Tour 4', shootIdx: 3 },
             ];
 

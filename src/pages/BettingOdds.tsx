@@ -26,7 +26,7 @@ const DISCIPLINES = [
     { id: 'sprint', label: 'Sprint (10 tirs)' },
     { id: 'pursuit', label: 'Poursuite (10 tirs)' },
     { id: 'individual', label: 'Individuel (20 tirs)' },
-    { id: 'short_individual', label: 'Individuel Court (20 tirs debout)' },
+    { id: 'short_individual', label: 'Individuel Court (C-D-C-D · +15s)' },
 ] as const;
 
 interface OddsRow {
@@ -449,7 +449,11 @@ export const BettingOdds = () => {
                         </div>
                         {locIsMeribel && (
                             <div className="text-[11px] font-bold text-cyan-300">
-                                🏔️ Modèle exclusif Méribel (multi-saisons · 100% Tir Debout{effectiveDiscipline === 'short_individual' ? ' · Piste Individuel Court' : ''})
+                                🏔️ Modèle exclusif Méribel (multi-saisons ·{' '}
+                                {effectiveDiscipline === 'short_individual'
+                                    ? 'Individuel Court C-D-C-D · +15s/faute · Piste courte'
+                                    : '100% Tir Debout'}
+                                )
                             </div>
                         )}
                     </div>
