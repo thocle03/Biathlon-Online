@@ -62,6 +62,16 @@ const DISCIPLINE_META: Record<string, {
         badgeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
         gradient: 'from-blue-500/20 via-cyan-500/10 to-transparent',
     },
+    short_sprint: {
+        label: 'Sprint Court',
+        shortDesc: 'Petit tour Méribel · C–D · Tours de pénalité',
+        icon: Zap,
+        accentText: 'text-sky-400',
+        accentBg: 'bg-sky-500/15',
+        accentBorder: 'border-sky-500/30',
+        badgeCls: 'bg-sky-500/20 text-sky-300 border-sky-500/30',
+        gradient: 'from-sky-500/20 via-cyan-500/10 to-transparent',
+    },
     pursuit: {
         label: 'Poursuite',
         shortDesc: 'Départs décalés · Confrontation directe',
@@ -332,6 +342,7 @@ export const Home = () => {
             recentEvents,
             counts: {
                 sprint: locationEvents.filter(e => !e.type || e.type === 'sprint').length,
+                short_sprint: locationEvents.filter(e => e.type === 'short_sprint').length,
                 pursuit: locationEvents.filter(e => e.type === 'pursuit').length,
                 individual: locationEvents.filter(e => e.type === 'individual').length,
                 short_individual: locationEvents.filter(e => e.type === 'short_individual').length,
@@ -349,13 +360,9 @@ export const Home = () => {
 
     const hasRelays = (dashboardStats?.counts.relay ?? 0) > 0;
     const isMeribel = isMeribelLocation(location);
-    const disciplinesToShow: Array<'sprint' | 'pursuit' | 'individual' | 'short_individual' | 'relay'> = [
-        'sprint',
-        'pursuit',
-        'individual',
-        ...(isMeribel ? (['short_individual'] as const) : []),
-        ...(hasRelays ? (['relay'] as const) : []),
-    ];
+    const disciplinesToShow: Array<'sprint' | 'short_sprint' | 'pursuit' | 'individual' | 'short_individual' | 'relay'> = isMeribel
+        ? ['sprint', 'short_sprint', 'pursuit', 'short_individual', ...(hasRelays ? (['relay'] as const) : [])]
+        : ['sprint', 'pursuit', 'individual', ...(hasRelays ? (['relay'] as const) : [])];
 
     return (
         <div className="space-y-8 pb-8">
@@ -869,7 +876,7 @@ export const Home = () => {
                     </div>
                 </div>
 
-                <div className={clsx('grid grid-cols-1 md:grid-cols-2 gap-5', hasRelays ? 'xl:grid-cols-4' : 'xl:grid-cols-3')}>
+                <div className={clsx('grid grid-cols-1 md:grid-cols-2 gap-5', disciplinesToShow.length >= 4 ? 'xl:grid-cols-4' : 'xl:grid-cols-3')}>
                     {disciplinesToShow.map(type => {
                         const meta = DISCIPLINE_META[type];
                         const Icon = meta.icon;

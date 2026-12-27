@@ -4,7 +4,7 @@ import { computeAllGlobes } from './globes';
 import { computeBibCarries } from './bibs';
 import { computeAiAnalysis, computeDataSignature, getCachedAiAnalysis } from './aiEngine';
 import { loadBadgeShieldImage, getBadgeShadowColor } from './badgeSvgCanvas';
-import { getShootingPosture, isIndividualLike, isMeribelLocation } from './raceRules';
+import { getShootingPosture, isIndividualLike, isMeribelLocation, isShortTrackType } from './raceRules';
 
 export type CardTier = 'legend' | 'gold' | 'silver' | 'bronze';
 export type BadgeTier = 'locked' | 'bronze' | 'gold' | 'legend';
@@ -671,7 +671,7 @@ export function computeCardsAndBadges(
         if (ev.type === 'relay') return;
 
         const loc = ev.location || 'Feucherolles';
-        const lapSiteKey = ev.type === 'short_individual' ? `${loc}___short_individual` : loc;
+        const lapSiteKey = isShortTrackType(ev.type) ? `${loc}___short_track` : loc;
         const stKey = `${loc}___${ev.type || 'sprint'}`;
         if (!siteLaps.has(lapSiteKey)) siteLaps.set(lapSiteKey, []);
         if (!siteTypeSkiTotals.has(stKey)) siteTypeSkiTotals.set(stKey, []);
@@ -848,7 +848,7 @@ export function computeCardsAndBadges(
 
         const loc = ev.location || 'Feucherolles';
         const isMerEv = isMeribelLocation(loc);
-        const lapSiteKey = ev.type === 'short_individual' ? `${loc}___short_individual` : loc;
+        const lapSiteKey = isShortTrackType(ev.type) ? `${loc}___short_track` : loc;
         const stKey = `${loc}___${ev.type || 'sprint'}`;
         const medSki = siteTypeMedianSki.get(stKey) || 220000;
         const recLap = siteBestLap.get(lapSiteKey) || 60000;
@@ -1898,7 +1898,7 @@ export async function downloadCardAsPng(card: AthleteCardData): Promise<void> {
     link.click();
 }
 
-const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v15';
+const CARDS_CACHE_KEY = 'biathlon_online_cards_cache_v16';
 
 export interface CachedCardsResult {
     signature: string;

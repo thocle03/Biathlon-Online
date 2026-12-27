@@ -20,10 +20,11 @@ import toast from 'react-hot-toast';
 import { db } from '../db/db';
 import { getFirstName } from '../utils/formatName';
 import { getCachedAiAnalysis, predictRaceOutcome } from '../utils/aiEngine';
-import { isMeribelLocation, isStandingOnlyEvent } from '../utils/raceRules';
+import { getAvailableDisciplinesForLocation, isMeribelLocation, isStandingOnlyEvent } from '../utils/raceRules';
 
 const DISCIPLINES = [
     { id: 'sprint', label: 'Sprint (10 tirs)' },
+    { id: 'short_sprint', label: 'Sprint Court (C–D · Petit tour)' },
     { id: 'pursuit', label: 'Poursuite (10 tirs)' },
     { id: 'individual', label: 'Individuel (20 tirs)' },
     { id: 'short_individual', label: 'Individuel Court (C-D-C-D · +15s)' },
@@ -219,7 +220,7 @@ export const BettingOdds = () => {
     const allRaces = useLiveQuery(() => db.races.toArray());
 
     const [selectedLoc, setSelectedLoc] = useState<string>('');
-    const [discipline, setDiscipline] = useState<'sprint' | 'pursuit' | 'individual' | 'short_individual'>('sprint');
+    const [discipline, setDiscipline] = useState<'sprint' | 'short_sprint' | 'pursuit' | 'individual' | 'short_individual'>('sprint');
     const [selectedIds, setSelectedIds] = useState<number[] | null>(null);
     const [copied, setCopied] = useState(false);
 
@@ -238,9 +239,14 @@ export const BettingOdds = () => {
 
     const effectiveLoc = selectedLoc || locations[0] || 'Feucherolles';
     const locIsMeribel = isMeribelLocation(effectiveLoc);
-    const effectiveDiscipline = discipline === 'short_individual' && !locIsMeribel ? 'sprint' : discipline;
+    const allowedDiscs = getAvailableDisciplinesForLocation(effectiveLoc);
+    const effectiveDiscipline = allowedDiscs.includes(discipline)
+        ? discipline
+        : discipline === 'individual' && locIsMeribel
+            ? 'short_individual'
+            : 'sprint';
     const standingOnly = isStandingOnlyEvent({ location: effectiveLoc, type: effectiveDiscipline });
-    const visibleDisciplines = locIsMeribel ? DISCIPLINES : DISCIPLINES.filter(d => d.id !== 'short_individual');
+    const visibleDisciplines = DISCIPLINES.filter(d => allowedDiscs.includes(d.id));
 
     const allRoster = useMemo(() => {
         if (!analysis) return [];
@@ -451,8 +457,10 @@ export const BettingOdds = () => {
                             <div className="text-[11px] font-bold text-cyan-300">
                                 🏔️ Modèle exclusif Méribel (multi-saisons ·{' '}
                                 {effectiveDiscipline === 'short_individual'
-                                    ? 'Individuel Court C-D-C-D · +15s/faute · Piste courte'
-                                    : '100% Tir Debout'}
+                                    ? 'Individuel Court C-D-C-D · +15s/faute · Petit tour'
+                                    : effectiveDiscipline === 'short_sprint'
+                                        ? 'Sprint Court C-D · Tours de pénalité · Petit tour'
+                                        : 'Grand tour · 100% Tir Debout'}
                                 )
                             </div>
                         )}
