@@ -8,7 +8,7 @@ import { useLocation } from '../context/LocationContext';
 import { getFirstName } from '../utils/formatName';
 import { computeBibCarries, computeSeasonProgression } from '../utils/bibs';
 import { SeasonProgressionChart } from '../components/SeasonProgressionChart';
-import { isIndividualLike } from '../utils/raceRules';
+import { getSpecialtyDiscipline, isIndividualLike } from '../utils/raceRules';
 
 interface StatsByTypeProps {
     type: RaceMode;
@@ -195,7 +195,7 @@ export const StatsByType = ({ type, title }: StatsByTypeProps) => {
         const summary = selectedYear === 'all'
             ? siteBibs.totalsByCompetitor.get(compId)
             : siteBibs.bySeason.get(selectedYear)?.byCompetitor.get(compId);
-        return summary?.redBibByDiscipline[type] || 0;
+        return summary?.redBibByDiscipline[getSpecialtyDiscipline(type)] || 0;
     };
     const progressionData = selectedYear !== 'all'
         ? computeSeasonProgression(filteredEvents, allRaces, 7)

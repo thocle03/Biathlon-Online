@@ -5,7 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Race } from '../db/db';
 import clsx from 'clsx';
 import { getFirstName } from '../utils/formatName';
-import { getShootingPosture, isIndividualLike } from '../utils/raceRules';
+import { getShootingPosture, getSpecialtyDiscipline, isIndividualLike } from '../utils/raceRules';
 import { computeBibCarries, computeSeasonProgression } from '../utils/bibs';
 import { SeasonProgressionChart } from '../components/SeasonProgressionChart';
 import { AnimatedNumber } from '../components/AnimatedNumber';
@@ -232,10 +232,11 @@ export const GlobalRankings = () => {
         if (!summary) return 0;
         if (bibScope === 'yellow') return summary.yellowBibRaces;
         if (bibScope === 'violet') return summary.violetBibByLocation[effectiveLocation] || 0;
+        const specType = getSpecialtyDiscipline(effectiveType);
         if (effectiveLocation !== 'all') {
-            return summary.redBibByLocationDiscipline[`${effectiveLocation}___${effectiveType}`] || 0;
+            return summary.redBibByLocationDiscipline[`${effectiveLocation}___${specType}`] || 0;
         }
-        return summary.redBibByDiscipline[effectiveType] || 0;
+        return summary.redBibByDiscipline[specType] || 0;
     };
 
     const progressionData = effectiveYear !== 'all'
