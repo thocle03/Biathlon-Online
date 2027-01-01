@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "date": "2026-12-30T15:31:00.644Z",
+  "date": "2027-01-01T18:54:03.910Z",
   "competitors": [
     {
       "name": "Thomas Clerc",
@@ -6351,6 +6351,27 @@
       "knockoutWinsRequired": 2,
       "handicapsEnabled": false,
       "id": 8
+    },
+    {
+      "name": "Triels des frero",
+      "date": "2027-01-01T11:00:00.000Z",
+      "weapon": "rifle",
+      "format": "duels",
+      "shotsPerMatch": 20,
+      "playersPerMatch": 3,
+      "prestige": 2,
+      "status": "active",
+      "participantIds": [
+        2,
+        3,
+        1
+      ],
+      "location": "Feucherolles",
+      "seedingMode": "seeded",
+      "doubleRoundRobin": false,
+      "knockoutWinsRequired": 1,
+      "handicapsEnabled": false,
+      "id": 9
     }
   ],
   "shootingMatches": [
@@ -11281,6 +11302,330 @@
         }
       ],
       "winnerId": 3
+    },
+    {
+      "contestId": 9,
+      "stage": "duel",
+      "roundNumber": 1,
+      "label": "Triel #1",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 1,
+          "rank": 2
+        },
+        {
+          "competitorId": 3,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 3,
+          "rank": 1
+        },
+        {
+          "competitorId": 1,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 2,
+          "rank": 3
+        }
+      ],
+      "id": 125,
+      "bestOfWinsRequired": 1,
+      "winnerId": 3
+    },
+    {
+      "contestId": 9,
+      "stage": "duel",
+      "roundNumber": 2,
+      "label": "Triel #2",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 2,
+          "rank": 1
+        },
+        {
+          "competitorId": 3,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 1,
+          "rank": 2
+        },
+        {
+          "competitorId": 1,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 3,
+          "rank": 3
+        }
+      ],
+      "id": 126,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
+    },
+    {
+      "contestId": 9,
+      "stage": "duel",
+      "roundNumber": 3,
+      "label": "Triel #3",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 3,
+          "rank": 1
+        },
+        {
+          "competitorId": 3,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 2,
+          "rank": 3
+        },
+        {
+          "competitorId": 1,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 1,
+          "rank": 2
+        }
+      ],
+      "id": 127,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
+    },
+    {
+      "contestId": 9,
+      "stage": "duel",
+      "roundNumber": 4,
+      "label": "Triel #4",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 1,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 2,
+          "rank": 3
+        },
+        {
+          "competitorId": 2,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 1,
+          "rank": 2
+        },
+        {
+          "competitorId": 3,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 3,
+          "rank": 1
+        }
+      ],
+      "id": 128,
+      "bestOfWinsRequired": 1,
+      "winnerId": 3
+    },
+    {
+      "contestId": 9,
+      "stage": "duel",
+      "roundNumber": 5,
+      "label": "Triel #5",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 2,
+          "rank": 3
+        },
+        {
+          "competitorId": 3,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 1,
+          "rank": 1
+        },
+        {
+          "competitorId": 1,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 3,
+          "rank": 2
+        }
+      ],
+      "id": 129,
+      "bestOfWinsRequired": 1,
+      "winnerId": 3
+    },
+    {
+      "contestId": 9,
+      "stage": "duel",
+      "roundNumber": 6,
+      "label": "Triel #6",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 3,
+          "rank": 3
+        },
+        {
+          "competitorId": 3,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 2,
+          "rank": 1
+        },
+        {
+          "competitorId": 1,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 1,
+          "rank": 2
+        }
+      ],
+      "id": 130,
+      "bestOfWinsRequired": 1,
+      "winnerId": 3
+    },
+    {
+      "contestId": 9,
+      "stage": "duel",
+      "roundNumber": 7,
+      "label": "Triel #7",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 1,
+          "rank": 2
+        },
+        {
+          "competitorId": 3,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 3,
+          "rank": 1
+        },
+        {
+          "competitorId": 1,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 2,
+          "rank": 3
+        }
+      ],
+      "id": 131,
+      "bestOfWinsRequired": 1,
+      "winnerId": 3
+    },
+    {
+      "contestId": 9,
+      "stage": "duel",
+      "roundNumber": 8,
+      "label": "Triel #8",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 2,
+          "rank": 1
+        },
+        {
+          "competitorId": 3,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 1,
+          "rank": 2
+        },
+        {
+          "competitorId": 1,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 3,
+          "rank": 3
+        }
+      ],
+      "id": 132,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
+    },
+    {
+      "contestId": 9,
+      "stage": "duel",
+      "roundNumber": 9,
+      "label": "Triel #9",
+      "status": "finished",
+      "participants": [
+        {
+          "competitorId": 2,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 3,
+          "rank": 1
+        },
+        {
+          "competitorId": 3,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 2,
+          "rank": 3
+        },
+        {
+          "competitorId": 1,
+          "series": [],
+          "totalHits": 0,
+          "totalSpares": 0,
+          "weaponNumber": 1,
+          "rank": 2
+        }
+      ],
+      "id": 133,
+      "bestOfWinsRequired": 1,
+      "winnerId": 2
     }
   ]
 }
