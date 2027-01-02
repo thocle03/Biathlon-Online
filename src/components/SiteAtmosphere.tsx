@@ -75,9 +75,18 @@ export const SiteAtmosphere = ({ enabled }: { enabled: boolean }) => {
                     100% { transform: translate3d(0, 108vh, 0); }
                 }
                 @keyframes biathlonSandFloat {
-                    0% { transform: translate3d(-4vw, 0, 0); opacity: 0.1; }
-                    50% { transform: translate3d(6vw, -22px, 0); opacity: 0.45; }
-                    100% { transform: translate3d(-4vw, 0, 0); opacity: 0.1; }
+                    0% { transform: translate3d(-4vw, 0, 0); opacity: 0.12; }
+                    50% { transform: translate3d(6vw, -22px, 0); opacity: 0.5; }
+                    100% { transform: translate3d(-4vw, 0, 0); opacity: 0.12; }
+                }
+                @keyframes biathlonFloodSway {
+                    0%, 100% { transform: rotate(-7deg) scaleY(1); opacity: 0.45; }
+                    50% { transform: rotate(7deg) scaleY(1.06); opacity: 0.72; }
+                }
+                @keyframes biathlonForestMote {
+                    0% { transform: translate3d(0, 12px, 0) scale(0.8); opacity: 0.08; }
+                    50% { transform: translate3d(var(--drift), -24px, 0) scale(1.15); opacity: 0.55; }
+                    100% { transform: translate3d(0, 12px, 0) scale(0.8); opacity: 0.08; }
                 }
             `}</style>
 
@@ -123,9 +132,45 @@ export const SiteAtmosphere = ({ enabled }: { enabled: boolean }) => {
                 </>
             ) : (
                 <>
-                    {/* Classic Feucherolles Midnight Biathlon Stadium Floodlights */}
-                    <div className="absolute -top-32 left-1/3 w-[36rem] h-[20rem] rounded-full bg-blue-500/12 blur-[115px]" />
-                    <div className="absolute bottom-0 right-1/4 w-[30rem] h-[18rem] rounded-full bg-emerald-500/10 blur-[115px]" />
+                    {/* Classic Feucherolles Midnight Biathlon Stadium Floodlights & Emerald/Gold Motes */}
+                    <div className="absolute -top-32 left-1/3 w-[36rem] h-[20rem] rounded-full bg-emerald-500/14 blur-[115px]" />
+                    <div className="absolute bottom-0 right-1/4 w-[32rem] h-[18rem] rounded-full bg-amber-400/10 blur-[115px]" />
+                    {/* Subtle Sweeping Nocturnal Stadium Floodlight Beams */}
+                    <div
+                        className="absolute -top-16 left-[12%] w-72 h-[58vh] origin-top"
+                        style={{
+                            background: 'linear-gradient(180deg, rgba(52,211,153,0.14) 0%, rgba(16,185,129,0.03) 65%, transparent 100%)',
+                            clipPath: 'polygon(42% 0%, 58% 0%, 100% 100%, 0% 100%)',
+                            animation: 'biathlonFloodSway 14s ease-in-out infinite',
+                        }}
+                    />
+                    <div
+                        className="absolute -top-16 right-[14%] w-72 h-[56vh] origin-top"
+                        style={{
+                            background: 'linear-gradient(180deg, rgba(250,204,21,0.12) 0%, rgba(16,185,129,0.03) 65%, transparent 100%)',
+                            clipPath: 'polygon(42% 0%, 58% 0%, 100% 100%, 0% 100%)',
+                            animation: 'biathlonFloodSway 17s ease-in-out -6s infinite reverse',
+                        }}
+                    />
+                    {/* Gentle Floating Emerald & 24k Gold Forest Light Motes */}
+                    {PARTICLES.slice(0, 16).map(p => (
+                        <span
+                            key={p.id}
+                            style={{
+                                left: `${p.left}%`,
+                                top: `${14 + ((p.id * 31) % 78)}%`,
+                                width: `${p.size}px`,
+                                height: `${p.size}px`,
+                                ['--drift' as string]: `${Math.round(p.drift * 0.7)}px`,
+                                animation: `biathlonForestMote ${p.duration + 3}s ease-in-out ${p.delay}s infinite`,
+                            }}
+                            className={
+                                p.id % 3 === 0
+                                    ? 'absolute rounded-full bg-amber-300/75 shadow-[0_0_10px_rgba(250,204,21,0.55)]'
+                                    : 'absolute rounded-full bg-emerald-300/70 shadow-[0_0_10px_rgba(52,211,153,0.55)]'
+                            }
+                        />
+                    ))}
                 </>
             )}
         </div>

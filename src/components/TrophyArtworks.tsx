@@ -764,67 +764,229 @@ export const CrystalGlobeSvg = ({
         );
     }
 
-    // Pure crystal glass body + refined colored accents (never garish full-colored balls!)
+    if (variant === 'gros') {
+        // =====================================================================
+        // GROS GLOBE DE CRISTAL — « Sphère Armillaire Céleste Or 24k » (G2)
+        // Bohemian Champagne-Gold Crystal Sphere encased in 24k Gold Armillary
+        // Meridian & Equatorial Rings, Royal North-Star Finial & Imperial Plinth.
+        // =====================================================================
+        const r = 38;
+        return (
+            <svg
+                width={size}
+                height={Math.round(size * 1.18)}
+                viewBox="0 0 140 164"
+                fill="none"
+                className={className}
+                aria-hidden="true"
+            >
+                <defs>
+                    <radialGradient id={`gg2-halo-${uid}`} cx="50%" cy="38%" r="52%">
+                        <stop offset="0%" stopColor="#facc15" stopOpacity="0.38" />
+                        <stop offset="60%" stopColor="#f59e0b" stopOpacity="0.12" />
+                        <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+                    </radialGradient>
+                    <radialGradient id={`gg2-glass-${uid}`} cx="31%" cy="24%" r="72%">
+                        <stop offset="0%" stopColor="#ffffff" stopOpacity="0.99" />
+                        <stop offset="20%" stopColor="#fffef0" stopOpacity="0.94" />
+                        <stop offset="56%" stopColor="#fde68a" stopOpacity="0.86" />
+                        <stop offset="86%" stopColor="#b45309" stopOpacity="0.90" />
+                        <stop offset="100%" stopColor="#1c1205" stopOpacity="0.96" />
+                    </radialGradient>
+                    <radialGradient id={`gg2-caustic-${uid}`} cx="68%" cy="76%" r="54%">
+                        <stop offset="0%" stopColor="#fde047" stopOpacity="0.65" />
+                        <stop offset="52%" stopColor="#f59e0b" stopOpacity="0.28" />
+                        <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+                    </radialGradient>
+                    <linearGradient id={`gg2-spec-${uid}`} x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#ffffff" stopOpacity="0.96" />
+                        <stop offset="55%" stopColor="#ffffff" stopOpacity="0.22" />
+                        <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+                    </linearGradient>
+                    <linearGradient id={`gg2-gold-${uid}`} x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#78350f" />
+                        <stop offset="22%" stopColor="#fef08a" />
+                        <stop offset="50%" stopColor="#fffbeb" />
+                        <stop offset="76%" stopColor="#f59e0b" />
+                        <stop offset="100%" stopColor="#78350f" />
+                    </linearGradient>
+                    <linearGradient id={`gg2-plinth-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#292218" />
+                        <stop offset="100%" stopColor="#0b0907" />
+                    </linearGradient>
+                    <clipPath id={`gg2-clip-${uid}`}>
+                        <circle cx="70" cy="60" r={r} />
+                    </clipPath>
+                </defs>
+
+                {/* Imperial Gold Ambient Aura */}
+                <circle cx="70" cy="60" r="60" fill={`url(#gg2-halo-${uid})`} />
+
+                {/* Back Armillary Diagonal Meridian Ring */}
+                <ellipse
+                    cx="70"
+                    cy="60"
+                    rx="50"
+                    ry="17"
+                    transform="rotate(-28 70 60)"
+                    fill="none"
+                    stroke="#92400e"
+                    strokeWidth="5"
+                    opacity="0.75"
+                />
+                <ellipse
+                    cx="70"
+                    cy="60"
+                    rx="50"
+                    ry="17"
+                    transform="rotate(-28 70 60)"
+                    fill="none"
+                    stroke={`url(#gg2-gold-${uid})`}
+                    strokeWidth="2.8"
+                />
+
+                {/* Outer Vertical Meridian Ring Anchored to Pedestal */}
+                <circle cx="70" cy="60" r="45.5" fill="none" stroke="#78350f" strokeWidth="5.5" />
+                <circle cx="70" cy="60" r="45.5" fill="none" stroke={`url(#gg2-gold-${uid})`} strokeWidth="3.2" />
+                <circle
+                    cx="70"
+                    cy="60"
+                    r="45.5"
+                    fill="none"
+                    stroke="#fef9c3"
+                    strokeOpacity="0.55"
+                    strokeWidth="0.8"
+                    strokeDasharray="3 4"
+                />
+
+                {/* Royal North Star Finial Mounted Directly on Top of Meridian Ring */}
+                <polygon
+                    points="70,2 72.5,10 80,12.5 72.5,15 70,19 67.5,15 60,12.5 67.5,10"
+                    fill={`url(#gg2-gold-${uid})`}
+                    stroke="#fffbeb"
+                    strokeWidth="0.8"
+                />
+                <circle cx="70" cy="12.5" r="2.2" fill="#ffffff" />
+
+                {/* Cardinal Gold Rivets */}
+                <circle cx="24.5" cy="60" r="3" fill={`url(#gg2-gold-${uid})`} stroke="#fffbeb" strokeWidth="0.7" />
+                <circle cx="115.5" cy="60" r="3" fill={`url(#gg2-gold-${uid})`} stroke="#fffbeb" strokeWidth="0.7" />
+
+                {/* Main 3D Champagne-Gold Cut Crystal Sphere */}
+                <circle
+                    cx="70"
+                    cy="60"
+                    r={r}
+                    fill={`url(#gg2-glass-${uid})`}
+                    stroke="#fef08a"
+                    strokeOpacity="0.88"
+                    strokeWidth="1.5"
+                />
+
+                {/* Internal Crystal Facets, Meridians & 5 Biathlon Targets */}
+                <g clipPath={`url(#gg2-clip-${uid})`}>
+                    <circle cx="70" cy="60" r={r} fill={`url(#gg2-caustic-${uid})`} />
+                    <polygon points="70,22 93,40 70,58 47,40" fill="#ffffff" fillOpacity="0.28" />
+                    <polygon points="47,40 70,58 38,66 29,48" fill="#ffffff" fillOpacity="0.16" />
+                    <polygon points="93,40 111,48 102,66 70,58" fill="#451a03" fillOpacity="0.18" />
+                    <polygon points="70,58 102,66 90,92 70,98" fill="#451a03" fillOpacity="0.26" />
+
+                    <ellipse cx="70" cy="60" rx="16.5" ry={r} stroke="rgba(255,255,255,0.48)" strokeWidth="0.9" fill="none" />
+                    <ellipse cx="70" cy="60" rx="29" ry={r} stroke="rgba(255,255,255,0.22)" strokeWidth="0.75" fill="none" />
+                    <ellipse cx="70" cy="60" rx={r} ry="12" stroke="rgba(255,255,255,0.42)" strokeWidth="0.9" fill="none" />
+                    <ellipse cx="70" cy="43" rx={r * 0.86} ry="6.5" stroke="rgba(255,255,255,0.25)" strokeWidth="0.75" fill="none" />
+
+                    {[-16, -8, 0, 8, 16].map((dx, i) => (
+                        <g key={i}>
+                            <circle cx={70 + dx} cy="60" r="2.5" fill="#ffffff" fillOpacity="0.96" />
+                            <circle cx={70 + dx} cy="60" r="3.6" stroke="#fde047" strokeOpacity="0.7" strokeWidth="0.6" fill="none" />
+                        </g>
+                    ))}
+
+                    <ellipse cx="52" cy="40" rx="15" ry="8.5" transform="rotate(-34 52 40)" fill={`url(#gg2-spec-${uid})`} />
+                    <path d="M48 89 Q70 97 92 88" stroke="#fef08a" strokeOpacity="0.82" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+                </g>
+
+                {/* Crisp Outer Specular Sparkle */}
+                <path d="M94 29 L95.8 33.5 L100.3 35.3 L95.8 37.1 L94 41.6 L92.2 37.1 L87.7 35.3 L92.2 33.5 Z" fill="#ffffff" opacity="0.95" />
+
+                {/* Front Diagonal Armillary Arc Crossing in Front of Lower Globe */}
+                <path d="M27 83 C47 93, 94 74, 113 38" stroke="#78350f" strokeWidth="4.8" strokeLinecap="round" fill="none" opacity="0.55" />
+                <path d="M27 83 C47 93, 94 74, 113 38" stroke={`url(#gg2-gold-${uid})`} strokeWidth="2.8" strokeLinecap="round" fill="none" />
+                <path d="M29 82 C48 91, 93 73, 111 40" stroke="#fffbeb" strokeOpacity="0.7" strokeWidth="0.8" strokeLinecap="round" fill="none" />
+
+                {/* Turned Fluted 24k Gold Stem Anchoring Ring & Sphere */}
+                <path d="M51 102 L89 102 L83 118 L57 118 Z" fill={`url(#gg2-gold-${uid})`} stroke="#fef9c3" strokeOpacity="0.5" strokeWidth="0.8" />
+                <rect x="46" y="112" width="48" height="6" rx="3" fill={`url(#gg2-gold-${uid})`} stroke="#fffbeb" strokeOpacity="0.6" strokeWidth="0.7" />
+
+                {/* Imperial Obsidian & 24k Gold Plinth */}
+                <polygon points="36,118 104,118 112,124.5 28,124.5" fill="#33291b" stroke="#fef08a" strokeOpacity="0.35" strokeWidth="0.8" />
+                <polygon points="28,124.5 112,124.5 118,150 22,150" fill={`url(#gg2-plinth-${uid})`} stroke="#f59e0b" strokeOpacity="0.55" strokeWidth="1" />
+                <line x1="28" y1="124.5" x2="112" y2="124.5" stroke="#fef08a" strokeWidth="1.9" />
+                <rect x="17" y="149.5" width="106" height="7.5" rx="3" fill="#070504" stroke="#f59e0b" strokeOpacity="0.6" strokeWidth="1" />
+
+                {/* Flanking Micro Gold Stars */}
+                <polygon points="35,134 36.2,136.6 39,137 37,138.8 37.5,141.5 35,140.2 32.5,141.5 33,138.8 31,137 33.8,136.6" fill="#fde047" />
+                <polygon points="105,134 106.2,136.6 109,137 107,138.8 107.5,141.5 105,140.2 102.5,141.5 103,138.8 101,137 103.8,136.6" fill="#fde047" />
+
+                {/* Engraved 24k Gold Season Plaque */}
+                <rect x="46" y="130.5" width="48" height="14" rx="2.5" fill={`url(#gg2-gold-${uid})`} stroke="#fffbeb" strokeWidth="1" />
+                <text
+                    x="70"
+                    y="140.7"
+                    textAnchor="middle"
+                    fill="#1c1917"
+                    fontSize="9.5"
+                    fontWeight="900"
+                    fontFamily="ui-monospace, SFMono-Regular, monospace"
+                >
+                    {year ?? 'WORLD'}
+                </text>
+            </svg>
+        );
+    }
+
+    // Pure crystal glass body + refined colored accents (fallback for non-site location & cyan)
     const palette =
-        variant === 'gros'
+        variant === 'location'
             ? {
-                ambientGlow: '#facc15',
-                glassHighlight: '#fffef5',
-                glassMid: '#fde68a',
-                glassEdge: '#b45309',
-                causticColor: '#f59e0b',
-                rimStroke: '#fef08a',
-                metalTop: '#fef3c7',
-                metalMid: '#f59e0b',
-                metalDark: '#78350f',
-                accentBand: '#facc15',
-                accentGlow: '#fde047',
-                plinthTop: '#292524',
-                plinthFront: '#141211',
-                plinthSide: '#0c0a09',
-                plaqueBg: '#f59e0b',
-                plaqueBorder: '#fef08a',
-                plaqueText: '#1c1917',
+                ambientGlow: '#a855f7',
+                glassHighlight: '#ffffff',
+                glassMid: '#e2e8f0',
+                glassEdge: '#475569',
+                causticColor: '#a855f7',
+                rimStroke: '#e9d5ff',
+                metalTop: '#f8fafc',
+                metalMid: '#94a3b8',
+                metalDark: '#334155',
+                accentBand: '#9333ea',
+                accentGlow: '#c084fc',
+                plinthTop: '#1e1b2e',
+                plinthFront: '#0f111c',
+                plinthSide: '#07080f',
+                plaqueBg: '#1e1b4b',
+                plaqueBorder: '#c084fc',
+                plaqueText: '#f3e8ff',
             }
-            : variant === 'location'
-                ? {
-                    ambientGlow: '#a855f7',
-                    glassHighlight: '#ffffff',
-                    glassMid: '#e2e8f0',
-                    glassEdge: '#475569',
-                    causticColor: '#a855f7',
-                    rimStroke: '#e9d5ff',
-                    metalTop: '#f8fafc',
-                    metalMid: '#94a3b8',
-                    metalDark: '#334155',
-                    accentBand: '#9333ea',
-                    accentGlow: '#c084fc',
-                    plinthTop: '#1e1b2e',
-                    plinthFront: '#0f111c',
-                    plinthSide: '#07080f',
-                    plaqueBg: '#1e1b4b',
-                    plaqueBorder: '#c084fc',
-                    plaqueText: '#f3e8ff',
-                }
-                : {
-                    ambientGlow: '#38bdf8',
-                        glassHighlight: '#ffffff',
-                        glassMid: '#e0f2fe',
-                        glassEdge: '#334155',
-                        causticColor: '#0ea5e9',
-                        rimStroke: '#bae6fd',
-                        metalTop: '#f8fafc',
-                        metalMid: '#94a3b8',
-                        metalDark: '#334155',
-                        accentBand: '#0284c7',
-                        accentGlow: '#38bdf8',
-                        plinthTop: '#0f1e2e',
-                        plinthFront: '#09111a',
-                        plinthSide: '#050a10',
-                        plaqueBg: '#0c4a6e',
-                        plaqueBorder: '#7dd3fc',
-                        plaqueText: '#e0f2fe',
-                    };
+            : {
+                ambientGlow: '#38bdf8',
+                glassHighlight: '#ffffff',
+                glassMid: '#e0f2fe',
+                glassEdge: '#334155',
+                causticColor: '#0ea5e9',
+                rimStroke: '#bae6fd',
+                metalTop: '#f8fafc',
+                metalMid: '#94a3b8',
+                metalDark: '#334155',
+                accentBand: '#0284c7',
+                accentGlow: '#38bdf8',
+                plinthTop: '#0f1e2e',
+                plinthFront: '#09111a',
+                plinthSide: '#050a10',
+                plaqueBg: '#0c4a6e',
+                plaqueBorder: '#7dd3fc',
+                plaqueText: '#e0f2fe',
+            };
 
     const r = isBig ? 41 : 36;
 
@@ -1459,6 +1621,165 @@ export const LocationVictoryTrophySvg = ({
             : discipline === 'pursuit' ? '#c084fc'
                 : discipline === 'relay' ? '#34d399'
                     : '#38bdf8';
+
+    if (discipline === 'relay') {
+        // =====================================================================
+        // TROPHÉE DE VICTOIRE RELAIS — « Colonnes & Anneaux Entrelacés » (R1)
+        // Site-themed twin sculpted team columns + interlocking handoff rings
+        // + 5-target biathlon bar + victory star crest.
+        // =====================================================================
+        const rSite =
+            theme === 'mountain'
+                ? {
+                    hi: '#ffffff',
+                    light: '#bae6fd',
+                    mid: '#38bdf8',
+                    deep: '#0369a1',
+                    dark: '#0c192f',
+                    plinthTop: '#17253a',
+                    plinthFront: '#070d19',
+                    plinthSide: '#040812',
+                    plaqueBg: '#0c2d48',
+                    plaqueBorder: '#7dd3fc',
+                    plaqueText: '#e0f2fe',
+                }
+                : theme === 'coast'
+                    ? {
+                        hi: '#f0fdfa',
+                        light: '#5eead4',
+                        mid: '#14b8a6',
+                        deep: '#0f766e',
+                        dark: '#042f2e',
+                        plinthTop: '#1a2d2e',
+                        plinthFront: '#071315',
+                        plinthSide: '#040c0d',
+                        plaqueBg: '#115e59',
+                        plaqueBorder: '#fde68a',
+                        plaqueText: '#fef3c7',
+                    }
+                    : {
+                        hi: '#ecfdf5',
+                        light: '#6ee7b7',
+                        mid: '#10b981',
+                        deep: '#065f46',
+                        dark: '#041c15',
+                        plinthTop: '#182e25',
+                        plinthFront: '#060f0c',
+                        plinthSide: '#040b08',
+                        plaqueBg: '#064e3b',
+                        plaqueBorder: '#fde047',
+                        plaqueText: '#fef9c3',
+                    };
+
+        return (
+            <svg width={size} height={Math.round(size * 1.22)} viewBox="0 0 128 156" fill="none" className={className} aria-hidden="true">
+                <defs>
+                    <radialGradient id={`rel-halo-${uid}`} cx="50%" cy="42%" r="50%">
+                        <stop offset="0%" stopColor={rSite.mid} stopOpacity="0.34" />
+                        <stop offset="65%" stopColor="#facc15" stopOpacity="0.10" />
+                        <stop offset="100%" stopColor={rSite.deep} stopOpacity="0" />
+                    </radialGradient>
+                    <linearGradient id={`rel-site-${uid}`} x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor={rSite.hi} />
+                        <stop offset="32%" stopColor={rSite.light} />
+                        <stop offset="70%" stopColor={rSite.mid} />
+                        <stop offset="100%" stopColor={rSite.deep} />
+                    </linearGradient>
+                    <linearGradient id={`rel-shd-${uid}`} x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor={rSite.mid} />
+                        <stop offset="65%" stopColor={rSite.deep} />
+                        <stop offset="100%" stopColor={rSite.dark} />
+                    </linearGradient>
+                    <linearGradient id={`rel-gold-${uid}`} x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#78350f" />
+                        <stop offset="25%" stopColor="#fef08a" />
+                        <stop offset="52%" stopColor="#f59e0b" />
+                        <stop offset="78%" stopColor="#fef9c3" />
+                        <stop offset="100%" stopColor="#78350f" />
+                    </linearGradient>
+                    <linearGradient id={`rel-plinth-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={rSite.plinthTop} />
+                        <stop offset="100%" stopColor={rSite.plinthFront} />
+                    </linearGradient>
+                </defs>
+
+                <circle cx="64" cy="58" r="54" fill={`url(#rel-halo-${uid})`} />
+
+                {/* Left & Right Twin Team Columns Rising Directly from Wide Plinth */}
+                <path
+                    d="M32 113 C32 86, 36 68, 48 56 L54 62 C46 74, 44 92, 46 113 Z"
+                    fill={`url(#rel-site-${uid})`}
+                    stroke={rSite.hi}
+                    strokeOpacity="0.7"
+                    strokeWidth="0.8"
+                />
+                <path
+                    d="M96 113 C96 86, 92 68, 80 56 L74 62 C82 74, 84 92, 82 113 Z"
+                    fill={`url(#rel-shd-${uid})`}
+                    stroke={rSite.light}
+                    strokeOpacity="0.6"
+                    strokeWidth="0.8"
+                />
+                {/* Inner Gold Ribbon Linking Both Teammates */}
+                <path
+                    d="M44 113 C48 92, 54 80, 64 76 C74 80, 80 92, 84 113 Z"
+                    fill={`url(#rel-gold-${uid})`}
+                    opacity="0.92"
+                    stroke="#fef9c3"
+                    strokeOpacity="0.55"
+                    strokeWidth="0.7"
+                />
+
+                {/* Two Interlocking 3D Relay Rings (Handoff Symbol) */}
+                <circle cx="54" cy="48" r="20" fill="none" stroke={rSite.deep} strokeWidth="6.5" />
+                <circle cx="54" cy="48" r="20" fill="none" stroke={`url(#rel-site-${uid})`} strokeWidth="4.2" />
+                <circle cx="74" cy="48" r="20" fill="none" stroke="#78350f" strokeWidth="6.5" />
+                <circle cx="74" cy="48" r="20" fill="none" stroke={`url(#rel-gold-${uid})`} strokeWidth="4.2" />
+                {/* Interlock Overpass (Left Ring Passes Over Right Ring at Top) */}
+                <path
+                    d="M62 29.5 A20 20 0 0 1 71.5 39"
+                    stroke={`url(#rel-site-${uid})`}
+                    strokeWidth="4.5"
+                    strokeLinecap="round"
+                    fill="none"
+                />
+
+                {/* Victory Crown Star Mounted on Top Intersection */}
+                <polygon
+                    points="64,11 66.8,19 75,19.6 68.7,24.5 70.6,32.5 64,27.8 57.4,32.5 59.3,24.5 53,19.6 61.2,19"
+                    fill={`url(#rel-gold-${uid})`}
+                    stroke="#fffbeb"
+                    strokeWidth="0.9"
+                />
+                <circle cx="64" cy="22" r="2" fill="#ffffff" />
+
+                {/* 5 Biathlon Targets Bar Connecting Twin Columns */}
+                <rect x="46" y="96" width="36" height="8" rx="4" fill="#090d16" stroke="#fde047" strokeWidth="0.9" />
+                {[-12, -6, 0, 6, 12].map((dx, i) => (
+                    <circle key={i} cx={64 + dx} cy="100" r="1.9" fill="#ffffff" />
+                ))}
+
+                {/* Wide Grounded Beveled Plinth */}
+                <polygon points="28,113 100,113 106,119.5 22,119.5" fill={rSite.plinthTop} stroke={rSite.light} strokeOpacity="0.3" strokeWidth="0.8" />
+                <polygon points="22,119.5 106,119.5 110,144 18,144" fill={`url(#rel-plinth-${uid})`} stroke={rSite.mid} strokeOpacity="0.45" strokeWidth="0.9" />
+                <line x1="22" y1="119.5" x2="106" y2="119.5" stroke="#facc15" strokeWidth="1.6" />
+                <rect x="15" y="143.5" width="98" height="7" rx="3" fill={rSite.plinthSide} stroke={rSite.mid} strokeOpacity="0.5" strokeWidth="1" />
+                <rect x="40" y="125" width="48" height="13.5" rx="2.5" fill={rSite.plaqueBg} stroke={rSite.plaqueBorder} strokeWidth="0.9" />
+                <text
+                    x="64"
+                    y="134.8"
+                    textAnchor="middle"
+                    fill={rSite.plaqueText}
+                    fontSize="8.2"
+                    fontWeight="900"
+                    fontFamily="ui-monospace, SFMono-Regular, monospace"
+                    letterSpacing="0.6"
+                >
+                    RELAIS
+                </text>
+            </svg>
+        );
+    }
 
     if (theme === 'mountain') {
         // MÉRIBEL — High-Craft 3D Faceted Alpine Crystal Summit & Platinum-Gold Sculpture
@@ -2215,29 +2536,7 @@ export const SpecialTrophySvg = ({
     }
 
     if (kind === 'shooting_contest') {
-        // Golden Bullseye Cup for Concours de Tir victories
-        return (
-            <svg width={size} height={Math.round(size * 1.1)} viewBox="0 0 100 110" fill="none" className={className} aria-hidden="true">
-                <defs>
-                    <linearGradient id={`sc-g-${uid}`} x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#fde68a" />
-                        <stop offset="50%" stopColor="#f97316" />
-                        <stop offset="100%" stopColor="#9a3412" />
-                    </linearGradient>
-                </defs>
-                <circle cx="50" cy="48" r="34" fill="#f97316" fillOpacity="0.16" />
-                <circle cx="50" cy="48" r="27" fill="#0f172a" stroke={`url(#sc-g-${uid})`} strokeWidth="3.5" />
-                <circle cx="50" cy="48" r="18" fill="none" stroke="#fb923c" strokeWidth="2" />
-                <circle cx="50" cy="48" r="10" fill="none" stroke="#fde047" strokeWidth="2" />
-                <circle cx="50" cy="48" r="4" fill="#ef4444" />
-                <line x1="50" y1="16" x2="50" y2="80" stroke="#fde047" strokeOpacity="0.45" strokeWidth="1" />
-                <line x1="18" y1="48" x2="82" y2="48" stroke="#fde047" strokeOpacity="0.45" strokeWidth="1" />
-                <path d="M32 80 L68 80 L74 98 L26 98 Z" fill={`url(#sc-g-${uid})`} />
-                <text x="50" y="92" textAnchor="middle" fill="#0f172a" fontSize="8" fontWeight="900" fontFamily="ui-monospace, monospace">
-                    {label || 'TIR'}
-                </text>
-            </svg>
-        );
+        return <ShootingContestTrophySvg weapon="rifle" prestige={2} label={label} size={size} className={className} />;
     }
 
     // Framed Distinctive Bib Jersey (Yellow / Violet / Red)
@@ -3095,4 +3394,255 @@ export const SiteRecordTrophySvg = ({
         </svg>
     );
 };
+
+/* ============================================================================
+ * 8. 3D SHOOTING CONTEST TROPHY (T1 — Monolithe Cible 3D & Arme sur Chevalet)
+ *    Dedicated exclusively to the independent Concours de Tir hub!
+ *    Adapts to weapon ('rifle' | 'pistol') and prestige tier (1 ★ / 2 ★★ / 3 ★★★).
+ * ==========================================================================*/
+export const ShootingContestTrophySvg = ({
+    weapon = 'rifle',
+    prestige = 2,
+    label,
+    size = 96,
+    className = '',
+}: {
+    weapon?: 'rifle' | 'pistol';
+    prestige?: 1 | 2 | 3;
+    label?: string;
+    size?: number;
+    className?: string;
+}) => {
+    const uid = useId().replace(/:/g, '');
+    const p: 1 | 2 | 3 = prestige === 3 ? 3 : prestige === 1 ? 1 : 2;
+    const tier =
+        p === 3
+            ? {
+                hi: '#fffbeb',
+                light: '#fef08a',
+                mid: '#facc15',
+                deep: '#b45309',
+                dark: '#451a03',
+                glow: '#facc15',
+                plaqueBg: '#f59e0b',
+                plaqueText: '#1c1917',
+            }
+            : p === 2
+                ? {
+                    hi: '#fef9c3',
+                    light: '#fde68a',
+                    mid: '#f59e0b',
+                    deep: '#92400e',
+                    dark: '#3b1506',
+                    glow: '#f59e0b',
+                    plaqueBg: '#78350f',
+                    plaqueText: '#fef9c3',
+                }
+                : {
+                    hi: '#ffedd5',
+                    light: '#fdba74',
+                    mid: '#ea580c',
+                    deep: '#9a3412',
+                    dark: '#431407',
+                    glow: '#f97316',
+                    plaqueBg: '#431407',
+                    plaqueText: '#ffedd5',
+                };
+
+    return (
+        <svg
+            width={size}
+            height={Math.round(size * 1.22)}
+            viewBox="0 0 128 156"
+            fill="none"
+            className={className}
+            aria-hidden="true"
+        >
+            <defs>
+                <radialGradient id={`sct-halo-${uid}`} cx="50%" cy="42%" r="50%">
+                    <stop offset="0%" stopColor={tier.glow} stopOpacity="0.36" />
+                    <stop offset="65%" stopColor="#ef4444" stopOpacity="0.08" />
+                    <stop offset="100%" stopColor={tier.deep} stopOpacity="0" />
+                </radialGradient>
+                <linearGradient id={`sct-metal-${uid}`} x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor={tier.dark} />
+                    <stop offset="24%" stopColor={tier.light} />
+                    <stop offset="50%" stopColor={tier.hi} />
+                    <stop offset="76%" stopColor={tier.mid} />
+                    <stop offset="100%" stopColor={tier.dark} />
+                </linearGradient>
+                <linearGradient id={`sct-metal2-${uid}`} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor={tier.hi} />
+                    <stop offset="35%" stopColor={tier.light} />
+                    <stop offset="70%" stopColor={tier.mid} />
+                    <stop offset="100%" stopColor={tier.deep} />
+                </linearGradient>
+                <linearGradient id={`sct-steel-${uid}`} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#f8fafc" />
+                    <stop offset="45%" stopColor="#94a3b8" />
+                    <stop offset="100%" stopColor="#1e293b" />
+                </linearGradient>
+                <radialGradient id={`sct-dial-${uid}`} cx="38%" cy="32%" r="70%">
+                    <stop offset="0%" stopColor="#1f2430" />
+                    <stop offset="65%" stopColor="#0b0f19" />
+                    <stop offset="100%" stopColor="#03050a" />
+                </radialGradient>
+            </defs>
+
+            <circle cx="64" cy="56" r="54" fill={`url(#sct-halo-${uid})`} />
+
+            {/* Prestige Crest at Apex */}
+            {p === 3 ? (
+                <g>
+                    <path
+                        d="M48 20 L52 9 L59 14.5 L64 5 L69 14.5 L76 9 L80 20 Z"
+                        fill={`url(#sct-metal-${uid})`}
+                        stroke="#fffbeb"
+                        strokeWidth="0.9"
+                        strokeLinejoin="round"
+                    />
+                    <circle cx="64" cy="5" r="2.1" fill="#ffffff" />
+                </g>
+            ) : p === 2 ? (
+                <g>
+                    <polygon points="56,14 57.5,17.3 61,17.7 58.3,20 59,23.5 56,21.7 53,23.5 53.7,20 51,17.7 54.5,17.3" fill={tier.light} stroke="#fffbeb" strokeWidth="0.5" />
+                    <polygon points="72,14 73.5,17.3 77,17.7 74.3,20 75,23.5 72,21.7 69,23.5 69.7,20 67,17.7 70.5,17.3" fill={tier.light} stroke="#fffbeb" strokeWidth="0.5" />
+                </g>
+            ) : (
+                <polygon points="64,12 65.8,15.8 70,16.2 66.8,18.8 67.6,22.8 64,20.8 60.4,22.8 61.2,18.8 58,16.2 62.2,15.8" fill={tier.light} stroke="#fffbeb" strokeWidth="0.5" />
+            )}
+
+            {/* 3D Metallic Target Rim Thickness */}
+            <circle cx="65.8" cy="57.5" r="32" fill={tier.dark} />
+            {/* Main Beveled Target Monument */}
+            <circle cx="64" cy="56" r="31.5" fill={`url(#sct-dial-${uid})`} stroke={`url(#sct-metal2-${uid})`} strokeWidth="4.4" />
+            <circle cx="64" cy="56" r="22.5" fill="none" stroke={tier.light} strokeOpacity="0.72" strokeWidth="1.6" />
+            <circle cx="64" cy="56" r="14" fill="none" stroke={tier.mid} strokeWidth="1.9" />
+            {/* Luminous Crimson-Gold Bullseye Core */}
+            <circle cx="64" cy="56" r="6.5" fill="#ef4444" stroke="#fef08a" strokeWidth="1.3" />
+            <circle cx="64" cy="56" r="2.2" fill="#ffffff" />
+            {/* Precision Crosshair */}
+            <line x1="64" y1="22" x2="64" y2="45" stroke={tier.light} strokeOpacity="0.6" strokeWidth="1.2" />
+            <line x1="64" y1="67" x2="64" y2="90" stroke={tier.light} strokeOpacity="0.6" strokeWidth="1.2" />
+            <line x1="30" y1="56" x2="53" y2="56" stroke={tier.light} strokeOpacity="0.6" strokeWidth="1.2" />
+            <line x1="75" y1="56" x2="98" y2="56" stroke={tier.light} strokeOpacity="0.6" strokeWidth="1.2" />
+            {/* Glass Lens Glare */}
+            <path d="M40 42 Q54 27 77 33 Q59 36 44 50 Z" fill="#ffffff" opacity="0.20" />
+
+            {/* Twin Support Pillars Anchoring Target & Weapon Bar to Plinth */}
+            <path d="M42 86 L49 86 L47 114 L39 114 Z" fill={`url(#sct-metal-${uid})`} />
+            <path d="M79 86 L86 86 L89 114 L81 114 Z" fill={`url(#sct-metal-${uid})`} />
+
+            {/* Horizontal Weapon Stand Plaque */}
+            <rect x="20" y="83" width="88" height="26" rx="6" fill="#090b12" fillOpacity="0.94" stroke={tier.mid} strokeOpacity="0.65" strokeWidth="1.1" />
+            {weapon === 'rifle' ? (
+                <g>
+                    <path
+                        d="M22 97 L39 92 L58 92 L62 88 L98 88 L98 92 L64 92 L60 96 L46 96 L43 102 L38 102 L39 97 L22 101 Z"
+                        fill={`url(#sct-metal-${uid})`}
+                        stroke="#fffbeb"
+                        strokeOpacity="0.7"
+                        strokeWidth="0.6"
+                        strokeLinejoin="round"
+                    />
+                    <rect x="52" y="84" width="12" height="4" rx="1" fill={`url(#sct-steel-${uid})`} />
+                    <rect x="94" y="85.5" width="3" height="3" rx="0.5" fill="#fffbeb" />
+                </g>
+            ) : (
+                <g>
+                    <path
+                        d="M40 87 L86 87 L86 92 L60 92 L56 96 L53 106 L44 106 L47 95 L40 94 Z"
+                        fill={`url(#sct-metal-${uid})`}
+                        stroke="#fffbeb"
+                        strokeOpacity="0.7"
+                        strokeWidth="0.6"
+                        strokeLinejoin="round"
+                    />
+                    <rect x="44" y="84.5" width="6" height="2.8" rx="0.6" fill={`url(#sct-steel-${uid})`} />
+                    <rect x="81" y="84.8" width="3.5" height="2.5" rx="0.5" fill="#fffbeb" />
+                    <path d="M58 92 Q61 97 56 97" stroke={tier.light} strokeWidth="1.1" fill="none" />
+                </g>
+            )}
+
+            {/* Beveled Obsidian & Bullion Plinth */}
+            <polygon points="28,114 100,114 106,120.5 22,120.5" fill="#29201a" stroke={tier.light} strokeOpacity="0.35" strokeWidth="0.8" />
+            <polygon points="22,120.5 106,120.5 110,145 18,145" fill="#09080b" stroke={tier.mid} strokeOpacity="0.6" strokeWidth="1" />
+            <line x1="22" y1="120.5" x2="106" y2="120.5" stroke={tier.light} strokeWidth="1.7" />
+            <rect x="15" y="144.5" width="98" height="7" rx="3" fill="#050406" stroke={tier.mid} strokeOpacity="0.55" strokeWidth="1" />
+
+            {/* Engraved Weapon / Year Plaque */}
+            <rect x="38" y="126" width="52" height="13.5" rx="2.5" fill={tier.plaqueBg} stroke={tier.light} strokeWidth="0.9" />
+            <text
+                x="64"
+                y="135.8"
+                textAnchor="middle"
+                fill={tier.plaqueText}
+                fontSize="8"
+                fontWeight="900"
+                fontFamily="ui-monospace, SFMono-Regular, monospace"
+            >
+                {label || (weapon === 'rifle' ? 'CARABINE' : 'PISTOLET')}
+            </text>
+        </svg>
+    );
+};
+
+/* ============================================================================
+ * 9. MINI BIATHLON LEADER BIB SVG (Inline replacement for 🟡 🟣 🔴 emojis)
+ * ==========================================================================*/
+export const MiniBibSvg = ({
+    color,
+    size = 18,
+    className = '',
+    title,
+}: {
+    color: 'yellow' | 'violet' | 'red';
+    size?: number;
+    className?: string;
+    title?: string;
+}) => {
+    const uid = useId().replace(/:/g, '');
+    const p =
+        color === 'yellow'
+            ? { hi: '#fef08a', mid: '#facc15', deep: '#ca8a04', collar: '#1e293b', num: '#0f172a', stroke: '#fef9c3' }
+            : color === 'violet'
+                ? { hi: '#d8b4fe', mid: '#9333ea', deep: '#581c87', collar: '#1e1b4b', num: '#3b0764', stroke: '#e9d5ff' }
+                : { hi: '#fda4af', mid: '#e11d48', deep: '#881337', collar: '#1f0710', num: '#4c0519', stroke: '#fecdd3' };
+
+    return (
+        <svg
+            width={size}
+            height={Math.round(size * 1.1)}
+            viewBox="0 0 28 31"
+            fill="none"
+            className={`inline-block align-middle shrink-0 ${className}`}
+            aria-hidden={title ? undefined : true}
+        >
+            {title && <title>{title}</title>}
+            <defs>
+                <linearGradient id={`mb-${uid}`} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor={p.hi} />
+                    <stop offset="50%" stopColor={p.mid} />
+                    <stop offset="100%" stopColor={p.deep} />
+                </linearGradient>
+            </defs>
+            {/* Sleeveless Biathlon Chasuble Silhouette */}
+            <path
+                d="M7 2.5 L10.5 2.5 C11.5 6.2, 16.5 6.2, 17.5 2.5 L21 2.5 L26 6.8 C23.6 10, 23 13.5, 24 17.5 L22.8 28.5 Q14 30 5.2 28.5 L4 17.5 C5 13.5, 4.4 10, 2 6.8 Z"
+                fill={`url(#mb-${uid})`}
+                stroke={p.stroke}
+                strokeWidth="1.2"
+                strokeLinejoin="round"
+            />
+            {/* Ribbed Collar */}
+            <path d="M10.2 2.5 C11.5 6.8, 16.5 6.8, 17.8 2.5" stroke={p.collar} strokeWidth="1.8" strokeLinecap="round" fill="none" />
+            {/* White Chest Number Plate */}
+            <rect x="8.2" y="10.2" width="11.6" height="11.5" rx="2" fill="#ffffff" fillOpacity="0.95" />
+            <rect x="8.2" y="10.2" width="11.6" height="2.8" rx="1.2" fill={p.collar} />
+            {/* Bold #1 Numeral */}
+            <path d="M14.3 15.2 V20.2 M14.3 15.2 L12.6 16.6 M12.8 20.2 H15.8" stroke={p.num} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    );
+};
+
 

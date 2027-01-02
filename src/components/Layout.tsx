@@ -6,6 +6,7 @@ import { useLocation } from '../context/LocationContext';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { SiteAtmosphere, useAtmosphereEnabled } from './SiteAtmosphere';
+import { BiathlonProLogoSvg } from './VisualIdentity';
 import { isMeribelLocation } from '../utils/raceRules';
 
 const NavItem = ({
@@ -80,18 +81,16 @@ export const Layout = () => {
                         ? 'bg-gradient-to-br from-slate-950/85 via-sky-950/75 to-slate-900/85'
                         : location === 'Le Home'
                             ? 'bg-gradient-to-br from-slate-950/85 via-amber-950/45 to-teal-950/75'
-                            : 'bg-slate-900/80'
+                            : 'bg-gradient-to-br from-slate-950/85 via-emerald-950/40 to-slate-900/85'
                 )}
             />
             <SiteAtmosphere enabled={atmosphereEnabled} />
 
             {/* Mobile Navigation Header */}
             <header className="md:hidden fixed top-0 left-0 right-0 z-[100] bg-slate-900/60 backdrop-blur-md border-b border-white/10 p-4 flex items-center justify-between">
-                <Link to="/" className="flex items-center gap-2">
-                    <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-cyan-400 rounded-lg flex items-center justify-center">
-                        <Trophy className="w-5 h-5 text-white" />
-                    </div>
-                    <span className="font-bold tracking-tight">BiathlonPro</span>
+                <Link to="/" className="flex items-center gap-2.5">
+                    <BiathlonProLogoSvg size={34} className="drop-shadow-[0_4px_10px_rgba(56,189,248,0.35)]" />
+                    <span className="font-black tracking-tight text-white">BiathlonPro</span>
                 </Link>
                 <button
                     onClick={() => setIsSidebarOpen(true)}
@@ -121,17 +120,17 @@ export const Layout = () => {
                 <div className="flex items-center justify-between mb-8">
                     <Link to="/select-location" className="block group">
                         <div className="flex items-center gap-3 mb-2">
-                            <div className="w-11 h-11 bg-gradient-to-br from-blue-500 to-cyan-400 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/30 group-hover:scale-110 transition-transform">
-                                <Trophy className="w-6 h-6 text-white" />
+                            <div className="group-hover:scale-110 transition-transform drop-shadow-[0_6px_14px_rgba(56,189,248,0.32)]">
+                                <BiathlonProLogoSvg size={44} />
                             </div>
-                            <h1 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400 group-hover:to-white transition-all">
+                            <h1 className="text-xl font-black bg-clip-text text-transparent bg-gradient-to-r from-white via-sky-100 to-slate-400 group-hover:to-white transition-all">
                                 BiathlonPro
                             </h1>
                         </div>
 
                         <div className="flex items-center gap-1.5">
                             <div className="flex items-center gap-2 text-xs font-medium text-slate-300 bg-white/5 py-1.5 px-3.5 rounded-full w-fit border border-white/10 group-hover:border-white/25 transition-colors">
-                                <MapPin className={clsx('w-3.5 h-3.5', location === 'Meribel' ? 'text-cyan-300' : location === 'Le Home' ? 'text-amber-300' : 'text-blue-400')} />
+                                <MapPin className={clsx('w-3.5 h-3.5', location === 'Meribel' ? 'text-cyan-300' : location === 'Le Home' ? 'text-amber-300' : 'text-emerald-400')} />
                                 {location}
                             </div>
                             <button

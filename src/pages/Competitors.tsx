@@ -3,7 +3,6 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import {
     Search,
-    Crown,
     Globe,
     MapPin,
     Users,
@@ -20,6 +19,7 @@ import { computeAllGlobes } from '../utils/globes';
 import { computeBibCarries } from '../utils/bibs';
 import { getCachedAiAnalysis } from '../utils/aiEngine';
 import { isIndividualLike } from '../utils/raceRules';
+import { CrystalGlobeSvg, MiniBibSvg, SpecialTrophySvg } from '../components/TrophyArtworks';
 
 type SortKey = 'races' | 'wins' | 'podiums' | 'accuracy' | 'globes' | 'form' | 'name';
 
@@ -103,9 +103,13 @@ export const Competitors = () => {
                 let bestPos = Infinity;
                 let hits = 0;
                 let shots = 0;
+                let cleanShoots = 0;
+                const siteCounts = new Map<string, number>();
 
                 cRaces.forEach(r => {
                     const ev = scopedEventMap.get(r.eventId)!;
+                    const evLoc = ev.location || 'Feucherolles';
+                    siteCounts.set(evLoc, (siteCounts.get(evLoc) || 0) + 1);
                     const rank = r.id !== undefined ? (rankLookup.get(r.id) || 0) : 0;
                     if (rank === 1) wins += 1;
                     if (rank > 0 && rank <= 3) podiums += 1;
@@ -118,11 +122,16 @@ export const Competitors = () => {
                             (r.shooting1?.errors || 0) +
                             (r.shooting2?.errors || 0) +
                             (isInd ? (r.shooting3?.errors || 0) + (r.shooting4?.errors || 0) : 0);
+                        const hasAllStages = isInd
+                            ? Boolean(r.shooting1 && r.shooting2 && r.shooting3 && r.shooting4)
+                            : Boolean(r.shooting1 && r.shooting2);
+                        if (hasAllStages && err === 0) cleanShoots += 1;
                         shots += sCount;
                         hits += Math.max(0, sCount - err);
                     }
                 });
 
+                const favoriteSite = Array.from(siteCounts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] || location || 'Feucherolles';
                 const gStats = globesResult?.getCompetitorStats(cid);
                 const bStats = bibTotals?.get(cid);
                 const ai = aiProfilesMap.get(cid);
@@ -134,6 +143,8 @@ export const Competitors = () => {
                     totalRaces: cRaces.length,
                     wins,
                     podiums,
+                    cleanShoots,
+                    favoriteSite,
                     bestPosition: bestPos === Infinity ? undefined : bestPos,
                     accuracy: shots > 0 ? (hits / shots) * 100 : null,
                     grosGlobes: gStats?.grosGlobesCount || 0,
@@ -346,32 +357,61 @@ export const Competitors = () => {
                                     )}
                                 </div>
 
-                                {/* Globes & Bibs Badges */}
-                                {(c.grosGlobes > 0 || c.petitsGlobes > 0 || c.yellowBibs > 0 || c.violetBibs > 0 || c.redBibs > 0) && (
-                                    <div className="flex flex-wrap gap-1.5">
+                                {/* Mini Prestige Trophy & Bib Showcase Rack */}
+                                {(c.grosGlobes > 0 || c.petitsGlobes > 0 || c.cleanShoots > 0 || c.yellowBibs > 0 || c.violetBibs > 0 || c.redBibs > 0) && (
+                                    <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-2 rounded-2xl bg-black/30 border border-white/10">
                                         {c.grosGlobes > 0 && (
-                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-black">
-                                                <Crown className="w-3 h-3" /> {c.grosGlobes} Gros
+                                            <span
+                                                title={`${c.grosGlobes} Gros Globe${c.grosGlobes > 1 ? 's' : ''} de Cristal`}
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[11px] font-black"
+                                            >
+                                                <CrystalGlobeSvg variant="gros" size={18} />
+                                                <span>×{c.grosGlobes}</span>
                                             </span>
                                         )}
                                         {c.petitsGlobes > 0 && (
-                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold">
-                                                <Globe className="w-3 h-3" /> {c.petitsGlobes} Petit{c.petitsGlobes > 1 ? 's' : ''}
+                                            <span
+                                                title={`${c.petitsGlobes} Petit${c.petitsGlobes > 1 ? 's' : ''} Globe${c.petitsGlobes > 1 ? 's' : ''}`}
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 text-[11px] font-bold"
+                                            >
+                                                <CrystalGlobeSvg variant="location" location={c.favoriteSite} size={17} />
+                                                <span>×{c.petitsGlobes}</span>
+                                            </span>
+                                        )}
+                                        {c.cleanShoots > 0 && (
+                                            <span
+                                                title={`${c.cleanShoots} Sans-Faute au tir`}
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-[11px] font-mono font-bold"
+                                            >
+                                                <SpecialTrophySvg kind="clean_shoot" label="10/10" size={18} />
+                                                <span>×{c.cleanShoots}</span>
                                             </span>
                                         )}
                                         {c.yellowBibs > 0 && (
-                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-yellow-500/15 border border-yellow-500/30 text-yellow-300 text-[11px] font-mono font-bold">
-                                                🟡 {c.yellowBibs}
+                                            <span
+                                                title={`${c.yellowBibs} course(s) en Dossard Jaune`}
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-yellow-500/15 border border-yellow-500/35 text-yellow-200 text-[11px] font-mono font-bold"
+                                            >
+                                                <MiniBibSvg color="yellow" size={14} />
+                                                <span>{c.yellowBibs}</span>
                                             </span>
                                         )}
                                         {c.violetBibs > 0 && (
-                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-violet-500/15 border border-violet-500/30 text-violet-300 text-[11px] font-mono font-bold">
-                                                🟣 {c.violetBibs}
+                                            <span
+                                                title={`${c.violetBibs} course(s) en Dossard Violet`}
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-violet-500/15 border border-violet-500/35 text-violet-200 text-[11px] font-mono font-bold"
+                                            >
+                                                <MiniBibSvg color="violet" size={14} />
+                                                <span>{c.violetBibs}</span>
                                             </span>
                                         )}
                                         {c.redBibs > 0 && (
-                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] font-mono font-bold">
-                                                🔴 {c.redBibs}
+                                            <span
+                                                title={`${c.redBibs} course(s) en Dossard Rouge`}
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-200 text-[11px] font-mono font-bold"
+                                            >
+                                                <MiniBibSvg color="red" size={14} />
+                                                <span>{c.redBibs}</span>
                                             </span>
                                         )}
                                     </div>
@@ -439,9 +479,17 @@ export const Competitors = () => {
                                         </td>
                                         <td className="p-4 text-center font-mono text-xs">
                                             {c.totalGlobes > 0 ? (
-                                                <span className="inline-flex items-center gap-1.5">
-                                                    {c.grosGlobes > 0 && <span className="text-amber-300 font-black">🏆 {c.grosGlobes}</span>}
-                                                    {c.petitsGlobes > 0 && <span className="text-cyan-300 font-bold">🌍 {c.petitsGlobes}</span>}
+                                                <span className="inline-flex items-center justify-center gap-2">
+                                                    {c.grosGlobes > 0 && (
+                                                        <span className="inline-flex items-center gap-0.5 text-amber-300 font-black">
+                                                            <CrystalGlobeSvg variant="gros" size={16} /> {c.grosGlobes}
+                                                        </span>
+                                                    )}
+                                                    {c.petitsGlobes > 0 && (
+                                                        <span className="inline-flex items-center gap-0.5 text-cyan-300 font-bold">
+                                                            <CrystalGlobeSvg variant="location" location={c.favoriteSite} size={15} /> {c.petitsGlobes}
+                                                        </span>
+                                                    )}
                                                 </span>
                                             ) : (
                                                 <span className="text-slate-600">—</span>
@@ -449,10 +497,10 @@ export const Competitors = () => {
                                         </td>
                                         <td className="p-4 text-center font-mono text-xs">
                                             {c.yellowBibs > 0 || c.violetBibs > 0 || c.redBibs > 0 ? (
-                                                <span className="inline-flex items-center gap-1.5">
-                                                    {c.yellowBibs > 0 && <span className="text-yellow-300 font-bold">🟡 {c.yellowBibs}</span>}
-                                                    {c.violetBibs > 0 && <span className="text-violet-300 font-bold">🟣 {c.violetBibs}</span>}
-                                                    {c.redBibs > 0 && <span className="text-rose-300 font-bold">🔴 {c.redBibs}</span>}
+                                                <span className="inline-flex items-center justify-center gap-2">
+                                                    {c.yellowBibs > 0 && <span className="inline-flex items-center gap-0.5 text-yellow-300 font-bold"><MiniBibSvg color="yellow" size={13} />{c.yellowBibs}</span>}
+                                                    {c.violetBibs > 0 && <span className="inline-flex items-center gap-0.5 text-violet-300 font-bold"><MiniBibSvg color="violet" size={13} />{c.violetBibs}</span>}
+                                                    {c.redBibs > 0 && <span className="inline-flex items-center gap-0.5 text-rose-300 font-bold"><MiniBibSvg color="red" size={13} />{c.redBibs}</span>}
                                                 </span>
                                             ) : (
                                                 <span className="text-slate-600">—</span>

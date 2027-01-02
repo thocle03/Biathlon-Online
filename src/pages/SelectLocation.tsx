@@ -15,13 +15,14 @@ import {
     Snowflake,
     Zap,
     TrendingDown,
-    Crown,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { db } from '../db/db';
 import { useLocation, type LocationType } from '../context/LocationContext';
 import { getFirstName } from '../utils/formatName';
 import { computeBibCarries } from '../utils/bibs';
+import { MiniBibSvg, PodiumMedalSvg } from '../components/TrophyArtworks';
+import { SiteLandscapeBannerSvg } from '../components/VisualIdentity';
 import clsx from 'clsx';
 
 const formatClock = (ms?: number | null) => {
@@ -68,12 +69,12 @@ const SITES_META: SiteMeta[] = [
         altitude: '125 m',
         tagline: 'Le berceau historique du circuit : rythmé, rapide et idéal pour les duels au couteau.',
         icon: Trees,
-        gradient: 'from-blue-500 to-cyan-400',
-        ring: 'border-cyan-400/50 shadow-cyan-500/20',
-        accentText: 'text-cyan-300',
-        pinColor: '#38bdf8',
-        mapX: 255,
-        mapY: 145,
+        gradient: 'from-emerald-400 to-amber-300',
+        ring: 'border-emerald-400/45 shadow-emerald-500/20',
+        accentText: 'text-emerald-300',
+        pinColor: '#34d399',
+        mapX: 244,
+        mapY: 146,
     },
     {
         id: 'Le Home',
@@ -83,12 +84,12 @@ const SITES_META: SiteMeta[] = [
         altitude: '5 m (Niveau mer)',
         tagline: 'Entre brise marine et passages dans le sable : gestion de l’effort et stabilité au vent.',
         icon: Waves,
-        gradient: 'from-emerald-500 to-teal-400',
-        ring: 'border-emerald-400/50 shadow-emerald-500/20',
-        accentText: 'text-emerald-300',
-        pinColor: '#34d399',
-        mapX: 162,
-        mapY: 118,
+        gradient: 'from-amber-300 to-teal-400',
+        ring: 'border-amber-400/45 shadow-amber-500/20',
+        accentText: 'text-amber-300',
+        pinColor: '#fbbf24',
+        mapX: 184,
+        mapY: 122,
     },
     {
         id: 'Meribel',
@@ -98,12 +99,12 @@ const SITES_META: SiteMeta[] = [
         altitude: '1 450 m+',
         tagline: 'L’étape reine alpine en haute altitude : gros cardio à l’arrivée sur le tapis de tir.',
         icon: Mountain,
-        gradient: 'from-violet-500 to-fuchsia-400',
-        ring: 'border-violet-400/50 shadow-violet-500/20',
-        accentText: 'text-violet-300',
-        pinColor: '#c084fc',
-        mapX: 378,
-        mapY: 288,
+        gradient: 'from-sky-400 to-cyan-300',
+        ring: 'border-sky-400/45 shadow-sky-500/20',
+        accentText: 'text-sky-300',
+        pinColor: '#38bdf8',
+        mapX: 376,
+        mapY: 282,
     },
     {
         id: 'Autres',
@@ -113,10 +114,10 @@ const SITES_META: SiteMeta[] = [
         altitude: 'Variable',
         tagline: 'Lieux ponctuels et compétitions spéciales disputées en dehors des 3 sites historiques.',
         icon: Globe,
-        gradient: 'from-orange-500 to-amber-400',
-        ring: 'border-amber-400/50 shadow-amber-500/20',
-        accentText: 'text-amber-300',
-        pinColor: '#fbbf24',
+        gradient: 'from-orange-400 to-amber-400',
+        ring: 'border-orange-400/45 shadow-orange-500/20',
+        accentText: 'text-orange-300',
+        pinColor: '#fb923c',
     },
 ];
 
@@ -376,103 +377,182 @@ export const SelectLocation = () => {
                             <span className="text-[11px] text-cyan-300 font-semibold">Cliquez un repère</span>
                         </div>
 
-                        <div className="relative w-full aspect-[500/450] max-h-[430px] mx-auto">
+                        <div className="relative w-full aspect-[500/460] max-h-[440px] mx-auto">
+                            <style>{`
+                                @keyframes atlasRadarPulse {
+                                    0% { r: 12; opacity: 0.85; stroke-width: 2.2; }
+                                    100% { r: 34; opacity: 0; stroke-width: 0.6; }
+                                }
+                                .atlas-pulse { animation: atlasRadarPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+                            `}</style>
                             <svg viewBox="0 0 500 460" className="w-full h-full select-none">
                                 <defs>
-                                    <radialGradient id="atlasGlow" cx="50%" cy="45%" r="55%">
-                                        <stop offset="0%" stopColor="rgba(56,189,248,0.16)" />
+                                    <radialGradient id="atlasGlow" cx="50%" cy="46%" r="54%">
+                                        <stop offset="0%" stopColor="rgba(56,189,248,0.18)" />
+                                        <stop offset="60%" stopColor="rgba(16,185,129,0.06)" />
                                         <stop offset="100%" stopColor="rgba(15,23,42,0)" />
                                     </radialGradient>
                                     <linearGradient id="franceFill" x1="0%" y1="0%" x2="100%" y2="100%">
                                         <stop offset="0%" stopColor="#1e293b" />
-                                        <stop offset="50%" stopColor="#0f172a" />
-                                        <stop offset="100%" stopColor="#1e1b4b" />
+                                        <stop offset="48%" stopColor="#0f172a" />
+                                        <stop offset="100%" stopColor="#0b1f2e" />
+                                    </linearGradient>
+                                    <linearGradient id="franceRim" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.6" />
+                                        <stop offset="50%" stopColor="#34d399" stopOpacity="0.45" />
+                                        <stop offset="100%" stopColor="#fbbf24" stopOpacity="0.55" />
+                                    </linearGradient>
+                                    <linearGradient id="routeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stopColor="#fbbf24" />
+                                        <stop offset="45%" stopColor="#34d399" />
+                                        <stop offset="100%" stopColor="#38bdf8" />
                                     </linearGradient>
                                 </defs>
 
                                 <rect x="0" y="0" width="500" height="460" fill="url(#atlasGlow)" rx="24" />
 
-                                {[100, 200, 300, 400].map(g => (
-                                    <g key={g} opacity="0.08">
-                                        <line x1={g} y1="20" x2={g} y2="440" stroke="#94a3b8" strokeDasharray="3 5" />
+                                {/* Subtle Cartographic Latitude / Longitude Grid */}
+                                {[90, 180, 270, 360].map(g => (
+                                    <g key={g} opacity="0.07">
+                                        <line x1={g + 25} y1="20" x2={g + 25} y2="440" stroke="#94a3b8" strokeDasharray="3 5" />
                                         <line x1="20" y1={g} x2="480" y2={g} stroke="#94a3b8" strokeDasharray="3 5" />
                                     </g>
                                 ))}
 
+                                {/* Compass Rose Watermark (Bottom-Left Sea) */}
+                                <g transform="translate(62 390)" opacity="0.32">
+                                    <circle cx="0" cy="0" r="20" fill="none" stroke="#7dd3fc" strokeWidth="1" strokeDasharray="2 3" />
+                                    <polygon points="0,-18 3.5,-3.5 18,0 3.5,3.5 0,18 -3.5,3.5 -18,0 -3.5,-3.5" fill="none" stroke="#bae6fd" strokeWidth="1" />
+                                    <polygon points="0,-18 2.8,-3 0,0 -2.8,-3" fill="#38bdf8" />
+                                    <text x="0" y="-22" textAnchor="middle" fill="#bae6fd" fontSize="8" fontWeight="900">N</text>
+                                </g>
+
+                                {/* Smooth Stylized Mainland France Silhouette (Curved Coastlines) */}
                                 <path
-                                    d="M235 38 L315 62 L410 112 L430 165 L398 228 L422 285 L412 342 L352 385 L292 376 L262 410 L175 402 L120 358 L138 275 L76 196 L64 152 L138 124 L165 92 L208 82 Z"
+                                    d="M 244 42
+                                       C 272 52, 298 66, 336 86
+                                       C 374 106, 408 118, 424 134
+                                       C 420 156, 412 178, 402 198
+                                       C 402 216, 416 232, 410 250
+                                       C 408 268, 424 282, 418 308
+                                       C 414 330, 428 346, 406 364
+                                       C 380 384, 344 388, 314 380
+                                       C 294 378, 286 398, 272 414
+                                       C 238 416, 200 406, 162 398
+                                       C 138 392, 128 378, 134 352
+                                       C 142 320, 146 286, 138 258
+                                       C 128 232, 114 214, 96 196
+                                       C 72 194, 52 184, 48 168
+                                       C 52 150, 82 142, 116 144
+                                       C 130 132, 130 112, 142 108
+                                       C 156 112, 168 122, 188 116
+                                       C 208 106, 218 82, 224 58
+                                       C 228 46, 236 40, 244 42 Z"
                                     fill="url(#franceFill)"
-                                    stroke="rgba(148,163,184,0.38)"
-                                    strokeWidth="2.5"
+                                    stroke="url(#franceRim)"
+                                    strokeWidth="2.4"
                                     strokeLinejoin="round"
                                 />
 
-                                <path d="M98 102 Q112 94 126 102 T154 102" fill="none" stroke="rgba(52,211,153,0.4)" strokeWidth="2" strokeLinecap="round" />
-                                <path d="M88 114 Q102 106 116 114 T144 114" fill="none" stroke="rgba(52,211,153,0.28)" strokeWidth="1.8" strokeLinecap="round" />
-                                <path d="M350 315 L368 282 L380 300 L394 274 L414 315 Z" fill="rgba(192,132,252,0.16)" stroke="rgba(192,132,252,0.45)" strokeWidth="1.6" strokeLinejoin="round" />
-
+                                {/* Corsica Island */}
                                 <path
-                                    d="M162 118 Q210 115 255 145 Q325 205 378 288"
+                                    d="M 442 368 C 448 374, 449 396, 444 414 C 438 418, 431 412, 430 398 C 429 384, 436 372, 442 368 Z"
+                                    fill="url(#franceFill)"
+                                    stroke="url(#franceRim)"
+                                    strokeWidth="1.8"
+                                />
+
+                                {/* Internal Topographic Elevation Isolines */}
+                                <path d="M 190 218 Q 256 196 312 232 Q 340 278 290 318 Q 222 332 188 286 Z" fill="none" stroke="rgba(148,163,184,0.12)" strokeWidth="1.2" strokeDasharray="4 4" />
+                                <path d="M 225 236 Q 268 224 296 250 Q 308 280 276 298 Q 238 304 222 276 Z" fill="none" stroke="rgba(148,163,184,0.10)" strokeWidth="1" />
+
+                                {/* Coastal Waves & Golden Sand Shore Accent Near Normandy / Le Home */}
+                                <path d="M 116 94 Q 134 86 152 94 T 188 94" fill="none" stroke="rgba(45,212,191,0.55)" strokeWidth="2" strokeLinecap="round" />
+                                <path d="M 104 106 Q 122 98 140 106 T 174 106" fill="none" stroke="rgba(251,191,36,0.45)" strokeWidth="1.8" strokeLinecap="round" />
+
+                                {/* Sculpted Forest Crown Accent Near Feucherolles */}
+                                <g opacity="0.42" transform="translate(254 156)">
+                                    <polygon points="0,-10 -6,2 6,2" fill="#34d399" />
+                                    <polygon points="9,-7 4,2 14,2" fill="#10b981" />
+                                </g>
+
+                                {/* Sculpted Alpine Glacier Peaks Massif Near Méribel */}
+                                <g>
+                                    <polygon points="348,308 368,266 382,292 396,258 416,308" fill="rgba(56,189,248,0.20)" stroke="rgba(125,211,252,0.58)" strokeWidth="1.5" strokeLinejoin="round" />
+                                    <polygon points="368,266 362,278 368,275 373,279" fill="#ffffff" fillOpacity="0.82" />
+                                    <polygon points="396,258 389,272 396,269 402,274" fill="#ffffff" fillOpacity="0.85" />
+                                </g>
+
+                                {/* Glowing Biathlon Circuit Trajectory Connecting the 3 Spots */}
+                                <path
+                                    d="M 184 122 Q 214 124 244 146 Q 318 202 376 282"
                                     fill="none"
-                                    stroke="rgba(56,189,248,0.45)"
-                                    strokeWidth="2.2"
+                                    stroke="url(#routeGrad)"
+                                    strokeWidth="2.4"
                                     strokeDasharray="6 6"
+                                    opacity="0.72"
                                 />
                                 <path
-                                    d="M162 118 Q240 240 378 288"
+                                    d="M 184 122 Q 248 238 376 282"
                                     fill="none"
-                                    stroke="rgba(168,85,247,0.22)"
-                                    strokeWidth="1.5"
+                                    stroke="rgba(56,189,248,0.22)"
+                                    strokeWidth="1.4"
                                     strokeDasharray="4 6"
                                 />
 
+                                {/* Interactive Site Pins with Animated Radar Rings */}
                                 {mapSites.map(s => {
                                     const x = s.mapX!;
                                     const y = s.mapY!;
                                     const isFocused = focusedLoc === s.id;
                                     const st = siteStatsMap.get(s.id);
-                                    const labelAlignRight = s.id === 'Le Home';
+                                    const labelPos =
+                                        s.id === 'Le Home'
+                                            ? { dx: -120, dy: -26 }
+                                            : s.id === 'Feucherolles'
+                                                ? { dx: 16, dy: -24 }
+                                                : { dx: -122, dy: -16 };
                                     return (
                                         <g
                                             key={s.id}
                                             onClick={() => setFocusedLoc(s.id)}
                                             className="cursor-pointer"
                                         >
-                                            <circle
-                                                cx={x}
-                                                cy={y}
-                                                r={isFocused ? 28 : 18}
-                                                fill={s.pinColor}
-                                                fillOpacity={isFocused ? 0.22 : 0.1}
-                                            />
                                             {isFocused && (
                                                 <circle
                                                     cx={x}
                                                     cy={y}
-                                                    r={20}
+                                                    r={14}
                                                     fill="none"
                                                     stroke={s.pinColor}
-                                                    strokeWidth="2"
-                                                    strokeOpacity="0.8"
+                                                    className="atlas-pulse"
                                                 />
                                             )}
                                             <circle
                                                 cx={x}
                                                 cy={y}
-                                                r={isFocused ? 10 : 7.5}
+                                                r={isFocused ? 22 : 14}
+                                                fill={s.pinColor}
+                                                fillOpacity={isFocused ? 0.22 : 0.11}
+                                            />
+                                            <circle
+                                                cx={x}
+                                                cy={y}
+                                                r={isFocused ? 9.5 : 7}
                                                 fill={s.pinColor}
                                                 stroke="#020617"
                                                 strokeWidth="3"
                                             />
+                                            <circle cx={x} cy={y} r={isFocused ? 3 : 2} fill="#ffffff" />
 
-                                            <g transform={`translate(${labelAlignRight ? x - 118 : x + 16}, ${y - 18})`}>
+                                            <g transform={`translate(${x + labelPos.dx}, ${y + labelPos.dy})`}>
                                                 <rect
                                                     x="0"
                                                     y="0"
-                                                    width="106"
+                                                    width="108"
                                                     height="36"
                                                     rx="10"
-                                                    fill={isFocused ? 'rgba(15,23,42,0.96)' : 'rgba(15,23,42,0.82)'}
+                                                    fill={isFocused ? 'rgba(9,13,22,0.96)' : 'rgba(15,23,42,0.84)'}
                                                     stroke={isFocused ? s.pinColor : 'rgba(255,255,255,0.18)'}
                                                     strokeWidth={isFocused ? 1.8 : 1}
                                                 />
@@ -507,39 +587,49 @@ export const SelectLocation = () => {
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ duration: 0.25 }}
                         className={clsx(
-                            'lg:col-span-7 rounded-3xl border bg-slate-900/85 p-6 sm:p-7 flex flex-col justify-between gap-6 shadow-2xl',
+                            'lg:col-span-7 rounded-3xl border bg-slate-900/85 overflow-hidden flex flex-col justify-between shadow-2xl',
                             activeMeta.ring
                         )}
                     >
-                        <div className="space-y-6">
-                            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-white/10">
-                                <div className="flex items-start gap-4">
-                                    <div className={clsx('w-14 h-14 rounded-2xl bg-gradient-to-br flex items-center justify-center shadow-xl shrink-0', activeMeta.gradient)}>
-                                        <ActiveIcon className="w-7 h-7 text-white" />
+                        {/* Panoramic Site Landscape SVG Banner */}
+                        <div className="relative h-32 sm:h-36 w-full overflow-hidden border-b border-white/10">
+                            <SiteLandscapeBannerSvg
+                                location={activeMeta.id}
+                                className="w-full h-full object-cover"
+                            />
+                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/45 to-transparent" />
+                            <div className="absolute inset-x-5 bottom-3.5 flex items-end justify-between gap-3">
+                                <div className="flex items-center gap-3.5">
+                                    <div className={clsx('w-12 h-12 rounded-2xl bg-gradient-to-br flex items-center justify-center shadow-xl shrink-0 border border-white/25', activeMeta.gradient)}>
+                                        <ActiveIcon className="w-6 h-6 text-slate-950" />
                                     </div>
                                     <div>
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <h2 className="text-2xl sm:text-3xl font-black text-white">{activeMeta.label}</h2>
+                                            <h2 className="text-2xl sm:text-3xl font-black text-white drop-shadow">{activeMeta.label}</h2>
                                             {currentLocation === activeMeta.id && (
-                                                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                                                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500/25 text-emerald-200 border border-emerald-400/50 backdrop-blur-sm">
                                                     Parcours actif
                                                 </span>
                                             )}
                                         </div>
-                                        <div className={clsx('text-xs font-bold mt-0.5', activeMeta.accentText)}>
+                                        <div className={clsx('text-xs font-bold drop-shadow', activeMeta.accentText)}>
                                             {activeMeta.region} · {activeMeta.terrain}
                                         </div>
-                                        <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                                            {activeMeta.tagline}
-                                        </p>
                                     </div>
                                 </div>
 
-                                <div className="px-3.5 py-2 rounded-2xl bg-black/35 border border-white/10 text-right shrink-0 self-start">
-                                    <div className="text-[10px] uppercase font-bold text-slate-500">Altitude</div>
-                                    <div className="text-sm font-black font-mono text-white">{activeMeta.altitude}</div>
+                                <div className="px-3 py-1.5 rounded-xl bg-slate-950/75 backdrop-blur-sm border border-white/15 text-right shrink-0">
+                                    <div className="text-[9.5px] uppercase font-bold text-slate-400">Altitude</div>
+                                    <div className="text-xs sm:text-sm font-black font-mono text-white">{activeMeta.altitude}</div>
                                 </div>
                             </div>
+                        </div>
+
+                        <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-6">
+                        <div className="space-y-5">
+                            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed border-b border-white/10 pb-4">
+                                {activeMeta.tagline}
+                            </p>
 
                             {activeStats && activeStats.eventsCount > 0 ? (
                                 <>
@@ -584,14 +674,16 @@ export const SelectLocation = () => {
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div className="p-4 rounded-2xl bg-violet-500/10 border border-violet-500/25 space-y-2.5">
                                             <div className="text-xs font-black uppercase tracking-wider text-violet-300 flex items-center gap-1.5">
-                                                <Crown className="w-3.5 h-3.5" /> Rois du Dossard Violet (🟣)
+                                                <MiniBibSvg color="violet" size={16} />
+                                                <span>Rois du Dossard Violet</span>
                                             </div>
                                             {activeStats.violetKings.length > 0 ? (
                                                 <div className="space-y-1.5">
                                                     {activeStats.violetKings.map((k, idx) => (
                                                         <div key={k.cid} className="flex items-center justify-between text-xs">
-                                                            <span className="font-bold text-white">
-                                                                {idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'} {k.name}
+                                                            <span className="font-bold text-white inline-flex items-center gap-1.5">
+                                                                <PodiumMedalSvg rank={(idx + 1) as 1 | 2 | 3} location={activeMeta.id} size={18} />
+                                                                <span>{k.name}</span>
                                                             </span>
                                                             <span className="font-mono font-black text-violet-300">
                                                                 {k.count} course{k.count > 1 ? 's' : ''}
@@ -673,6 +765,7 @@ export const SelectLocation = () => {
                             <span>Entrer sur le parcours {activeMeta.label}</span>
                             <ArrowRight className="w-5 h-5" />
                         </button>
+                        </div>
                     </motion.div>
                 </div>
             </div>

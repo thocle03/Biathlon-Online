@@ -19,6 +19,7 @@ import type { BiathlonEvent, Competitor, Race } from '../db/db';
 import { computeBibCarries, type CompetitorBibSummary, type EventBibRecord } from '../utils/bibs';
 import { getFirstName } from '../utils/formatName';
 import { AnimatedNumber } from './AnimatedNumber';
+import { MiniBibSvg, PodiumMedalSvg, PrestigeBiathlonBibSvg } from './TrophyArtworks';
 
 const DISCIPLINE_LABELS: Record<string, string> = {
     sprint: 'Sprint',
@@ -264,8 +265,10 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                             >
                                 <span>{getName(cid)}</span>
                                 {detail && detail.bibs.length >= 2 && (
-                                    <span className="text-[10px] opacity-85" title="Cumul de dossards sur cette course">
-                                        {detail.bibs.map(b => (b === 'yellow' ? '🟡' : b === 'violet' ? '🟣' : '🔴')).join('')}
+                                    <span className="inline-flex items-center gap-0.5" title="Cumul de dossards sur cette course">
+                                        {detail.bibs.map(b => (
+                                            <MiniBibSvg key={b} color={b} size={13} />
+                                        ))}
                                     </span>
                                 )}
                             </button>
@@ -294,12 +297,12 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
         <div className="space-y-10">
             {/* Hierarchy & Rules Legend */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-5 rounded-2xl border border-yellow-500/35 bg-gradient-to-br from-yellow-500/15 via-slate-900/80 to-slate-950/90 flex items-start gap-3.5">
-                    <div className="w-11 h-11 rounded-2xl bg-yellow-500/20 border border-yellow-400/40 flex items-center justify-center text-2xl shrink-0">
-                        🟡
+                <div className="p-4 sm:p-5 rounded-2xl border border-yellow-500/35 bg-gradient-to-br from-yellow-500/15 via-slate-900/80 to-slate-950/90 flex items-center gap-3.5">
+                    <div className="shrink-0 drop-shadow-[0_8px_12px_rgba(0,0,0,0.65)]">
+                        <PrestigeBiathlonBibSvg kind="bib_yellow" countLabel="1" size={56} />
                     </div>
                     <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <span className="text-xs font-black uppercase tracking-wider text-yellow-300">Dossard Jaune</span>
                             <span className="px-1.5 py-0.5 rounded bg-yellow-500/20 text-[10px] font-black text-yellow-200">PRIORITÉ #1</span>
                         </div>
@@ -309,12 +312,12 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                     </div>
                 </div>
 
-                <div className="p-5 rounded-2xl border border-violet-500/35 bg-gradient-to-br from-violet-500/15 via-slate-900/80 to-slate-950/90 flex items-start gap-3.5">
-                    <div className="w-11 h-11 rounded-2xl bg-violet-500/20 border border-violet-400/40 flex items-center justify-center text-2xl shrink-0">
-                        🟣
+                <div className="p-4 sm:p-5 rounded-2xl border border-violet-500/35 bg-gradient-to-br from-violet-500/15 via-slate-900/80 to-slate-950/90 flex items-center gap-3.5">
+                    <div className="shrink-0 drop-shadow-[0_8px_12px_rgba(0,0,0,0.65)]">
+                        <PrestigeBiathlonBibSvg kind="bib_violet" countLabel="1" size={56} />
                     </div>
                     <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <span className="text-xs font-black uppercase tracking-wider text-violet-300">Dossard Violet</span>
                             <span className="px-1.5 py-0.5 rounded bg-violet-500/20 text-[10px] font-black text-violet-200">PRIORITÉ #2</span>
                         </div>
@@ -324,12 +327,12 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                     </div>
                 </div>
 
-                <div className="p-5 rounded-2xl border border-rose-500/35 bg-gradient-to-br from-rose-500/15 via-slate-900/80 to-slate-950/90 flex items-start gap-3.5">
-                    <div className="w-11 h-11 rounded-2xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-2xl shrink-0">
-                        🔴
+                <div className="p-4 sm:p-5 rounded-2xl border border-rose-500/35 bg-gradient-to-br from-rose-500/15 via-slate-900/80 to-slate-950/90 flex items-center gap-3.5">
+                    <div className="shrink-0 drop-shadow-[0_8px_12px_rgba(0,0,0,0.65)]">
+                        <PrestigeBiathlonBibSvg kind="bib_red" countLabel="1" size={56} />
                     </div>
                     <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                             <span className="text-xs font-black uppercase tracking-wider text-rose-300">Dossard Rouge</span>
                             <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-[10px] font-black text-rose-200">PRIORITÉ #3</span>
                         </div>
@@ -390,10 +393,10 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                     <div className="text-3xl font-black font-mono text-white mt-1">
                         <AnimatedNumber value={periodSummary.totalCarries} />
                     </div>
-                    <div className="flex items-center gap-2.5 mt-2 text-xs font-mono font-bold">
-                        <span className="text-yellow-300">🟡 {periodSummary.yellowTotal}</span>
-                        <span className="text-violet-300">🟣 {periodSummary.violetTotal}</span>
-                        <span className="text-rose-300">🔴 {periodSummary.redTotal}</span>
+                    <div className="flex items-center gap-3 mt-2 text-xs font-mono font-bold">
+                        <span className="inline-flex items-center gap-1 text-yellow-300"><MiniBibSvg color="yellow" size={14} /> {periodSummary.yellowTotal}</span>
+                        <span className="inline-flex items-center gap-1 text-violet-300"><MiniBibSvg color="violet" size={14} /> {periodSummary.violetTotal}</span>
+                        <span className="inline-flex items-center gap-1 text-rose-300"><MiniBibSvg color="red" size={14} /> {periodSummary.redTotal}</span>
                     </div>
                 </div>
 
@@ -402,7 +405,13 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                     <div className="text-3xl font-black font-mono text-amber-300 mt-1">
                         <AnimatedNumber value={periodSummary.tripleTotal} />
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-2">Courses en 🟡🟣🔴 simultanément</div>
+                    <div className="text-[11px] text-slate-400 mt-2 flex items-center gap-1">
+                        <span>Courses en</span>
+                        <MiniBibSvg color="yellow" size={13} />
+                        <MiniBibSvg color="violet" size={13} />
+                        <MiniBibSvg color="red" size={13} />
+                        <span>simultanément</span>
+                    </div>
                 </div>
 
                 <div className="p-5 rounded-2xl border border-slate-500/25 bg-slate-900/65">
@@ -493,9 +502,9 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                                             <tr>
                                                 <th className="p-3.5 w-12 text-center">#</th>
                                                 <th className="p-3.5">Athlète</th>
-                                                <th className="p-3.5 text-center text-yellow-300">🟡 Jaune</th>
-                                                <th className="p-3.5 text-left text-violet-300">🟣 Violet (Lieux)</th>
-                                                <th className="p-3.5 text-left text-rose-300">🔴 Rouge (Disciplines)</th>
+                                                <th className="p-3.5 text-center text-yellow-300"><span className="inline-flex items-center gap-1"><MiniBibSvg color="yellow" size={14} /> Jaune</span></th>
+                                                <th className="p-3.5 text-left text-violet-300"><span className="inline-flex items-center gap-1"><MiniBibSvg color="violet" size={14} /> Violet (Lieux)</span></th>
+                                                <th className="p-3.5 text-left text-rose-300"><span className="inline-flex items-center gap-1"><MiniBibSvg color="red" size={14} /> Rouge (Disciplines)</span></th>
                                                 <th className="p-3.5 text-center text-amber-300">Cumul</th>
                                                 <th className="p-3.5 text-right text-white">Total</th>
                                             </tr>
@@ -608,9 +617,9 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                                             <thead className="bg-white/[0.02] text-slate-500 uppercase font-bold tracking-wider">
                                                 <tr>
                                                     <th className="px-4 py-2.5">Épreuve</th>
-                                                    <th className="px-4 py-2.5 text-yellow-400">🟡 Dossard Jaune</th>
-                                                    <th className="px-4 py-2.5 text-violet-400">🟣 Dossard Violet</th>
-                                                    <th className="px-4 py-2.5 text-rose-400">🔴 Dossard Rouge</th>
+                                                    <th className="px-4 py-2.5 text-yellow-400"><span className="inline-flex items-center gap-1"><MiniBibSvg color="yellow" size={13} /> Dossard Jaune</span></th>
+                                                    <th className="px-4 py-2.5 text-violet-400"><span className="inline-flex items-center gap-1"><MiniBibSvg color="violet" size={13} /> Dossard Violet</span></th>
+                                                    <th className="px-4 py-2.5 text-rose-400"><span className="inline-flex items-center gap-1"><MiniBibSvg color="red" size={13} /> Dossard Rouge</span></th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-white/5">
@@ -670,10 +679,10 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                     <div className="rounded-3xl border border-yellow-500/35 bg-gradient-to-b from-yellow-500/10 via-slate-900/80 to-slate-950/90 overflow-hidden">
                         <div className="p-5 border-b border-yellow-500/20 flex items-center justify-between">
                             <div>
-                                <div className="text-xs font-black uppercase tracking-wider text-yellow-400">🟡 Dossard Jaune</div>
+                                <div className="text-xs font-black uppercase tracking-wider text-yellow-400 inline-flex items-center gap-1.5"><MiniBibSvg color="yellow" size={15} /> Dossard Jaune</div>
                                 <div className="text-lg font-black text-white mt-0.5">Rois du Général</div>
                             </div>
-                            <span className="text-2xl">👑</span>
+                            <Crown className="w-6 h-6 text-yellow-400" />
                         </div>
                         <div className="divide-y divide-white/5">
                             {yellowRanking.length === 0 ? (
@@ -689,7 +698,7 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                                         >
                                             <div className="flex items-center gap-3 min-w-0">
                                                 <span className="w-7 text-center font-black text-sm text-slate-400">
-                                                    {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`}
+                                                    {idx < 3 ? <PodiumMedalSvg rank={(idx + 1) as 1 | 2 | 3} size={18} className="mx-auto" /> : `#${idx + 1}`}
                                                 </span>
                                                 <div className="min-w-0">
                                                     <div className="font-bold text-white group-hover:text-yellow-300 truncate">
@@ -715,7 +724,7 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                     <div className="rounded-3xl border border-violet-500/35 bg-gradient-to-b from-violet-500/10 via-slate-900/80 to-slate-950/90 overflow-hidden">
                         <div className="p-5 border-b border-violet-500/20 flex items-center justify-between">
                             <div>
-                                <div className="text-xs font-black uppercase tracking-wider text-violet-400">🟣 Dossard Violet</div>
+                                <div className="text-xs font-black uppercase tracking-wider text-violet-400 inline-flex items-center gap-1.5"><MiniBibSvg color="violet" size={15} /> Dossard Violet</div>
                                 <div className="text-lg font-black text-white mt-0.5">Maîtres des Lieux</div>
                             </div>
                             <MapPin className="w-6 h-6 text-violet-400" />
@@ -761,7 +770,7 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                     <div className="rounded-3xl border border-rose-500/35 bg-gradient-to-b from-rose-500/10 via-slate-900/80 to-slate-950/90 overflow-hidden">
                         <div className="p-5 border-b border-rose-500/20 flex items-center justify-between">
                             <div>
-                                <div className="text-xs font-black uppercase tracking-wider text-rose-400">🔴 Dossard Rouge</div>
+                                <div className="text-xs font-black uppercase tracking-wider text-rose-400 inline-flex items-center gap-1.5"><MiniBibSvg color="red" size={15} /> Dossard Rouge</div>
                                 <div className="text-lg font-black text-white mt-0.5">Spécialistes</div>
                             </div>
                             <Zap className="w-6 h-6 text-rose-400" />
@@ -829,21 +838,21 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                             {[
                                 {
                                     label: 'Série en Jaune',
-                                    emoji: '🟡',
+                                    bibColor: 'yellow' as const,
                                     item: extraStats.bestYellowStreak,
                                     val: extraStats.bestYellowStreak?.maxYellowStreak || 0,
                                     cls: 'border-yellow-500/30 bg-yellow-500/10 text-yellow-300',
                                 },
                                 {
                                     label: 'Série en Violet (sur un lieu)',
-                                    emoji: '🟣',
+                                    bibColor: 'violet' as const,
                                     item: extraStats.bestVioletStreak,
                                     val: extraStats.bestVioletStreak?.maxVioletStreak || 0,
                                     cls: 'border-violet-500/30 bg-violet-500/10 text-violet-300',
                                 },
                                 {
                                     label: 'Série en Rouge (spécialité)',
-                                    emoji: '🔴',
+                                    bibColor: 'red' as const,
                                     item: extraStats.bestRedStreak,
                                     val: extraStats.bestRedStreak?.maxRedStreak || 0,
                                     cls: 'border-rose-500/30 bg-rose-500/10 text-rose-300',
@@ -859,7 +868,10 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                                     )}
                                 >
                                     <div>
-                                        <div className="text-[11px] font-bold opacity-85">{st.emoji} {st.label}</div>
+                                        <div className="text-[11px] font-bold opacity-85 inline-flex items-center gap-1.5">
+                                            <MiniBibSvg color={st.bibColor} size={14} />
+                                            <span>{st.label}</span>
+                                        </div>
                                         <div className="text-base font-black text-white mt-0.5">
                                             {st.item ? getName(st.item.competitorId) : '—'}
                                         </div>
@@ -877,7 +889,12 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                     <div className="p-6 rounded-3xl border border-white/10 bg-slate-900/60 space-y-4">
                         <div className="flex items-center gap-2 text-amber-400 font-black text-sm uppercase tracking-wider">
                             <Layers className="w-4 h-4" />
-                            <span>Rois du Cumul (🟡🟣🔴)</span>
+                            <span className="inline-flex items-center gap-1">
+                                <span>Rois du Cumul</span>
+                                <MiniBibSvg color="yellow" size={13} />
+                                <MiniBibSvg color="violet" size={13} />
+                                <MiniBibSvg color="red" size={13} />
+                            </span>
                         </div>
                         <p className="text-[11px] text-slate-400 -mt-2">
                             Courses disputées en détenant simultanément 3 dossards (Triple Couronne) ou 2+ dossards.
@@ -957,7 +974,7 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                     <div className="p-6 rounded-3xl border border-violet-500/20 bg-slate-900/60 space-y-4">
                         <div className="flex items-center gap-2 text-violet-400 font-black text-sm uppercase tracking-wider">
                             <MapPin className="w-4 h-4" />
-                            <span>Rois par Lieu (🟣 Violet)</span>
+                            <span className="inline-flex items-center gap-1.5">Rois par Lieu <MiniBibSvg color="violet" size={14} /></span>
                         </div>
                         <div className="space-y-3">
                             {extraStats.siteKings.map(({ loc, top }) => (
@@ -986,7 +1003,7 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                     <div className="p-6 rounded-3xl border border-rose-500/20 bg-slate-900/60 space-y-4">
                         <div className="flex items-center gap-2 text-rose-400 font-black text-sm uppercase tracking-wider">
                             <Award className="w-4 h-4" />
-                            <span>Rois par Discipline (🔴 Rouge)</span>
+                            <span className="inline-flex items-center gap-1.5">Rois par Discipline <MiniBibSvg color="red" size={14} /></span>
                         </div>
                         <div className="space-y-3">
                             {extraStats.disciplineKings.map(({ disc, top }) => (
@@ -1025,15 +1042,15 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                         <div className="grid grid-cols-3 gap-2 text-center">
                             <div className="p-3 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
                                 <div className="text-xl font-black font-mono text-yellow-300">{bibData.totalVacantCounts.yellow}</div>
-                                <div className="text-[10px] font-bold text-yellow-200/70 uppercase">🟡 Jaune</div>
+                                <div className="text-[10px] font-bold text-yellow-200/70 uppercase inline-flex items-center gap-1 mt-0.5"><MiniBibSvg color="yellow" size={12} /> Jaune</div>
                             </div>
                             <div className="p-3 rounded-xl bg-violet-500/10 border border-violet-500/20">
                                 <div className="text-xl font-black font-mono text-violet-300">{bibData.totalVacantCounts.violet}</div>
-                                <div className="text-[10px] font-bold text-violet-200/70 uppercase">🟣 Violet</div>
+                                <div className="text-[10px] font-bold text-violet-200/70 uppercase inline-flex items-center gap-1 mt-0.5"><MiniBibSvg color="violet" size={12} /> Violet</div>
                             </div>
                             <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20">
                                 <div className="text-xl font-black font-mono text-rose-300">{bibData.totalVacantCounts.red}</div>
-                                <div className="text-[10px] font-bold text-rose-200/70 uppercase">🔴 Rouge</div>
+                                <div className="text-[10px] font-bold text-rose-200/70 uppercase inline-flex items-center gap-1 mt-0.5"><MiniBibSvg color="red" size={12} /> Rouge</div>
                             </div>
                         </div>
                         {extraStats.absentRanking.length > 0 && (
@@ -1048,10 +1065,10 @@ export const DistinctiveBibsTab = ({ competitors, allEvents, allRaces }: Distinc
                                         className="flex items-center justify-between text-xs py-1 px-2 rounded-lg hover:bg-white/5 cursor-pointer"
                                     >
                                         <span className="font-bold text-slate-200">{getName(a.cid)}</span>
-                                        <span className="font-mono text-[11px] text-slate-400">
-                                            {a.yellow > 0 && <span className="text-yellow-300 mr-1.5">🟡{a.yellow}</span>}
-                                            {a.violet > 0 && <span className="text-violet-300 mr-1.5">🟣{a.violet}</span>}
-                                            {a.red > 0 && <span className="text-rose-300">🔴{a.red}</span>}
+                                        <span className="font-mono text-[11px] text-slate-400 inline-flex items-center gap-2">
+                                            {a.yellow > 0 && <span className="text-yellow-300 inline-flex items-center gap-0.5"><MiniBibSvg color="yellow" size={12} />{a.yellow}</span>}
+                                            {a.violet > 0 && <span className="text-violet-300 inline-flex items-center gap-0.5"><MiniBibSvg color="violet" size={12} />{a.violet}</span>}
+                                            {a.red > 0 && <span className="text-rose-300 inline-flex items-center gap-0.5"><MiniBibSvg color="red" size={12} />{a.red}</span>}
                                         </span>
                                     </div>
                                 ))}

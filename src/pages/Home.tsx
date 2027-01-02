@@ -12,7 +12,6 @@ import {
     Globe,
     Brain,
     Star,
-    Crown,
     Flame,
     Award,
     ArrowRight,
@@ -30,6 +29,8 @@ import { getEventPoints } from '../utils/globes';
 import { getFirstName } from '../utils/formatName';
 import { getCachedAiAnalysis } from '../utils/aiEngine';
 import { isIndividualLike, isMeribelLocation } from '../utils/raceRules';
+import { MiniBibSvg } from '../components/TrophyArtworks';
+import { SiteLandscapeBannerSvg } from '../components/VisualIdentity';
 
 const formatDuration = (ms?: number) => {
     if (!ms || ms <= 0 || !isFinite(ms)) return '--:--';
@@ -366,10 +367,15 @@ export const Home = () => {
 
     return (
         <div className="space-y-8 pb-8">
-            {/* HERO BANNER */}
-            <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900/90 via-blue-950/60 to-slate-900/90 p-6 sm:p-8 shadow-2xl">
-                <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl" />
-                <div className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-cyan-500/15 blur-3xl" />
+            {/* HERO BANNER WITH SITE-AWARE VECTOR LANDSCAPE */}
+            <section className="relative overflow-hidden rounded-3xl border border-white/15 bg-slate-950/90 p-6 sm:p-8 shadow-2xl">
+                <SiteLandscapeBannerSvg
+                    location={location}
+                    className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-40"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/65 to-slate-950/40" />
+                <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-blue-500/15 blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-cyan-500/12 blur-3xl" />
 
                 <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                     <div className="space-y-3">
@@ -515,8 +521,8 @@ export const Home = () => {
                     <div className="flex items-start justify-between">
                         <div className="min-w-0">
                             <div className="text-xs font-semibold uppercase tracking-wider text-yellow-400/90 flex items-center gap-1.5">
-                                <span className="w-2 h-2 rounded-full bg-yellow-400 shadow-[0_0_8px_rgba(250,204,21,0.8)]" />
-                                Dossard Jaune {dashboardStats?.yellowBib?.year || ''}
+                                <MiniBibSvg color="yellow" size={14} />
+                                <span>Dossard Jaune {dashboardStats?.yellowBib?.year || ''}</span>
                             </div>
                             <div className="text-2xl sm:text-3xl font-black text-yellow-300 mt-1.5 truncate group-hover:text-yellow-200 transition-colors">
                                 {dashboardStats?.yellowBib
@@ -529,8 +535,8 @@ export const Home = () => {
                                     : 'Aucune course'}
                             </div>
                         </div>
-                        <div className="w-11 h-11 rounded-xl bg-yellow-500/20 border border-yellow-400/30 flex items-center justify-center text-yellow-400 group-hover:scale-110 transition-transform shrink-0">
-                            <Crown className="w-5 h-5" />
+                        <div className="w-12 h-12 rounded-xl bg-yellow-500/15 border border-yellow-400/35 flex items-center justify-center group-hover:scale-110 transition-transform shrink-0 shadow-[0_0_16px_rgba(250,204,21,0.18)]">
+                            <MiniBibSvg color="yellow" size={30} />
                         </div>
                     </div>
                 </div>

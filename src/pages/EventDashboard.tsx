@@ -670,6 +670,7 @@ export const EventDashboard = () => {
                 <VisualPodium
                     title={`Podium — ${event.name}`}
                     subtitle={`${disciplineLabel} · ${event.location || 'Feucherolles'} · ${new Date(event.date).toLocaleDateString('fr-FR')}`}
+                    location={event.location || 'Feucherolles'}
                     entries={eventAnalytics.detailedRows.slice(0, 3).map((row) => ({
                         id: row.race.id!,
                         rank: row.rank as 1 | 2 | 3,

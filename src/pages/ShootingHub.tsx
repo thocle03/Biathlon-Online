@@ -35,13 +35,37 @@ import {
     CheckCircle2,
     Clock,
     BarChart3,
+    X,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { AnimatedNumber } from '../components/AnimatedNumber';
+import {
+    PodiumMedalSvg,
+    ShootingContestTrophySvg,
+    StandingPodiumMedalSvg,
+} from '../components/TrophyArtworks';
 
-type HubTab = 'overview' | 'contests' | 'rankings' | 'stats' | 'h2h' | 'badges';
+type HubTab = 'overview' | 'contests' | 'rankings' | 'trophies' | 'stats' | 'h2h' | 'badges';
 type RankSort = 'elo' | 'winRate' | 'titles' | 'matches';
+
+interface ShootingTrophyPiece {
+    id: string;
+    contestId: number;
+    contestName: string;
+    date: Date;
+    year: number;
+    location?: string;
+    weapon: ShootingWeapon;
+    format: ShootingFormat;
+    prestige: number;
+    rank: 1 | 2 | 3;
+    competitorId: number;
+    competitorName: string;
+    participantsCount: number;
+    wins: number;
+    losses: number;
+}
 
 const SNIPER_TIER_STYLES: Record<SniperBadgeTier, { label: string; border: string; bg: string; pill: string; bar: string }> = {
     legend: {
@@ -91,6 +115,8 @@ export const ShootingHub = ({ readOnly = false }: { readOnly?: boolean }) => {
     const [h2hA, setH2hA] = useState<number | ''>('');
     const [h2hB, setH2hB] = useState<number | ''>('');
     const [badgeFocusId, setBadgeFocusId] = useState<'all' | number>('all');
+    const [trophyFocusId, setTrophyFocusId] = useState<'all' | number>('all');
+    const [inspectedTrophy, setInspectedTrophy] = useState<ShootingTrophyPiece | null>(null);
 
     const sniperBadgeProfiles = useMemo(() => {
         return computeShootingBadges(competitors || [], contests || [], matches || []);
@@ -164,10 +190,88 @@ export const ShootingHub = ({ readOnly = false }: { readOnly?: boolean }) => {
             .sort((a, b) => a.name.localeCompare(b.name));
     }, [analytics.rankings, competitors]);
 
+    const shootingTrophyShowcases = useMemo(() => {
+        const byShooter = new Map<
+            number,
+            {
+                competitorId: number;
+                firstName: string;
+                titles: ShootingTrophyPiece[];
+                medals: ShootingTrophyPiece[];
+                rifleTitles: number;
+                pistolTitles: number;
+            }
+        >();
+
+        filteredContests.forEach(contest => {
+            if (contest.status !== 'finished' || contest.id === undefined) return;
+            const cMatches = matchesByContest.get(contest.id) || [];
+            if (cMatches.length === 0) return;
+            const standings = computeContestStandings(contest, cMatches);
+            if (standings.length === 0) return;
+
+            const cDate = new Date(contest.date);
+            const yr = isNaN(cDate.getTime()) ? new Date().getFullYear() : cDate.getFullYear();
+
+            standings.slice(0, 3).forEach((row, idx) => {
+                const rank = (idx + 1) as 1 | 2 | 3;
+                const cid = row.competitorId;
+                const firstName = compNameMap.get(cid) || `#${cid}`;
+                const entry = byShooter.get(cid) || {
+                    competitorId: cid,
+                    firstName,
+                    titles: [],
+                    medals: [],
+                    rifleTitles: 0,
+                    pistolTitles: 0,
+                };
+                const piece: ShootingTrophyPiece = {
+                    id: `${contest.id}-${cid}-${rank}`,
+                    contestId: contest.id!,
+                    contestName: contest.name,
+                    date: cDate,
+                    year: yr,
+                    location: contest.location,
+                    weapon: contest.weapon,
+                    format: contest.format,
+                    prestige: contest.prestige ?? 1,
+                    rank,
+                    competitorId: cid,
+                    competitorName: firstName,
+                    participantsCount: contest.participantIds.length,
+                    wins: row.wins,
+                    losses: row.losses,
+                };
+                if (rank === 1) {
+                    entry.titles.push(piece);
+                    if (contest.weapon === 'rifle') entry.rifleTitles += 1;
+                    else entry.pistolTitles += 1;
+                } else {
+                    entry.medals.push(piece);
+                }
+                byShooter.set(cid, entry);
+            });
+        });
+
+        const list = Array.from(byShooter.values());
+        list.forEach(s => {
+            s.titles.sort((a, b) => b.prestige - a.prestige || b.date.getTime() - a.date.getTime());
+            s.medals.sort((a, b) => a.rank - b.rank || b.date.getTime() - a.date.getTime());
+        });
+        list.sort(
+            (a, b) =>
+                b.titles.length - a.titles.length ||
+                b.medals.length - a.medals.length ||
+                a.firstName.localeCompare(b.firstName)
+        );
+        return list;
+    }, [filteredContests, matchesByContest, compNameMap]);
+
     const tabs: { id: HubTab; label: string; icon: typeof Trophy }[] = [
         { id: 'overview', label: "Vue d'ensemble", icon: Crosshair },
         { id: 'contests', label: `Tournois (${filteredContests.length})`, icon: Trophy },
         { id: 'rankings', label: 'Classement Tir', icon: Crown },
+        { id: 'trophies', label: `Vitrines Tir (${shootingTrophyShowcases.length})`, icon: Sparkles },
         { id: 'stats', label: 'Stats & Records', icon: BarChart3 },
         { id: 'h2h', label: 'Face-à-Face', icon: Swords },
         { id: 'badges', label: `Badges Tir (${SNIPER_BADGE_DEFS.length})`, icon: Award },
@@ -381,54 +485,115 @@ export const ShootingHub = ({ readOnly = false }: { readOnly?: boolean }) => {
                                 </button>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                {analytics.rankings.slice(0, 3).map((row, idx) => {
-                                    const medals = ['🥇', '🥈', '🥉'];
-                                    const styles = [
-                                        'border-yellow-400/50 bg-gradient-to-br from-yellow-500/15 via-slate-900/90 to-amber-950/40',
-                                        'border-slate-400/40 bg-gradient-to-br from-slate-400/10 via-slate-900/90 to-slate-900',
-                                        'border-orange-500/40 bg-gradient-to-br from-orange-500/15 via-slate-900/90 to-slate-900',
-                                    ];
-                                    return (
-                                        <div
-                                            key={row.competitorId}
-                                            className={clsx('glass-panel p-5 rounded-3xl border space-y-3', styles[idx])}
-                                        >
-                                            <div className="flex items-center justify-between">
-                                                <span className="text-2xl">{medals[idx]}</span>
-                                                <span
-                                                    className={clsx(
-                                                        'px-2.5 py-1 rounded-full text-xs font-black font-mono border',
-                                                        row.eloDeltaFromStart >= 0
-                                                            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35'
-                                                            : 'bg-rose-500/20 text-rose-300 border-rose-400/35'
-                                                    )}
+                            <div className="relative overflow-hidden rounded-3xl border border-amber-500/20 bg-slate-950/75 p-5 sm:p-6 shadow-2xl">
+                                <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-80 h-44 rounded-full bg-amber-400/15 blur-3xl" />
+                                <div className="relative grid grid-cols-1 md:grid-cols-3 items-end gap-4 pt-2">
+                                    {(() => {
+                                        const top3 = analytics.rankings.slice(0, 3);
+                                        const ordered = [
+                                            top3[1] ? { row: top3[1], rank: 2 as const, orderCls: 'order-2 md:order-1', minH: 'md:min-h-[168px]' } : null,
+                                            top3[0] ? { row: top3[0], rank: 1 as const, orderCls: 'order-1 md:order-2', minH: 'md:min-h-[204px]' } : null,
+                                            top3[2] ? { row: top3[2], rank: 3 as const, orderCls: 'order-3 md:order-3', minH: 'md:min-h-[148px]' } : null,
+                                        ].filter(Boolean) as { row: (typeof top3)[number]; rank: 1 | 2 | 3; orderCls: string; minH: string }[];
+
+                                        return ordered.map(({ row, rank, orderCls, minH }) => {
+                                            const tierStyle =
+                                                rank === 1
+                                                    ? {
+                                                        card: 'border-yellow-400/55 border-t-4 border-t-yellow-400 bg-[radial-gradient(ellipse_at_top,rgba(250,204,21,0.20),rgba(9,13,22,0.96)_68%)] shadow-[0_14px_38px_rgba(250,204,21,0.20)]',
+                                                        step: 'from-yellow-200 via-amber-400 to-yellow-700 text-slate-950 py-2.5 text-sm',
+                                                        eloCls: 'text-yellow-300',
+                                                    }
+                                                    : rank === 2
+                                                        ? {
+                                                            card: 'border-slate-300/40 border-t-4 border-t-slate-300 bg-[radial-gradient(ellipse_at_top,rgba(226,232,240,0.14),rgba(9,13,22,0.96)_68%)] shadow-[0_10px_28px_rgba(148,163,184,0.14)]',
+                                                            step: 'from-slate-100 via-slate-300 to-slate-500 text-slate-950 py-1.5 text-xs',
+                                                            eloCls: 'text-slate-100',
+                                                        }
+                                                        : {
+                                                            card: 'border-amber-600/45 border-t-4 border-t-amber-500 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.14),rgba(9,13,22,0.96)_68%)] shadow-[0_10px_28px_rgba(217,119,6,0.14)]',
+                                                            step: 'from-orange-300 via-amber-600 to-amber-900 text-white py-1 text-xs',
+                                                            eloCls: 'text-amber-300',
+                                                        };
+
+                                            return (
+                                                <div
+                                                    key={row.competitorId}
+                                                    onClick={() => {
+                                                        setTrophyFocusId(row.competitorId);
+                                                        setActiveTab('trophies');
+                                                    }}
+                                                    className={clsx('group flex flex-col items-center cursor-pointer', orderCls)}
+                                                    title={`Voir la vitrine Tir de ${row.firstName}`}
                                                 >
-                                                    {row.eloDeltaFromStart >= 0 ? `+${row.eloDeltaFromStart}` : row.eloDeltaFromStart} vs 1000
-                                                </span>
-                                            </div>
-                                            <div>
-                                                <div className="text-2xl font-black text-white">{row.firstName}</div>
-                                                <div className="text-xs text-slate-400 mt-0.5">
-                                                    {row.titles} titre{row.titles > 1 ? 's' : ''} • {row.podiums} podium{row.podiums > 1 ? 's' : ''} • {row.matchWins}V-{row.matchLosses}D
+                                                    <div
+                                                        className={clsx(
+                                                            'relative w-full rounded-t-2xl rounded-b-lg border px-4 py-4 flex flex-col justify-between gap-3 transition-transform duration-300 group-hover:-translate-y-1.5 overflow-hidden',
+                                                            tierStyle.card,
+                                                            minH
+                                                        )}
+                                                    >
+                                                        {rank === 1 && (
+                                                            <div className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-32 h-24 bg-yellow-300/20 blur-2xl" />
+                                                        )}
+                                                        <div className="relative flex items-start justify-between gap-2">
+                                                            <div className="flex items-center gap-2.5">
+                                                                <PodiumMedalSvg
+                                                                    rank={rank}
+                                                                    location="Feucherolles"
+                                                                    size={rank === 1 ? 42 : 36}
+                                                                    className="drop-shadow-[0_6px_10px_rgba(0,0,0,0.65)] shrink-0"
+                                                                />
+                                                                <div className="min-w-0">
+                                                                    <div className={clsx('font-black text-white truncate', rank === 1 ? 'text-2xl' : 'text-xl')}>
+                                                                        {row.firstName}
+                                                                    </div>
+                                                                    <div className="text-[11px] text-slate-400">
+                                                                        {row.titles} titre{row.titles > 1 ? 's' : ''} • {row.podiums} pod. • {row.matchWins}V-{row.matchLosses}D
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <span
+                                                                className={clsx(
+                                                                    'px-2 py-0.5 rounded-full text-[10px] font-black font-mono border shrink-0',
+                                                                    row.eloDeltaFromStart >= 0
+                                                                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35'
+                                                                        : 'bg-rose-500/20 text-rose-300 border-rose-400/35'
+                                                                )}
+                                                            >
+                                                                {row.eloDeltaFromStart >= 0 ? `+${row.eloDeltaFromStart}` : row.eloDeltaFromStart}
+                                                            </span>
+                                                        </div>
+
+                                                        <div className="relative flex items-center justify-between pt-2.5 border-t border-white/10 text-xs">
+                                                            <div className="flex items-center gap-1.5">
+                                                                <span className={clsx('font-black font-mono', rank === 1 ? 'text-xl' : 'text-lg', tierStyle.eloCls)}>
+                                                                    Elo {row.elo}
+                                                                </span>
+                                                                <span className={clsx('px-2 py-0.5 rounded-md text-[10px] font-black border', getShootingEloTier(row.elo).badgeClass)}>
+                                                                    {getShootingEloTier(row.elo).shortLabel}
+                                                                </span>
+                                                            </div>
+                                                            <span className="text-emerald-300 font-black font-mono">
+                                                                {row.winRate.toFixed(0)}%
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Brushed Metallic Podium Step */}
+                                                    <div
+                                                        className={clsx(
+                                                            'w-[94%] rounded-b-xl bg-gradient-to-r text-center font-mono font-black tracking-widest shadow-lg border-t border-white/30',
+                                                            tierStyle.step
+                                                        )}
+                                                    >
+                                                        #{rank}
+                                                    </div>
                                                 </div>
-                                            </div>
-                                            <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
-                                                <div className="flex items-center gap-2">
-                                                    <span className="font-black text-amber-300 text-lg font-mono">
-                                                        Elo {row.elo}
-                                                    </span>
-                                                    <span className={clsx('px-2 py-0.5 rounded-md text-[10px] font-black border', getShootingEloTier(row.elo).badgeClass)}>
-                                                        {getShootingEloTier(row.elo).shortLabel}
-                                                    </span>
-                                                </div>
-                                                <span className="text-emerald-300 font-black font-mono">
-                                                    {row.winRate.toFixed(0)}% victoires
-                                                </span>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
+                                            );
+                                        });
+                                    })()}
+                                </div>
                             </div>
                         </div>
                     )}
@@ -1403,6 +1568,215 @@ export const ShootingHub = ({ readOnly = false }: { readOnly?: boolean }) => {
                 </div>
             )}
 
+            {/* ================================================================= */}
+            {/* TAB 4: VITRINES TIR (100% INDÉPENDANTES DU BIATHLON)              */}
+            {/* ================================================================= */}
+            {activeTab === 'trophies' && filteredContests.length > 0 && (
+                <div className="space-y-6">
+                    <div className="glass-panel p-5 rounded-3xl border border-amber-500/25 bg-gradient-to-br from-slate-950/90 via-amber-950/20 to-slate-950/95 space-y-4">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[10px] font-black uppercase tracking-wider mb-1">
+                                    <Trophy className="w-3 h-3" />
+                                    <span>Salle des Trophées · Concours de Tir</span>
+                                </div>
+                                <h2 className="text-xl font-black text-white">
+                                    Vitrines des Champions du Pas de Tir
+                                </h2>
+                                <p className="text-xs text-slate-400 mt-0.5">
+                                    Trophées 3D Carabine &amp; Pistolet (1re place) et médailles de podiums (2e/3e) strictement dédiés aux tournois de tir terminés. Cliquez sur un trophée pour l&apos;inspecter.
+                                </p>
+                            </div>
+
+                            {shootingTrophyShowcases.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => setTrophyFocusId('all')}
+                                        className={clsx(
+                                            'px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer',
+                                            trophyFocusId === 'all'
+                                                ? 'bg-amber-500 text-slate-950 border-amber-300 font-black'
+                                                : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+                                        )}
+                                    >
+                                        Toutes ({shootingTrophyShowcases.length})
+                                    </button>
+                                    {shootingTrophyShowcases.map(sc => (
+                                        <button
+                                            key={sc.competitorId}
+                                            type="button"
+                                            onClick={() => setTrophyFocusId(sc.competitorId)}
+                                            className={clsx(
+                                                'px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer inline-flex items-center gap-1.5',
+                                                trophyFocusId === sc.competitorId
+                                                    ? 'bg-amber-400 text-slate-950 border-amber-200 font-black'
+                                                    : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+                                            )}
+                                        >
+                                            <span>{sc.firstName}</span>
+                                            <span className={clsx('font-mono text-[10px] px-1.5 py-0.2 rounded', trophyFocusId === sc.competitorId ? 'bg-slate-950/20 text-slate-950' : 'bg-amber-500/20 text-amber-300')}>
+                                                {sc.titles.length}🏆{sc.medals.length > 0 ? ` · ${sc.medals.length}🏅` : ''}
+                                            </span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {shootingTrophyShowcases.length === 0 ? (
+                        <div className="glass-panel p-10 rounded-3xl border border-white/10 text-center space-y-2">
+                            <Trophy className="w-10 h-10 text-slate-600 mx-auto" />
+                            <div className="text-base font-black text-slate-300">Aucun trophée de tir décerné sur ces filtres</div>
+                            <p className="text-xs text-slate-500">
+                                Les trophées 3D apparaissent dès qu&apos;un concours de tir est marqué comme terminé.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="space-y-6">
+                            {shootingTrophyShowcases
+                                .filter(sc => trophyFocusId === 'all' || sc.competitorId === trophyFocusId)
+                                .map(sc => {
+                                    const allPieces = [...sc.titles, ...sc.medals];
+                                    return (
+                                        <div
+                                            key={sc.competitorId}
+                                            className="relative overflow-hidden rounded-3xl border border-amber-500/30 bg-[radial-gradient(ellipse_at_top,rgba(124,45,18,0.28),rgba(8,10,16,0.98)_62%)] shadow-2xl"
+                                        >
+                                            {/* Cabinet Header */}
+                                            <div className="px-5 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-black/30">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950 font-black flex items-center justify-center shadow-lg">
+                                                        {sc.firstName.slice(0, 2).toUpperCase()}
+                                                    </div>
+                                                    <div>
+                                                        <h3 className="text-lg font-black text-white">
+                                                            Vitrine Tir · {sc.firstName}
+                                                        </h3>
+                                                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                                                            <span className="text-amber-300 font-bold">
+                                                                {sc.titles.length} titre{sc.titles.length > 1 ? 's' : ''}
+                                                            </span>
+                                                            {sc.rifleTitles > 0 && <span>• {sc.rifleTitles} Carabine</span>}
+                                                            {sc.pistolTitles > 0 && <span>• {sc.pistolTitles} Pistolet</span>}
+                                                            {sc.medals.length > 0 && (
+                                                                <span className="text-slate-300">
+                                                                    • {sc.medals.length} médaille{sc.medals.length > 1 ? 's' : ''} podium
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <span className="text-[11px] font-mono text-amber-300/80 uppercase tracking-wider">
+                                                    {allPieces.length} pièce{allPieces.length > 1 ? 's' : ''} exposée{allPieces.length > 1 ? 's' : ''}
+                                                </span>
+                                            </div>
+
+                                            {/* Recessed Ceiling LEDs */}
+                                            <div className="flex items-center justify-around px-10 pt-2.5">
+                                                {[0, 1, 2, 3, 4].map(i => (
+                                                    <div key={i} className="w-6 h-1.5 rounded-b-full bg-slate-900 border-x border-b border-white/15 flex items-center justify-center">
+                                                        <div className="w-3.5 h-0.5 rounded-full bg-amber-200 shadow-[0_0_12px_3px_rgba(251,191,36,0.75)]" />
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            {/* Museum Glass Shelf */}
+                                            <div className="px-4 sm:px-6 pt-3 pb-5">
+                                                <div className="relative z-10 flex flex-wrap items-end justify-center gap-4 sm:gap-6">
+                                                    {sc.titles.map(t => {
+                                                        const pTier: 1 | 2 | 3 = t.prestige >= 3 ? 3 : t.prestige === 2 ? 2 : 1;
+                                                        return (
+                                                            <button
+                                                                key={t.id}
+                                                                type="button"
+                                                                onClick={() => setInspectedTrophy(t)}
+                                                                className="group flex flex-col items-center cursor-pointer transition-transform duration-200 hover:-translate-y-2 hover:scale-105 focus:outline-none"
+                                                                title={`${t.contestName} (${t.year}) — Cliquez pour inspecter`}
+                                                            >
+                                                                <ShootingContestTrophySvg
+                                                                    weapon={t.weapon}
+                                                                    prestige={pTier}
+                                                                    label={String(t.year)}
+                                                                    size={pTier === 3 ? 104 : 94}
+                                                                    className="drop-shadow-[0_12px_14px_rgba(0,0,0,0.85)]"
+                                                                />
+                                                            </button>
+                                                        );
+                                                    })}
+
+                                                    {sc.medals.map(m => (
+                                                        <button
+                                                            key={m.id}
+                                                            type="button"
+                                                            onClick={() => setInspectedTrophy(m)}
+                                                            className="group flex flex-col items-center cursor-pointer transition-transform duration-200 hover:-translate-y-2 hover:scale-105 focus:outline-none"
+                                                            title={`${m.rank === 2 ? '2e' : '3e'} — ${m.contestName} (${m.year})`}
+                                                        >
+                                                            <StandingPodiumMedalSvg
+                                                                rank={m.rank}
+                                                                location={m.location || 'Feucherolles'}
+                                                                size={78}
+                                                                className="drop-shadow-[0_10px_12px_rgba(0,0,0,0.85)]"
+                                                            />
+                                                        </button>
+                                                    ))}
+                                                </div>
+
+                                                {/* Flush 3D Glass Shelf Deck */}
+                                                <div className="relative z-0 -mt-[14px] pointer-events-none select-none">
+                                                    <div
+                                                        className="mx-2 h-5 border-t border-white/20"
+                                                        style={{
+                                                            background: 'linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(251,191,36,0.12) 100%)',
+                                                            clipPath: 'polygon(2% 0%, 98% 0%, 100% 100%, 0% 100%)',
+                                                        }}
+                                                    />
+                                                    <div
+                                                        className="h-2 w-full rounded-b-md border-t border-amber-200/45 shadow-[0_10px_22px_rgba(0,0,0,0.85)]"
+                                                        style={{
+                                                            background: 'linear-gradient(90deg, rgba(30,41,59,0.9) 0%, rgba(245,158,11,0.5) 50%, rgba(30,41,59,0.9) 100%)',
+                                                        }}
+                                                    />
+                                                </div>
+
+                                                {/* Engraved Micro Captions Strip */}
+                                                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                                                    {allPieces.map(piece => {
+                                                        const pMeta = getPrestigeMeta(piece.prestige);
+                                                        return (
+                                                            <button
+                                                                key={piece.id}
+                                                                type="button"
+                                                                onClick={() => setInspectedTrophy(piece)}
+                                                                className={clsx(
+                                                                    'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer inline-flex items-center gap-1.5',
+                                                                    piece.rank === 1
+                                                                        ? 'bg-amber-500/15 border-amber-400/35 text-amber-200 hover:bg-amber-500/25'
+                                                                        : piece.rank === 2
+                                                                            ? 'bg-slate-400/10 border-slate-400/30 text-slate-200 hover:bg-slate-400/20'
+                                                                            : 'bg-orange-500/10 border-orange-500/30 text-orange-200 hover:bg-orange-500/20'
+                                                                )}
+                                                            >
+                                                                <span>{piece.rank === 1 ? '🏆' : piece.rank === 2 ? '#2' : '#3'}</span>
+                                                                <span className="truncate max-w-[160px]">{piece.contestName}</span>
+                                                                <span className="text-[10px] opacity-75 font-mono">
+                                                                    {piece.weapon === 'rifle' ? 'Car.' : 'Pist.'} · {pMeta.stars}
+                                                                </span>
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                        </div>
+                    )}
+                </div>
+            )}
+
             {/* Quick legend footer */}
             {filteredContests.length > 0 && (
                 <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500 pt-2">
@@ -1416,6 +1790,105 @@ export const ShootingHub = ({ readOnly = false }: { readOnly?: boolean }) => {
                     </span>
                 </div>
             )}
+
+            {/* Enlarged 3D Shooting Trophy Inspector Modal */}
+            <AnimatePresence>
+                {inspectedTrophy && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={() => setInspectedTrophy(null)}
+                        className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4"
+                    >
+                        <motion.div
+                            initial={{ scale: 0.92, opacity: 0, y: 16 }}
+                            animate={{ scale: 1, opacity: 1, y: 0 }}
+                            exit={{ scale: 0.92, opacity: 0, y: 16 }}
+                            onClick={e => e.stopPropagation()}
+                            className="relative w-full max-w-md rounded-3xl border border-amber-400/40 bg-gradient-to-b from-slate-900 via-slate-950 to-black p-6 shadow-2xl space-y-5"
+                        >
+                            <button
+                                type="button"
+                                onClick={() => setInspectedTrophy(null)}
+                                className="absolute top-4 right-4 p-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+
+                            <div className="flex flex-col items-center text-center pt-2">
+                                {inspectedTrophy.rank === 1 ? (
+                                    <ShootingContestTrophySvg
+                                        weapon={inspectedTrophy.weapon}
+                                        prestige={inspectedTrophy.prestige >= 3 ? 3 : inspectedTrophy.prestige === 2 ? 2 : 1}
+                                        label={String(inspectedTrophy.year)}
+                                        size={156}
+                                        className="drop-shadow-[0_18px_28px_rgba(245,158,11,0.28)]"
+                                    />
+                                ) : (
+                                    <StandingPodiumMedalSvg
+                                        rank={inspectedTrophy.rank}
+                                        location={inspectedTrophy.location || 'Feucherolles'}
+                                        size={136}
+                                        className="drop-shadow-[0_16px_24px_rgba(0,0,0,0.75)]"
+                                    />
+                                )}
+
+                                <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-black uppercase">
+                                    {inspectedTrophy.rank === 1 ? 'Champion Concours de Tir' : inspectedTrophy.rank === 2 ? 'Vice-Champion Tir (#2)' : '3e Place Tir (#3)'}
+                                </div>
+                                <h3 className="text-2xl font-black text-white mt-2">
+                                    {inspectedTrophy.contestName}
+                                </h3>
+                                <p className="text-sm text-amber-200/90 font-bold mt-0.5">
+                                    {inspectedTrophy.competitorName}
+                                </p>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2.5 text-xs">
+                                <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
+                                    <div className="text-slate-500 uppercase font-bold text-[10px]">Arme</div>
+                                    <div className="text-white font-black mt-0.5">
+                                        {SHOOTING_WEAPON_META[inspectedTrophy.weapon].label}
+                                    </div>
+                                </div>
+                                <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
+                                    <div className="text-slate-500 uppercase font-bold text-[10px]">Prestige</div>
+                                    <div className="text-amber-300 font-black mt-0.5">
+                                        {getPrestigeMeta(inspectedTrophy.prestige).stars} ({getPrestigeMeta(inspectedTrophy.prestige).label})
+                                    </div>
+                                </div>
+                                <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
+                                    <div className="text-slate-500 uppercase font-bold text-[10px]">Date &amp; Lieu</div>
+                                    <div className="text-white font-bold mt-0.5">
+                                        {inspectedTrophy.date.toLocaleDateString('fr-FR')}
+                                        {inspectedTrophy.location ? ` · ${inspectedTrophy.location}` : ''}
+                                    </div>
+                                </div>
+                                <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
+                                    <div className="text-slate-500 uppercase font-bold text-[10px]">Bilan Tournoi</div>
+                                    <div className="text-emerald-300 font-mono font-black mt-0.5">
+                                        {inspectedTrophy.wins}V - {inspectedTrophy.losses}D ({inspectedTrophy.participantsCount} tireurs)
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const cid = inspectedTrophy.contestId;
+                                    setInspectedTrophy(null);
+                                    navigate(`/shooting/${cid}`);
+                                }}
+                                className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-sm shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2"
+                            >
+                                <span>Ouvrir le tournoi complet</span>
+                                <ArrowRight className="w-4 h-4" />
+                            </button>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </div>
     );
 };
